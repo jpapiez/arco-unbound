@@ -529,7 +529,8 @@ Log in with SSH and enter `unbound`:
 
 ### Updates
 
-- **With a network:** entry **arco-unbound** in the update manager of Mainsail or Fluidd, or `unbound` → `6`.
+- **With a network:** the macro **UNBOUND_UPDATE** in Mainsail or Fluidd, the entry **arco-unbound** in their update
+  manager, or `unbound` → `6`. Then restart the printer once: the display asks after it when there is a new display firmware.
 - **From a USB stick:** unzip `Arco-Unbound-Update-<version>.zip` onto a FAT32 stick so that the folder
   `UNBOUND-UPDATE` is in the top level, plug it in, open **System → USB** on the display and tap **Install**.
 - **Take updates only from this project's release page.** Packages made for the factory system, and KAOS, do not belong

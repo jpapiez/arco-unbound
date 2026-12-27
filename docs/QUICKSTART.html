@@ -548,9 +548,12 @@ printer asks before it heats (<em>Check this file first</em>; the
 troubleshooting guide in the kit says more).</p>
 <h2 id="later-updates">7. Later updates</h2>
 <ul>
-<li><strong>With a network:</strong> in Mainsail or Fluidd’s update
-manager, entry <strong>arco-unbound</strong>. Or <code>unbound</code> →
-<code>6</code>.</li>
+<li><strong>With a network:</strong> in Mainsail or Fluidd, the macro
+<strong>UNBOUND_UPDATE</strong> or the update manager, entry
+<strong>arco-unbound</strong>. Or <code>unbound</code> → <code>6</code>.
+Then restart the printer once. When the update brings a new display
+firmware, the display asks after the restart whether to install it
+(about 10 minutes, do not switch off).</li>
 <li><strong>Without a network, from a USB stick:</strong> download
 <code>Arco-Unbound-Update-&lt;version&gt;.zip</code> from the release.
 Unzip it onto a FAT32 stick, so that the folder

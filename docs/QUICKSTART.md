@@ -177,7 +177,9 @@ After an OrcaSlicer update, check that an **UNBOUND** profile is still the selec
 
 ## 7. Later updates
 
-- **With a network:** in Mainsail or Fluidd's update manager, entry **arco-unbound**. Or `unbound` → `6`.
+- **With a network:** in Mainsail or Fluidd, the macro **UNBOUND_UPDATE** or the update manager, entry
+  **arco-unbound**. Or `unbound` → `6`. Then restart the printer once. When the update brings a new display
+  firmware, the display asks after the restart whether to install it (about 10 minutes, do not switch off).
 - **Without a network, from a USB stick:** download `Arco-Unbound-Update-<version>.zip` from the release.
   Unzip it onto a FAT32 stick, so that the folder `UNBOUND-UPDATE` is in the top level. Plug the stick in and
   open **System → USB** on the display. What has an update is ticked already. Tap **Install**. The parts are

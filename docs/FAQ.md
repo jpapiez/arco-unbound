@@ -356,7 +356,8 @@ across restarts and updates.
   and the nozzle is wiped every 25 °C until it has cooled to 140 °C. The printer is busy for a minute or two
   longer. A cancelled print is not followed by it.
 - **Clean Before Mesh**: at the start of a print the nozzle is heated over the chute to the temperature of the
-  material in it and then wiped in the same way while it cools to 140 °C; homing and the mesh follow. That adds a
+  material in it (when the printer does not know it yet, to the temperature of the file that starts) and then wiped in
+  the same way while it cools to 140 °C; homing and the mesh follow. That adds a
   few minutes to every print. The bed mesh and the Z tilt you start on the display get the same cleaning (down to
   150 °C, the temperature they measure at) and always home again first. The mesh buttons of Mainsail and Fluidd
   measure right away, without it. Try it when residue on the nozzle spoils your first layers, and compare the first

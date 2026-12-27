@@ -33,6 +33,9 @@
 # And it reads which filaments the slicer's project lists: printer.unbound_filecheck.filaments, [colour, material] in the
 # order of the project, used or not. The auto-refill of arco_ams compares the slots by it (watch.listed_apart).
 #
+# And the temperature it prints its first layer at: printer.unbound_filecheck.nozzle, of the first filament it uses, 0 =
+# not known (2026-12-27). The clean before the mesh heats to it when nothing else says what is in the nozzle.
+#
 # The file is read by a process of its own (this file run as a script), so Klipper's reactor is never held up. It
 # stops after `scan_time` seconds: beginning and end are always read, of a very large file only a part in between.
 #
@@ -87,6 +90,7 @@ RE_AXIS = re.compile(r'([XYZ])(-?\d*\.?\d+)')
 RE_TOOL = re.compile(r'T\d+')
 RE_USED = re.compile(rb'^; filament used \[mm\] = ([^\r\n]*)', re.M)      # one length per listed filament
 RE_LISTED = re.compile(rb'^; (filament_colour|filament_type) = ([^\r\n]*)', re.M)      # one entry per filament
+RE_TEMP = re.compile(rb'^; nozzle_temperature_initial_layer = ([^\r\n]*)', re.M)       # C, one per listed filament
 RE_NOTE = re.compile(rb'^; (printer_model|printer_settings_id|gcode_flavor) = ([^\r\n]*)', re.M)
 
 
@@ -143,6 +147,18 @@ def filaments(text):
     return [[tone[:7], kind] for tone, kind in zip(tones, types)]           # #RRGGBB, without the alpha some add
 
 
+def nozzle(names, text):
+    """the first layer's nozzle temperature (C) of the filament the file starts with, 0 = not known"""
+    noted = RE_TEMP.search(text)
+    if not noted:
+        return 0
+    first = next((int(name[1:]) for name in names if RE_TOOL.fullmatch(name)), 0)     # the names are in file order
+    try:
+        return int(float(noted.group(1).split(b',')[first]))
+    except (ValueError, IndexError, OverflowError):
+        return 0
+
+
 def scan(path, budget=6., limits=None, clock=time.monotonic):
     """what the file says about itself and the commands it uses, as a dict for json"""
     end_at = clock() + budget
@@ -193,6 +209,7 @@ def scan(path, budget=6., limits=None, clock=time.monotonic):
     out['commands'] = names
     out['colours'] = colours(names, tail, out['whole'] and len(names) < MAX_NAMES)
     out['filaments'] = filaments(tail)
+    out['nozzle'] = nozzle(names, tail)
     out['outside'] = moves.first
     return out
 
@@ -259,6 +276,7 @@ class UnboundFileCheck:
         self.current = None                # the file started last, as in `agreed`
         self.counted = {}                  # the colours used, of the files looked at since the start
         self.listed = {}                   # the filaments their projects list
+        self.heat = {}                     # the nozzle temperature of their first layer
         self.gcode.register_command(ANSWER, self.cmd_ANSWER,
                                     desc='internal - the answer to the file check: ANSWER=GO or CANCEL, ID=<n>')
         # imported here: the reading process runs this file as a script, outside Klipper's package
@@ -382,6 +400,7 @@ class UnboundFileCheck:
     def _note(self, key, found):
         self.counted[key] = int(found.get('colours', 0))
         self.listed[key] = found.get('filaments') or []
+        self.heat[key] = int(found.get('nozzle') or 0)
 
     def _count(self, key):
         """the switch is off: only the colours, while the print starts already"""
@@ -497,7 +516,7 @@ class UnboundFileCheck:
         q = self.question
         return {'active': self.active, 'enabled': self.enabled, 'checking': self.checking, 'pending': q['id'] if q else 0,
                 'file': q['file'] if q else '', 'colours': self._running(self.counted, 0),
-                'filaments': self._running(self.listed, []),
+                'filaments': self._running(self.listed, []), 'nozzle': self._running(self.heat, 0),
                 'reasons': [list(r) for r in q['reasons']] if q else []}
 
 

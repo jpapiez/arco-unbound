@@ -341,6 +341,21 @@ class InKlipper(Files):
         self.print_file()                                             # agreed already, not read again
         self.assertEqual(self.colours(), 1)
 
+    def test_reads_the_temperature_of_the_first_filament_used(self):
+        note = '; nozzle_temperature = 200,235\n; nozzle_temperature_initial_layer = 205,245\n'
+        for saved in (1, 0):                                          # the switch on and off
+            for body, want in (('T1\nG1 X100 Y100 E.5\nT0\nG1 X90\n', 245), ('T0\nG1 X100 Y100 E.5\n', 205),
+                               ('G1 X100 Y100 E.5\n', 205), ('T3\nG1 X100 Y100 E.5\n', 0)):
+                self.start_up(saved=saved)
+                self.write(orca('G28\nUNBOUND_PRINT_START MULTI=1', body) + note)
+                self.print_file()
+                self.colours()
+                self.assertEqual(self.check.get_status(0)['nozzle'], want, body)
+        self.colours(None)
+        self.assertEqual(self.check.get_status(0)['nozzle'], 0)       # no print
+        self.assertEqual(fc.nozzle({}, b''), 0)
+        self.assertEqual(fc.nozzle({}, b'; nozzle_temperature_initial_layer = nil\n'), 0)
+
     def test_reads_the_filaments_the_project_lists(self):
         note = '; filament_colour = #000000;#ffffffFF\n; filament_colour_type = 1;1\n; filament_type = PETG;"PLA"\n'
         want = [['#000000', 'PETG'], ['#FFFFFF', 'PLA']]

@@ -191,6 +191,19 @@ class UnboundMacros(unittest.TestCase):
         self.assertEqual(self.home_wipe(saved={})[-1], '_UNBOUND_WIPE')     # nothing known: as usual, no heating
         self.assertFalse([ln for ln in self.home_wipe(saved={}) if ln.startswith('M109')])
 
+    def test_home_wipe_goes_by_the_file_when_nothing_else_is_known(self):
+        """2026-12-27: the first print of an installation, no slot loaded: it wiped cold although the switch was on"""
+        file = {'unbound_filecheck': {'nozzle': 245}}
+        self.assertIn('M109 S245', self.home_wipe(slot=None, saved={}, **file))
+        self.assertIn('M109 S245', self.home_wipe(slot=3, saved={}, **file))
+        # what is known about the nozzle comes first
+        self.assertIn('M109 S215', self.home_wipe(slot=None, saved={'unbound_last_nozzle': 215}, **file))
+        self.assertIn('M109 S240', self.home_wipe(**file))
+        # not known, no sense, an older extra without the value, or a calibration (no file starts): the plain wipe
+        for kw in ({'unbound_filecheck': {'nozzle': 0}}, {'unbound_filecheck': {'nozzle': 420}}, {'unbound_filecheck': {}},
+                   dict(file, calib=1, state='standby', target=150)):
+            self.assertFalse([ln for ln in self.home_wipe(slot=None, saved={}, **kw) if ln.startswith('M109')], kw)
+
     def test_home_wipe_stays_the_plain_wipe_everywhere_else(self):
         for kw in ({'on': 0}, {'state': 'standby'}, {'state': 'paused'}, {'duration': 30.0}, {'target': 245},
                    {'target': 0}):

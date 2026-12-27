@@ -235,7 +235,7 @@ that panel, or a second screen, a phone or a computer in the network. It
 says what talks to what, which data you can read, which commands you can
 send, and which rules keep the printer safe.</p>
 <blockquote>
-<p>The document describes kit <strong>1.2.9</strong>. There is no
+<p>The document describes kit <strong>1.2.10</strong>. There is no
 promise yet that any of it stays the same in later versions, see <a
 href="#stability">Stability</a>.</p>
 </blockquote>
@@ -1045,6 +1045,7 @@ none. <code>file</code>: its name. <code>reasons</code>: list of
 <code>other</code>, <code>unknown</code>, <code>outside</code>.
 <code>enabled</code>, <code>checking</code>, <code>active</code>. For
 the running print: <code>colours</code> (used by the file,
+<code>0</code> = not known), <code>nozzle</code> (°C of its first layer,
 <code>0</code> = not known) and <code>filaments</code></td>
 </tr>
 <tr>
@@ -1986,7 +1987,7 @@ update.</p>
 loads slot 2. <strong>An example, not run on a printer.</strong> Loading
 homes, heats and moves the machine: stay beside it.</p>
 <pre class="python"><code>#!/usr/bin/env python3
-&quot;&quot;&quot;ams_example.py - show the AMS slots, load one after a check (Arco Unbound 1.2.9)&quot;&quot;&quot;
+&quot;&quot;&quot;ams_example.py - show the AMS slots, load one after a check (Arco Unbound 1.2.10)&quot;&quot;&quot;
 import argparse
 import json
 import urllib.error

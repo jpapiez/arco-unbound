@@ -6,7 +6,7 @@ For developers who want to run their own display program on a printer with Arco 
 panel, another layout on that panel, or a second screen, a phone or a computer in the network. It says what talks to
 what, which data you can read, which commands you can send, and which rules keep the printer safe.
 
-> The document describes kit **1.2.9**. There is no promise yet that any of it stays the same in later versions, see
+> The document describes kit **1.2.10**. There is no promise yet that any of it stays the same in later versions, see
 > [Stability](#stability).
 
 > 🛑 **Do not install KAOS.** It is currently no longer supported and must not be installed on Arco Unbound: it is
@@ -302,7 +302,7 @@ or `P2` does not return an error**: the driver pauses the print, and only `fail_
 
 | Object | Fields for a display |
 |---|---|
-| `unbound_filecheck` | `pending`: number of the open question, `0` = none. `file`: its name. `reasons`: list of `[key, detail]` with the keys `standard`, `other`, `unknown`, `outside`. `enabled`, `checking`, `active`. For the running print: `colours` (used by the file, `0` = not known) and `filaments` |
+| `unbound_filecheck` | `pending`: number of the open question, `0` = none. `file`: its name. `reasons`: list of `[key, detail]` with the keys `standard`, `other`, `unknown`, `outside`. `enabled`, `checking`, `active`. For the running print: `colours` (used by the file, `0` = not known), `nozzle` (°C of its first layer, `0` = not known) and `filaments` |
 | `unbound_soak` | Heat soak: `waiting` (bool), `goal` and `counted` (seconds), `waited`, `stopped_by`, `held`, `held_target`, `stop_requested` |
 | `unbound_switches` | `wipe_after_print`, `clean_before_mesh`: 0 or 1 |
 | `gcode_macro M600` | `filament_change` 1 = a change is running. `stage` 0 = waits for the new filament, 1 = loaded, waits for the second Resume |
@@ -639,7 +639,7 @@ it.
 
 ```python
 #!/usr/bin/env python3
-"""ams_example.py - show the AMS slots, load one after a check (Arco Unbound 1.2.9)"""
+"""ams_example.py - show the AMS slots, load one after a check (Arco Unbound 1.2.10)"""
 import argparse
 import json
 import urllib.error
