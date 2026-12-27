@@ -47,6 +47,8 @@ On the display: **Settings → Theme**, tap a card: the page changes to the new 
 
 The easy way. It works on a PC, a tablet and a phone, in the same network as the printer.
 
+▶️ As a video, one minute: **[the Theme Painter in the Display Tutorial](https://youtu.be/iD4MC_00mw0?t=401)**.
+
 1. **Open it:** in Mainsail or Fluidd click the macro **`UNBOUND_THEME_PAINTER`** (group *Kit & Updates*). It opens as a
    popup. Or open **http://unbound.local/server/theme-painter/** directly, for example on a phone.
 2. **Choose the theme** at the top.

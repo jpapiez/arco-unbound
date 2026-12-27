@@ -45,6 +45,8 @@ do more.
 
 ## The display
 
+▶️ Every page as a video, 8 minutes: **[Display Tutorial on YouTube](https://youtu.be/iD4MC_00mw0)**.
+
 The touch panel runs a firmware written for this project. Every page has the same bar on the left: back, home,
 **emergency stop** and the chamber light. So the emergency stop is one tap away wherever you are.
 

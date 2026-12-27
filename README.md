@@ -31,6 +31,7 @@ Nothing is downloaded during installation and nothing has to be supplied besides
 
 Every feature with pictures, and what is different from the factory system: **[docs/FEATURES.md](docs/FEATURES.md)**.
 Every macro and switch, what it is for and where to start it: **[docs/MACROS.md](docs/MACROS.md)**.
+▶️ Every page of the display as a video, 8 minutes: **[Display Tutorial](https://youtu.be/iD4MC_00mw0)** on YouTube.
 
 ## Install
 
