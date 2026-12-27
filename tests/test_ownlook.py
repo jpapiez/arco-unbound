@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from arcoscreen import fontmetrics, lookfile, own_hmi, ownlook, ownpanel, ownsaver, panel, textfit   # noqa: E402
+from arcoscreen import fontmetrics, lookfile, own_hmi, ownlook, ownpanel, ownsaver, panel, textfit, tjc   # noqa: E402
 
 P = own_hmi.PICTURES
 CHECK = P['maint_base']
@@ -55,6 +55,37 @@ class Base(unittest.TestCase):
         while not s.panel.queue.empty():
             got.append(s.panel.queue.get_nowait())
         return got
+
+
+class EdgeTouch(Base):
+    """the left keys answer up to the frame, also where the component of the panel is smaller than the key (2026-12-27)"""
+    def tap(self, s, x, y, page_after=None):
+        s.on_frame(tjc.Frame('xy', b'', x=x, y=y, pressed=True))
+        if page_after:
+            s.panel.current_page = page_after
+        s.on_frame(tjc.Frame('xy', b'', x=x, y=y, pressed=False))
+        return [str(c) for c in self.out(s) if str(c).startswith('click b_')]
+
+    def test_every_design(self):
+        for theme, inside in ((0, 30), (1, 30), (2, 7)):
+            s = self.screen(theme)
+            s.panel_fw = '0.7.9'
+            s.panel.current_page = 'settings'
+            s.saver = s.locked = False
+            for y, key in ((100, 'b_back'), (200, 'b_home'), (310, 'b_estop'), (420, 'b_light')):
+                self.assertEqual(self.tap(s, 1, y), ['click %s,1' % key, 'click %s,0' % key], theme)
+                self.assertEqual(self.tap(s, inside, y), [], theme)                       # the panel did it already
+            self.assertEqual(self.tap(s, 1, 200, 'home'), ['click b_home,1'])             # another page came meanwhile
+            s.panel.current_page = 'settings'
+            self.assertEqual(self.tap(s, 300, 30), [])
+            s.locked = True
+            self.assertEqual(self.tap(s, 1, 200), [])
+
+    def test_a_display_of_pictures_keeps_to_itself(self):
+        s = self.screen(0)
+        s.panel_fw = '0.7.0'
+        s.panel.current_page = 'settings'
+        self.assertEqual(self.tap(s, 1, 200), [])
 
 
 class TranslatorTest(Base):

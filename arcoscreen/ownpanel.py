@@ -1076,7 +1076,7 @@ class OwnScreen(ownbig.BigMixin, ownmachine.MachineMixin, ownlook.LookMixin, own
     def render_confirm_opt(self):
         opt = getattr(self, 'confirm_opt', None)
         if self.opt_native():                      # 0.6.7: components, set like any other (no drawing, no flicker)
-            for name in ('p_opt', 't_opt'):
+            for name in ('t_opt', 'p_opt'):            # the box last: refreshing its text repaints the body under both
                 self.panel.vis('confirm', name, bool(opt))
             if opt:
                 key, name, default = opt
@@ -1085,7 +1085,7 @@ class OwnScreen(ownbig.BigMixin, ownmachine.MachineMixin, ownlook.LookMixin, own
                 self.panel.set('confirm.p_opt.pic', base + (9 if on else 8))     # the maintenance check boxes
                 self.panel.set('confirm.t_opt.txt', self.msg(key))
                 if self.panel.current_page == 'confirm':
-                    for name in ('p_opt', 't_opt'):     # on top again: a new body text repaints the box under them
+                    for name in ('t_opt', 'p_opt'):     # on top again: a new body text repaints the box under them
                         self.panel.command('ref %s' % name)
             return
         if not opt or self.panel.current_page != 'confirm':
@@ -1497,6 +1497,8 @@ class OwnScreen(ownbig.BigMixin, ownmachine.MachineMixin, ownlook.LookMixin, own
                 and self.panel.current_page == 'saver'):
             self.wake_saver()            # a tap on the clock or the worm (components swallow the page's touch event)
             return
+        if frame.kind == 'xy':
+            self.edge_touch(frame)
         if frame.kind == 'xy' and not frame.pressed and self._kbar and self.klippy_bar_hit(frame.x, frame.y):
             self.klippy_bar_tap()
         if (frame.kind == 'xy' and not frame.pressed and self.panel.current_page == 'theme'

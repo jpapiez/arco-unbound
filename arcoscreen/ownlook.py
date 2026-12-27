@@ -123,6 +123,16 @@ class Translator(object):
         self.worm_on = False
         self.big = False                      # the start page of display 0.7.8: dark all over
 
+    @staticmethod
+    def near(page, x, y):
+        """a touch at the left edge beside the four keys there: the key it is meant for"""
+        objects = FLEXIT['objects'].get(page, {})
+        for name, box in ownpaint.RAIL.items():
+            if name in objects and objects[name][1] < 64 and ownpaint.inside(box, x, y):
+                x0, y0, w, h = box[0] + 6, box[1] + 4, objects[name][1], objects[name][2]
+                return None if ownpaint.inside((x0, y0, w, h), x, y) else name
+        return None
+
     def enter(self):
         """a fresh page: no bookworm on it yet"""
         self.worm_on = False
@@ -345,6 +355,21 @@ class LookMixin(object):
         page = self.panel.current_page
         if page in PAGES:
             self.panel.goto(page)
+
+    def edge_touch(self, frame):
+        """a finger on the rim of a key, where the panel does not answer: the host presses and releases the key"""
+        page = self.panel.current_page
+        if frame.pressed:
+            name = self.translate.near(page, frame.x, frame.y) if self.free and not self.saver and not self.locked else None
+            if self.panel.desired.get((page, name, 'vis')) == '0':
+                name = None
+            self._edge = (page, name) if name else None
+            if name:
+                self.panel.command('click %s,1' % name)
+            return
+        edge, self._edge = getattr(self, '_edge', None), None
+        if edge and edge[0] == page and not self.locked:
+            self.panel.command('click %s,0' % edge[1])
 
     def look_applied(self):
         """a new colour file: colours to the panel, the page shown is opened again (not a dialog or the keyboard)"""

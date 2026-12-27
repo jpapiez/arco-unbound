@@ -119,6 +119,44 @@ class Translate(unittest.TestCase):
             if c.startswith('fill'):                      # no rectangle covers a corner
                 self.assertFalse(x < 116 and y < 66 or x + w > 164 and y + h > 94, c)
 
+    def test_a_hidden_check_box_comes_back_for_the_finger_too(self):
+        """painted alone it showed and took no tap (2026-12-27)"""
+        for design in DESIGNS:
+            for page, name in (('confirm', 'p_opt'), ('files', 'p_chk1'), ('filtemp', 'p_c1'), ('update', 'p_chk1'), ('mcuflash', 'p_chk1')):
+                p = Painter(design)
+                out = p('vis %s,1' % name, page)
+                self.assertEqual(out[0], 'vis %s,1' % name)
+                self.assertGreater(len(out), 1)
+                self.assertEqual(p('vis %s,0' % name, page)[0], 'vis %s,0' % name)
+
+    def test_a_check_box_over_a_text_waits_for_it(self):
+        """the panel paints a refreshed text late: over the box of the question, which flashed and was gone"""
+        for design in DESIGNS:
+            p = Painter(design)
+            self.assertEqual(p('vis p_opt,1', 'confirm')[1], 'doevents')
+            self.assertEqual(p('ref p_opt', 'confirm')[0], 'doevents')
+            self.assertNotIn('doevents', p('vis p_chk1,1', 'files'))
+
+    def test_the_rim_of_a_key_belongs_to_it(self):
+        for design in DESIGNS:
+            for page, r in PAINTED['designs'][design]['pages'].items():
+                p = Painter(design)
+                for name, k in r['keys'].items():
+                    if not k[1] or k[17] or page == 'kbd':
+                        continue
+                    x, y, w, h = k[11:15]
+                    cx, cy, cw, ch = k[7:11]
+                    self.assertIsNone(p.near(page, cx + cw // 2, cy + ch // 2))         # the panel answers itself
+                    for u, v in ((x + 1, y + h // 2), (x + w - 2, y + h // 2), (x + w // 2, y + 1), (x + w // 2, y + h - 2)):
+                        self.assertEqual(p.near(page, u, v), name, (design, page, name))
+            p = Painter(design)
+            for y, name in ((100, 'b_back'), (156, 'b_home'), (300, 'b_estop'), (479, 'b_light')):
+                self.assertEqual(p.near('settings', 0, y), name)                       # in from the frame
+            self.assertIsNone(p.near('settings', 66, 100))
+            self.assertIsNone(p.near('settings', 3, 20))
+            p('vis %s,0' % 'b_home', 'settings')
+            self.assertIsNone(p.near('settings', 0, 200))
+
     def test_the_display_before(self):
         p = OldPages()
         self.assertEqual(p('page home'), ['page u_home'])

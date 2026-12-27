@@ -38,6 +38,14 @@ RE_TEXT = re.compile(r'("(?:[^"\\]|\\.)*")')
 RE_PLACE = re.compile(r'(fill|xstr|cirs|pic|xpic) (\d+),(\d+)')
 
 
+# The keys at the left edge: a finger that comes in from the frame counts too. (x, y, width, height), without gaps
+RAIL = {'b_back': (0, 48, 64, 107), 'b_home': (0, 155, 64, 107), 'b_estop': (0, 262, 64, 107), 'b_light': (0, 369, 64, 111)}
+
+
+def inside(box, x, y):
+    return box[0] <= x < box[0] + box[2] and box[1] <= y < box[1] + box[3]
+
+
 def outside_texts(cmd, change):
     return ''.join(p if i % 2 else change(p) for i, p in enumerate(RE_TEXT.split(cmd)))
 
@@ -157,7 +165,9 @@ class Painter(object):
             if self.gone.get(name, here['spots'][name][5]) == (not on):
                 return []
             self.gone[name] = not on
-            return self.spot(here, name)
+            # a check box the page hides is hidden for the finger too: painted alone it did not take a tap (2026-12-27)
+            touch = ['vis %s,%d' % (name, on)] if 'check_off' in here['spots'][name][6:7] else []
+            return touch + self.spot(here, name)
         k = here['keys'].get(name)
         if k:
             before = self.gone.get(name, k[17])
@@ -178,14 +188,31 @@ class Painter(object):
             return ['vis %s,0' % name, 'fill %d,%d,%d,%d,%s' % (tuple(t[1:5]) + (t[0],))]
         return ['vis %s,%d' % (name, on)]
 
+    def near(self, page, x, y):
+        """the key whose painted shape was touched beside its component. The component is up to 7 px smaller on every
+        side, so that its square corners never show, and the panel only answers inside it (2026-12-27)"""
+        here = self.design['pages'].get(page)
+        if not here or page == 'kbd':                        # the keyboard answers for itself
+            return None
+        keys = {n: k for n, k in here['keys'].items() if k[1] and not self.gone.get(n, k[17])}
+        if any(inside(k[7:11], x, y) for k in keys.values()):
+            return None                                      # the panel does it
+        for name, k in keys.items():
+            if inside(RAIL[name] if name in RAIL and k[11] < 64 else k[11:15], x, y):
+                return name
+        return None
+
     # ------------------------------------------------------------------ small pictures
     def spot(self, here, name):
         """the symbol that belongs there now, or its ground"""
         x, y, w, h, ground = here['spots'][name][:5]
         what = self.symbol.get(name) or (list(here['spots'][name]) + [None])[6]
+        # over a text the panel paints that text late, on top of the symbol: let it finish first
+        late = ['doevents'] if any(x < t[1] + t[3] and t[1] < x + w and y < t[2] + t[4] and t[2] < y + h
+                                   for t in here['texts'].values()) else []
         if self.gone.get(name, here['spots'][name][5]) or not what:
-            return ['fill %d,%d,%d,%d,%s' % (x, y, w, h, ground)]
-        return moved([c.replace('%G', ground) for c in self.design['spots'][what]], x, y)
+            return late + ['fill %d,%d,%d,%d,%s' % (x, y, w, h, ground)]
+        return late + moved([c.replace('%G', ground) for c in self.design['spots'][what]], x, y)
 
     # ------------------------------------------------------------------ attributes
     def attribute(self, m, page, now):
