@@ -431,6 +431,8 @@ If the nozzle scratches the plate, stop the print first.
 
 ### Set the frame by hand with two calibration blocks
 
+▶️ As a video, one minute: **[The ideal mesh on YouTube](https://youtube.com/shorts/gsV82wkrgBQ)**.
+
 For a gantry that stands lower on one side: the first layer stays uneven although the bed mesh is measured, or the
 printer was repaired or moved roughly. You need the two calibration blocks ("height gauges" in
 the maker's guide), their four M3×16 screws and a 2.5 mm hex key. **Best use the blocks that came with the
