@@ -4,6 +4,7 @@
 
 The complete, illustrated way from a **Phrozen Arco** with its current system to a calibrated printer running
 **Arco Unbound**. If you have done this before, the [Quickstart](QUICKSTART.md) is the short version.
+▶️ The whole installation as a video, 8 minutes: **[Installation Guide on YouTube](https://youtu.be/B7Yz22078B0)**.
 
 **Work through Steps 1 to 8 in order.** The printer installs **itself** from a USB stick: no PC flashing, and the
 housing stays closed. Only the extruder has to be opened once, and only when you come from the factory system

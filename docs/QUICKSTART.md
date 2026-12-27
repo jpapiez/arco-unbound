@@ -4,7 +4,7 @@
 
 Install Arco Unbound from the running printer with one USB stick. Works from **stock Buster**, **Arco
 Unleashed** and an older **Arco Unbound**. Plan about an hour; the display firmware alone takes about 10 minutes on the first boot.
-Every step with pictures: **[Manual](MANUAL.md)**.
+Every step with pictures: **[Manual](MANUAL.md)**. As a video, 8 minutes: **[Installation Guide on YouTube](https://youtu.be/B7Yz22078B0)**.
 
 > ⚠️ **Your risk.** This replaces the factory system and will very likely void your warranty. Once the eMMC
 > write has begun, a failure can only be repaired by taking the eMMC out and flashing it on a PC.
