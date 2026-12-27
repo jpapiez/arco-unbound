@@ -1,0 +1,159 @@
+/*  ░▒▓ ARCO UNBOUND — BOOKWORM EDITION ▓▒░
+    Fluidd Theme · electric cobalt + comic navy — the Mainsail theme's twin
+    ──────────────────────────────────────────────────────────────────────
+    Install: bash theme/fluidd/setup-fluidd-theme.sh
+             (copies this into ~/printer_data/config/.fluidd-theme/)
+    Tip:     Settings → Theme → Primary Color = #2E74F2, and pick the DARK theme —
+             these rules target Vuetify's theme--dark.
+
+    Ported from ../mainsail/variants/voron-dark/custom.css. Both apps are
+    Vuetify 2, so the .v-* rules carry over unchanged; only the app-specific bits
+    below differ. Verified against the installed fluidd bundle, not the docs:
+      - Fluidd looks for `.fluidd-theme/custom.css` (NOT Mainsail's `.theme/`) --
+        getCustomThemeFile(`custom`,[`.css`]) in assets/index-*.js.
+      - Fluidd has NO logo and NO favicon hook. The only other hook is
+        getCustomThemeFile(`background`,[`.png`,`.jpg`,`.jpeg`,`.gif`]) -- note: no SVG.
+        The logo at the top left is therefore replaced by a rule below (.toolbar-logo); the tab icon stays Fluidd's.
+      - Fluidd's console is `.console-item`/`.console-wrapper`, not Mainsail's
+        `.console .v-list-item`.
+    Keep the two files in step: colours live in both, on purpose (Fluidd cannot
+    @import across the config dir).                                              */
+
+:root{
+  --arco-blue:#2E74F2;        /* ARCO electric blue            */
+  --arco-blue-hi:#5B97FF;     /* hover / highlight             */
+  --arco-blue-dim:#1B49A8;
+  --arco-navy:#081225;        /* panel base                    */
+  --arco-navy-2:#050d1c;
+  --arco-ink:#02050c;         /* app background                */
+  --arco-line:rgba(91,151,255,.14);
+  --arco-text:#eaf1ff;
+}
+
+/* ───── base surfaces ───── */
+.v-application{ background:var(--arco-ink)!important; }
+/* NOT `.v-main{background:transparent!important}` -- that is the Mainsail rule and it is wrong here.
+   Fluidd attaches its custom background as an INLINE style on v-main:
+     t(gt,{style:e.customBackgroundImageStyle},...)  with backgroundSize:cover, backgroundAttachment:fixed
+   and an `!important` author rule beats an inline style, so carrying that rule over silently killed
+   background.png -- the file was installed, served and found, and still nothing showed. Only
+   .v-main__wrap is cleared, which sits above the image. */
+.v-main__wrap{ background:transparent!important; }
+
+/* cards & drawers — blue-edged glass with depth */
+.theme--dark.v-card,
+.theme--dark.v-navigation-drawer{
+  background:linear-gradient(180deg,#0c2142 0%,var(--arco-navy) 60%,var(--arco-navy-2) 100%)!important;
+  border:1px solid var(--arco-line)!important;
+  border-radius:14px!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03)!important;
+}
+.theme--dark.v-navigation-drawer{ border-radius:0 16px 16px 0!important; }
+
+/* top app bar */
+.v-app-bar.theme--dark,.v-toolbar.theme--dark{
+  background:linear-gradient(90deg,var(--arco-navy-2),#0c2142)!important;
+  border-bottom:1px solid var(--arco-line)!important;
+}
+
+/* ───── logo at the top left: the bookworm in a spool, as in Mainsail ─────
+   Written by ../mainsail/gen_worm.py. logo-wrapper up to Fluidd 1.37, app-logo in 1.39. If a later
+   Fluidd names the element differently, its own logo is back. */
+.toolbar-logo .logo-wrapper svg,.toolbar-logo .app-logo svg{ display:none!important; }
+.toolbar-logo .logo-wrapper,.toolbar-logo .app-logo{
+  width:56px; height:56px;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22%3E%3Ctitle%3EArco Unbound%3C/title%3E%3Ccircle cx=%2236%22 cy=%2236%22 r=%2230.6%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%228.8%22/%3E%3Ccircle cx=%2236%22 cy=%2236%22 r=%2223.5%22 fill=%22%235f92e6%22/%3E%3Ccircle cx=%2225.4%22 cy=%2234.1%22 r=%2210.1%22 fill=%22%23ffffff%22 stroke=%22%2317245c%22 stroke-width=%223.1%22/%3E%3Ccircle cx=%2225.4%22 cy=%2235.5%22 r=%224.2%22 fill=%22%2317245c%22/%3E%3Ccircle cx=%2246.6%22 cy=%2234.1%22 r=%2210.1%22 fill=%22%23ffffff%22 stroke=%22%2317245c%22 stroke-width=%223.1%22/%3E%3Ccircle cx=%2246.6%22 cy=%2235.5%22 r=%224.2%22 fill=%22%2317245c%22/%3E%3Cpath d=%22M31.3,49.2 Q36,54.3 40.7,49.2%22 fill=%22none%22 stroke=%22%2317245c%22 stroke-width=%222.1%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center/38px 38px no-repeat;
+}
+
+/* ───── primary accent ───── */
+.v-application .primary,
+.v-btn--has-bg.primary,
+.v-progress-linear__determinate.primary,
+.v-progress-linear .primary{
+  background-color:var(--arco-blue)!important;
+  border-color:var(--arco-blue)!important;
+}
+.v-application .primary--text{
+  color:var(--arco-blue-hi)!important; caret-color:var(--arco-blue-hi)!important;
+}
+.v-btn--has-bg.primary{
+  box-shadow:0 0 0 1px rgba(91,151,255,.45),0 6px 20px rgba(46,116,242,.40)!important;
+  text-transform:uppercase; letter-spacing:.04em; font-weight:700;
+}
+.v-btn--has-bg.primary:hover{ background-color:var(--arco-blue-hi)!important; }
+
+/* sliders · switches · circular progress */
+.v-slider__thumb,.v-slider__track-fill,.primary--text .v-slider__thumb{ background:var(--arco-blue-hi)!important; }
+.v-input--switch__track.primary--text,.v-input--is-active .v-input--switch__thumb{ color:var(--arco-blue-hi)!important; }
+.v-progress-circular__overlay{ stroke:var(--arco-blue-hi)!important; }
+
+/* ───── sidebar navigation ───── */
+.v-navigation-drawer .v-list-item--active{
+  background:linear-gradient(90deg,rgba(46,116,242,.28),rgba(46,116,242,0))!important;
+  border-left:3px solid var(--arco-blue-hi);
+}
+.v-navigation-drawer .v-list-item--active .v-icon,
+.v-navigation-drawer .v-list-item--active .v-list-item__title{ color:var(--arco-blue-hi)!important; }
+.v-navigation-drawer .v-list-item:hover{ background:rgba(46,116,242,.10)!important; }
+
+/* ───── panel titles — comic punch ───── */
+.v-card>.v-card__title{
+  text-transform:uppercase; letter-spacing:.06em; font-weight:800; color:var(--arco-text)!important;
+}
+.v-card>.v-card__title .v-icon{ color:var(--arco-blue-hi)!important; }
+
+/* Fluidd renders every panel header as `.card-heading` and lets Vuetify's dark `secondary`
+   (#424242 grey) show through it. Mainsail has no such element, so this rule has no counterpart
+   there. Same 90deg blue fade as an active sidebar item and the app bar -- one motif, three
+   places, rather than a third idea. Two classes + !important so it beats the `secondary` colour
+   class Vuetify puts on the same element. */
+.v-card__title.card-heading,
+.v-card__title.collapsable-card-title{
+  background:linear-gradient(90deg,rgba(46,116,242,.22),rgba(46,116,242,.04) 55%,transparent)!important;
+  border-bottom:1px solid var(--arco-line)!important;
+  box-shadow:none!important;   /* Fluidd stacks three drop-shadows here; the hairline does the job */
+}
+
+/* ───── inputs ───── */
+.theme--dark.v-text-field--filled>.v-input__control>.v-input__slot{ background:rgba(3,9,20,.72)!important; }
+.theme--dark.v-text-field--outlined fieldset{ border-color:var(--arco-line)!important; }
+.theme--dark.v-text-field--outlined.v-input--is-focused fieldset{ border-color:var(--arco-blue-hi)!important; }
+
+/* ───── tables ───── */
+.theme--dark.v-data-table thead th{
+  color:var(--arco-blue-hi)!important; text-transform:uppercase; letter-spacing:.04em;
+}
+.theme--dark.v-data-table tbody tr:hover{ background:rgba(46,116,242,.10)!important; }
+
+/* ───── console — Fluidd's own classes (Mainsail uses .console .v-list-item) ───── */
+.console-wrapper{ background:transparent!important; }
+.console-item:hover{ background:rgba(46,116,242,.08)!important; }
+.console-command{ color:var(--arco-blue-hi)!important; }
+
+/* ───── chips / badges ───── */
+.v-chip.primary{ background:var(--arco-blue)!important; font-weight:700; }
+
+/* ───── scrollbar — the page's own one is the print head: the filament comes in from above, cooling fins, nozzle ─────
+   All of it stays inside the bar's own strip, so nothing on the page is covered. The small lists get a plain blue one.
+   Mainsail sets scrollbar-color, and with that Chrome and Edge ignore every rule below: back to auto. Firefox knows
+   none of these rules and gets the colour alone. html and body: for the page Chrome asks body first. The same block is in all four custom.css. */
+html{ scrollbar-color:auto!important; }
+@supports not selector(::-webkit-scrollbar){ html{ scrollbar-color:var(--arco-blue) var(--arco-ink)!important; } }
+*::-webkit-scrollbar{ width:10px; height:10px; background:var(--arco-ink); }
+*::-webkit-scrollbar-track{ background:var(--arco-ink); }
+*::-webkit-scrollbar-thumb{
+  background:linear-gradient(var(--arco-blue-dim),var(--arco-blue));
+  border-radius:8px; border:2px solid var(--arco-ink); min-width:30px; min-height:30px;
+}
+*::-webkit-scrollbar-thumb:hover{ background:var(--arco-blue-hi); }
+html::-webkit-scrollbar,body::-webkit-scrollbar{ width:14px; }
+html::-webkit-scrollbar-button,body::-webkit-scrollbar-button{ display:none; }
+html::-webkit-scrollbar-track-piece:vertical:start,body::-webkit-scrollbar-track-piece:vertical:start{
+  background:linear-gradient(90deg,transparent 5px,var(--arco-blue-dim) 5px 5.8px,var(--arco-blue-hi) 5.8px 8px,var(--arco-blue) 8px 9px,transparent 9px);
+}
+html::-webkit-scrollbar-thumb:vertical,body::-webkit-scrollbar-thumb:vertical{
+  min-height:70px; border:0; border-bottom:22px solid transparent; border-radius:0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='22'%3E%3Crect x='.7' y='.7' width='12.6' height='9.6' rx='1.6' fill='%23dfe8fb' stroke='%230a1c3a'/%3E%3Cpath d='M2.6 10.6h8.8L8.6 18.4H5.4z' fill='%23d8a24a' stroke='%230a1c3a' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='20.2' r='1.5' fill='%235B97FF'/%3E%3C/svg%3E") bottom/14px 22px no-repeat border-box,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6'%3E%3Crect x='1' y='1' width='12' height='3.6' rx='1' fill='%232E74F2'/%3E%3Crect x='4.5' y='0' width='5' height='6' fill='%231B49A8'/%3E%3C/svg%3E") top/14px 6px repeat-y padding-box;
+}

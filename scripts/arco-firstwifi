@@ -1,0 +1,207 @@
+#!/bin/bash
+# arco-firstwifi — bring up Wi-Fi from /boot/arco-wifi.txt, whichever network stack is running.
+#
+# Replaces the base image's /usr/local/sbin/arco-base-firstwifi, which drove nmcli exclusively. That was
+# right for the BASE image and wrong for the FULL one: the full build disables NetworkManager on purpose
+# (one owner for wlan0, no contention with systemd-networkd) and every nmcli call there answers
+#     Error: NetworkManager is not running.
+# So the boot-partition file -- the last way in when a printer has lost its Wi-Fi, and the only one that
+# needs no shell -- did nothing at all on the image people actually run. Found 2026-08-06 while an owner
+# was locked out after a factory reset.
+#
+# This detects the stack instead of assuming one, so the same file is correct on base and full images:
+#   NetworkManager running  -> nmcli, exactly as before
+#   otherwise               -> write wpa_supplicant-wlan0.conf and restart wpa_supplicant@wlan0
+#
+# Installed by optimize-boot.sh over the base image's copy, and run by arco-base-firstwifi.service.
+set -uo pipefail
+
+# While the display's privacy mode is on (scripts/arco-privacy.sh) no network comes up that the owner has not
+# switched on. The file is left as it is and this service stays enabled, so the first boot after the privacy
+# mode is switched off uses it. The privacy helper also holds the unit; this check covers a run by hand.
+# ARCO_PRIVACY_STATE only exists for the tests.
+PRIVACY_STATE=${ARCO_PRIVACY_STATE:-/var/lib/arco-unbound/privacy}
+if [ -e "$PRIVACY_STATE" ]; then
+  echo "arco-firstwifi: privacy mode is on ($PRIVACY_STATE) -- Wi-Fi not touched; nothing changed"
+  exit 0
+fi
+
+# ARCO_FIRSTWIFI_SRC / ARCO_FIRSTWIFI_WPA only exist so the tests can point this at a scratch directory.
+C=${ARCO_FIRSTWIFI_SRC:-/boot/arco-wifi.txt}; [ -f "$C" ] || C=/boot/firmware/arco-wifi.txt
+[ -f "$C" ] || exit 0
+
+# Used once for each content, not once in the printer's life (2026-12-14, audit 5 W5-7). This used to switch its own
+# unit off after the first success, and nothing switched it on again, so a changed file was never read; and while it
+# never succeeded (a wrong password) it wrote the file over the Wi-Fi configuration at every boot -- also over a
+# network set since then in the portal or on the display. Now the file's digest is recorded once its network has
+# been written, whether it connected or not: the same file is not applied again, an edited one (a corrected
+# password, another network) is applied once at the next boot. ARCO_FIRSTWIFI_STAMP only exists for the tests.
+STAMP=${ARCO_FIRSTWIFI_STAMP:-/var/lib/arco-unbound/firstwifi-applied}
+DIGEST=$(sha256sum "$C" 2>/dev/null | cut -d' ' -f1)
+# One exception, decided 2026-12-14: when the printer has no Wi-Fi network stored at all, the file is applied again
+# even in a form already used -- it is the last way back onto the network that needs no shell. That also holds after
+# a reset of the network settings: the network in this file comes back at the next boot; to keep it away, delete or
+# edit the file. A network set in the portal or on the display is never written over, as long as it is stored.
+no_network_stored(){
+  if systemctl is-active --quiet NetworkManager 2>/dev/null; then
+    ! nmcli -t -f TYPE connection show 2>/dev/null | grep -q wireless
+  else
+    ! grep -qs '^[[:space:]]*network[[:space:]]*=[[:space:]]*{' "${ARCO_FIRSTWIFI_WPA:-/etc/wpa_supplicant/wpa_supplicant-wlan0.conf}"
+  fi
+}
+if [ -n "$DIGEST" ] && grep -qx "$DIGEST" "$STAMP" 2>/dev/null && no_network_stored; then
+  echo "arco-firstwifi: $C was used before, but no Wi-Fi network is stored -- applying it again"
+elif [ -n "$DIGEST" ] && grep -qx "$DIGEST" "$STAMP" 2>/dev/null; then
+  echo "arco-firstwifi: $C was already used in this form -- not applied again (edit it to use it once more)"
+  exit 0
+fi
+spent(){
+  [ -n "$DIGEST" ] || return 0
+  grep -qx "$DIGEST" "$STAMP" 2>/dev/null && return 0
+  mkdir -p "$(dirname "$STAMP")" 2>/dev/null
+  printf '%s\n' "$DIGEST" >> "$STAMP" 2>/dev/null \
+    || echo "arco-firstwifi: WARN could not record $C as used ($STAMP) -- it is applied again at the next boot" >&2
+}
+
+# The file lives on the FAT boot partition and is almost always edited on Windows -> strip CR, and the UTF-8 BOM that
+# Notepad puts in front of the first line, and allow blanks before a key -- as apply-selfflash-seed.sh reads
+# wifi-seed.txt (2026-12-14, audit 5 W5-7: SSID= on a first line behind a BOM read as "SSID not set yet").
+CR=$(mktemp); sed '1s/^\xEF\xBB\xBF//' "$C" | tr -d '\r' > "$CR"; trap 'rm -f "$CR"' EXIT
+trim(){ sed -n "s/^[[:space:]]*$1=//p" "$CR" | head -1 | sed 's/[[:space:]]*$//'; }
+SSID=$(trim SSID)
+PSK=$(trim PSK)
+CC=$(trim COUNTRY)
+
+[ -n "$SSID" ] && [ "$SSID" != "YourNetworkName" ] || { echo "arco-firstwifi: SSID not set yet"; exit 0; }
+
+# wpa_supplicant validates the WHOLE file: a name over 32 bytes, a password outside 8 to 63 bytes (or 64 hex
+# digits) or a country code that is not two letters, and it refuses the file and does not start -- the printer then
+# has no Wi-Fi at all, not even the network it had (2026-12-14). Same checks as valid_ssid / valid_psk in
+# apply-selfflash-seed.sh, repeated here: this file is installed on its own as /usr/local/sbin/arco-base-firstwifi
+# and shares no library with it. A file that fails them is refused and the configuration stays as it is.
+valid_ssid(){ [ "$(printf '%s' "$1" | wc -c)" -le 32 ] && [ -n "$1" ]; }
+valid_psk(){     # $1 = passphrase ("" = open network)
+  case "${#1}" in
+    0) return 0 ;;
+    64) case "$1" in *[!0-9A-Fa-f]*) : ;; *) return 0 ;; esac ;;
+  esac
+  n=$(printf %s "$1" | wc -c); [ "$n" -ge 8 ] && [ "$n" -le 63 ]
+}
+if ! valid_ssid "$SSID"; then
+  echo "arco-firstwifi: SSID in $C is longer than 32 bytes -- refused, the Wi-Fi configuration stays as it is. Correct SSID= in the file." >&2
+  exit 0
+fi
+if ! valid_psk "${PSK:-}"; then
+  echo "arco-firstwifi: PSK in $C is ${#PSK} characters -- a Wi-Fi password must be 8 to 63 (or empty for an open network); refused, the Wi-Fi configuration stays as it is. Correct PSK= in the file." >&2
+  exit 0
+fi
+# The country as the setup portal takes it: upper case, exactly two letters; anything else becomes 00 (world roaming).
+if [ -n "${CC:-}" ]; then
+  _cc=$(printf '%s' "$CC" | tr -cd 'A-Za-z' | tr 'a-z' 'A-Z')
+  case "$_cc" in
+    [A-Z][A-Z]) CC=$_cc ;;
+    *) echo "arco-firstwifi: COUNTRY=$(printf '%s' "$CC" | tr -cd '[:print:]' | cut -c1-20) in $C is not a usable country code (two letters, e.g. DE) -- country 00 (world roaming) is used"
+       CC=00 ;;
+  esac
+fi
+[ -n "${CC:-}" ] && iw reg set "$CC" 2>/dev/null || true
+
+done_ok(){
+  echo "arco-firstwifi: connected to $SSID"
+  # The unit stays enabled (2026-12-14): the digest above keeps this content from being applied twice, and an edited
+  # file -- editing it is the owner's lever when nothing else is left -- is read at the next boot.
+  spent
+  exit 0
+}
+
+if systemctl is-active --quiet NetworkManager 2>/dev/null; then
+  for _ in $(seq 1 20); do nmcli -t -f RUNNING general status 2>/dev/null | grep -q running && break; sleep 2; done
+  nmcli radio wifi on 2>/dev/null || true
+  nmcli dev wifi rescan 2>/dev/null || true; sleep 3
+  nmcli dev wifi connect "$SSID" password "$PSK" 2>/dev/null && done_ok
+  echo "arco-firstwifi: nmcli connect failed — will retry next boot"
+  exit 0
+fi
+
+# ---- systemd-networkd + wpa_supplicant@wlan0 (the full image) -------------------------------------
+WPA=${ARCO_FIRSTWIFI_WPA:-/etc/wpa_supplicant/wpa_supplicant-wlan0.conf}
+# Escape for a quoted wpa_supplicant string: backslash first, then the quote. wpa_supplicant processes NO
+# escapes inside "...", so a backslash put in front becomes part of the name or the key. Values without a
+# quote or backslash (plain_ok) pass through unchanged, exactly as before; the escaping is only left for
+# the last-resort path below (no python3 to compute the key), which behaves as it always did.
+esc(){ printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+# A value that can go between quotes as it is: no quote, no backslash, no control character. Everything
+# that passes is written byte for byte as before; only the rest goes out in hex.
+plain_ok(){ case "$1" in *\"*|*\\*|*[[:cntrl:]]*) return 1 ;; esac; return 0; }
+hex_of(){ printf '%s' "$1" | od -An -v -tx1 | tr -d ' \n'; }
+# PBKDF2-HMAC-SHA1(passphrase, SSID, 4096 rounds, 32 bytes) -- what wpa_supplicant derives from psk="...".
+# The passphrase goes in on stdin, never on a command line.
+psk_of(){
+  local k
+  k=$(printf '%s' "$2" | python3 -I -c 'import hashlib, sys
+print(hashlib.pbkdf2_hmac("sha1", sys.stdin.buffer.read(), bytes.fromhex(sys.argv[1]), 4096, 32).hex())' \
+      "$(hex_of "$1")" 2>/dev/null)
+  case "$k" in *[!0-9a-f]*|"") return 1 ;; esac
+  [ "${#k}" = 64 ] || return 1
+  printf '%s' "$k"
+}
+ssid_line(){
+  if plain_ok "$SSID"; then printf '    ssid="%s"\n' "$(esc "$SSID")"; return; fi
+  # A comment naming the network for readers that look for ssid="..."; left out for control characters.
+  case "$SSID" in *[[:cntrl:]]*) : ;; *) printf '    # ssid="%s"\n' "$SSID" ;; esac
+  printf '    ssid=%s\n' "$(hex_of "$SSID")"
+}
+# Exactly 64 hex digits are a finished key, which wpa_supplicant takes only WITHOUT quotes: psk="<64 hex>" is
+# a passphrase over 63 characters, and the whole file is refused. Written lower case, as wpa_supplicant and
+# the other writers in the kit (portal.py, apply-selfflash-seed.sh) do.
+is_raw_key(){ case "$1" in *[!0-9A-Fa-f]*) return 1 ;; esac; [ "${#1}" = 64 ]; }
+psk_line(){
+  local k
+  if is_raw_key "$PSK"; then printf '    psk=%s\n' "$(printf '%s' "$PSK" | tr 'A-F' 'a-f')"; return; fi
+  if plain_ok "$PSK"; then printf '    psk="%s"\n' "$(esc "$PSK")"; return; fi
+  if k=$(psk_of "$SSID" "$PSK"); then printf '    psk=%s\n' "$k"; return; fi
+  echo "arco-firstwifi: WARNING: could not compute the Wi-Fi key (python3 missing?). A password with a quote or a backslash will not work from this file -- enter it on the display instead." >&2
+  printf '    psk="%s"\n' "$(esc "$PSK")"
+}
+umask 077
+# Written the way apply-selfflash-seed.sh's take_over_wpa does it (2026-12-14): the new file is built on the side,
+# copied beside the old one (same directory, so the rename is atomic), read back, synced and only then renamed
+# over it. A fixed "$WPA.new" and a plain mv left half a file or none after a write error or a power cut, and the
+# printer lost the network it had. Anything failing on the way leaves the old configuration as it was.
+BUILT=$(mktemp) || { echo "arco-firstwifi: no temp file -- the Wi-Fi configuration stays as it is; will retry next boot" >&2; exit 0; }
+trap 'rm -f "$CR" "$BUILT" "${NEW:-}"' EXIT
+{
+  # GROUP=netdev, so wpa_cli works for the non-root display host (arcoscreen). Without it the display's
+  # network page is empty on every printer -- see the ctrl-interface guard in optimize-boot.sh.
+  printf 'ctrl_interface=DIR=/run/wpa_supplicant GROUP=netdev\nupdate_config=1\n'
+  [ -n "${CC:-}" ] && printf 'country=%s\n' "$CC"
+  printf 'network={\n'
+  ssid_line
+  if [ -n "${PSK:-}" ]; then psk_line; else printf '    key_mgmt=NONE\n'; fi
+  # A name typed into this file may belong to a network that does not broadcast it; without scan_ssid=1
+  # wpa_supplicant never finds such a network (2026-12-14). A visible network joins with it as well.
+  printf '    scan_ssid=1\n'
+  printf '}\n'
+} > "$BUILT" || { echo "arco-firstwifi: could not prepare the new configuration -- the Wi-Fi configuration stays as it is; will retry next boot" >&2; exit 0; }
+_wdir=$(dirname "$WPA")
+NEW=""
+if mkdir -p "$_wdir" 2>/dev/null && NEW=$(mktemp "$_wdir/.wpa-new.XXXXXX" 2>/dev/null) \
+   && cat "$BUILT" > "$NEW" 2>/dev/null && chmod 600 "$NEW" 2>/dev/null && cmp -s "$BUILT" "$NEW" \
+   && sync "$NEW" 2>/dev/null && mv -f "$NEW" "$WPA" 2>/dev/null; then
+  NEW=""
+  sync "$_wdir" 2>/dev/null || sync
+  # Its network is in the configuration now; from here on it must not be written over a network chosen later.
+  spent
+else
+  echo "arco-firstwifi: could not write $WPA -- the Wi-Fi configuration stays as it was; will retry next boot" >&2
+  exit 0
+fi
+
+systemctl restart wpa_supplicant@wlan0.service 2>/dev/null || true
+# Give DHCP a chance before deciding. networkd owns the address; nothing to do but wait for it.
+for _ in $(seq 1 20); do
+  ip -4 addr show wlan0 2>/dev/null | grep -q 'inet ' && done_ok
+  sleep 2
+done
+echo "arco-firstwifi: no address after writing $WPA -- the network stays configured and wpa_supplicant keeps trying; to change it, edit $C (or use the display or the portal)"
+exit 0

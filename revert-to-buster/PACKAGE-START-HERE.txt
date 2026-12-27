@@ -1,0 +1,195 @@
+======================================================================
+ Arco — Revert to Buster (from a running Unbound printer)
+======================================================================
+
+This package turns a running Arco Unbound (Bookworm / Klipper v0.14, v0.13 on
+older installs) back
+into stock-style Buster (Klipper v0.11): it reflashes both MCUs to v0.11, puts
+the factory display firmware back on the panel and writes YOUR Buster image onto
+the eMMC.
+
+Everything here is self-contained. Nothing proprietary is included — you supply
+your own Buster image and the factory display firmware (.tft).
+
+
+!!! YOUR RISK, AND PROBABLY YOUR WARRANTY !!!
+  Reflashing the MCUs and overwriting the eMMC is done ENTIRELY AT YOUR OWN RISK.
+  There is no guarantee of any kind, and nobody here is liable for a printer that
+  ends up damaged or unbootable.
+  Replacing the factory OS/firmware — which you already did to get to Unbound —
+  very likely VOIDED your Phrozen warranty, and going back this way does not undo
+  that. This writes YOUR OWN image, so the result is stock-STYLE Buster, not a
+  factory state.
+
+  Arco Unbound is an independent, community-made project. It is NOT developed,
+  supported, endorsed by, or affiliated with Phrozen Tech Co., Ltd. This is not an
+  official Phrozen procedure, and Phrozen cannot be asked to support it. "Phrozen"
+  and "Arco" are trademarks of their owners, used here only to say which machine
+  this fits.
+
+
+WHAT YOU NEED
+  - YOUR OWN buster.img : a 1:1 full-disk dump of a WORKING Buster eMMC of the
+    SAME size. It must be <= your printer's eMMC. A same-size full dump needs no
+    resize. The backup the installer made before Arco Unbound went on
+    (arco-emmc-backup-stock.img.gz with its .sha256) is exactly such a dump and
+    already packaged (also when it is split into .001, .002, ... parts): then skip
+    Phase A. A dump made by hand comes from a PC with the eMMC in an adapter; never
+    write a dump onto the eMMC you are reading, and a FAT32 stick cannot hold an
+    unpacked dump over 4 GB.
+  - The factory display firmware: the .tft from Phrozen's official Arco firmware
+    package (e.g. FW_Arco-HMI_..._TJC.tft).
+  - A Windows PC (to package the image).
+  - A FAT32 USB stick, >= 8 GB.
+  - SSH access to your running Unbound printer (user mks).
+
+WHAT'S IN THIS PACKAGE
+  revert-to-buster\         MCU firmware (F407+F103 v0.11) + the MCU flasher
+  selfflash\                the eMMC image writer (install-unbound.sh + initramfs)
+  PACKAGE-START-HERE.txt    this guide
+
+
+!!! BACK UP FIRST !!!
+  Once the image write (dd) starts, the old system on the eMMC is gone. Make a
+  backup of anything you want to keep (printer_data/config, etc.) BEFORE you start.
+
+
+----------------------------------------------------------------------
+ PHASE A  —  package your image (on Windows, in PowerShell)
+----------------------------------------------------------------------
+  Open PowerShell and run these commands (edit the two paths first). No extra
+  tools needed. IMPORTANT: the .sha256 must be a lowercase hash with a LF line
+  ending -- that's why WriteAllText/ASCII is used. Do NOT use Out-File or
+  Set-Content for it; they write CRLF and break the check on the printer.
+
+    # --- edit these two paths ---
+    $src = "D:\path\to\buster.img"
+    $gz  = "D:\stick\arco-buster.img.gz"
+
+    # 1) gzip-compress (streamed; shows no progress, ~15-40 min for a 7 GB image)
+    $in=[IO.File]::OpenRead($src); $out=[IO.File]::Create($gz)
+    $g=New-Object IO.Compression.GZipStream($out,[IO.Compression.CompressionLevel]::Optimal)
+    $in.CopyTo($g,16MB); $g.Dispose(); $out.Dispose(); $in.Dispose()
+
+    # 2) rawsize sidecar (uncompressed byte count)
+    [IO.File]::WriteAllText("$gz.rawsize","$((Get-Item $src).Length)",[Text.Encoding]::ASCII)
+
+    # 3) sha256 sidecar (lowercase hash + LF -- NOT Out-File/Set-Content)
+    $h=(Get-FileHash $gz -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText("$gz.sha256","$h  $(Split-Path $gz -Leaf)`n",[Text.Encoding]::ASCII)
+
+  Result, three files next to each other:
+      arco-buster.img.gz
+      arco-buster.img.gz.sha256
+      arco-buster.img.gz.rawsize
+
+
+----------------------------------------------------------------------
+ PREP THE STICK
+----------------------------------------------------------------------
+  Copy onto the FAT32 stick's ROOT:
+    - the CONTENTS of this package (revert-to-buster\, selfflash\)
+    - the three files from Phase A (arco-buster.img.gz + .sha256 + .rawsize)
+    - the FACTORY DISPLAY FIRMWARE: the .tft from Phrozen's official Arco firmware
+      package (e.g. FW_Arco-HMI_..._TJC.tft). This package cannot ship it.
+
+  Plug the stick into the RUNNING Unbound printer. SSH in as mks. On Unbound the
+  stick auto-mounts at the fixed path used in every command below -- confirm your
+  files are there:
+      ls /home/mks/printer_data/gcodes/USB
+      # must show: arco-buster.img.gz  <factory>.tft  revert-to-buster/  selfflash/
+  (If that directory is empty, the stick did not mount there -- run 'lsblk' and use
+   the vfat mountpoint it shows instead.)
+
+
+----------------------------------------------------------------------
+ PHASE B  —  on the running Unbound printer (SSH)
+----------------------------------------------------------------------
+
+ THE ORDER IS FIXED:  1. MCUs  ->  2. display  ->  3. eMMC.
+   The MCU and display flashers need this Unbound system; the eMMC write removes it.
+   So the eMMC always comes last.
+
+ THE GUIDED WAY (recommended): on the printer run   unbound   then  i  then  b .
+   It finds the image and the .tft on the stick, asks once, and does steps 1-3 in
+   this order; it stops before the eMMC if the MCUs or the display fail.
+
+ BY HAND:
+
+ STEP 1 — reflash both MCUs to v0.11 (button-free):
+      bash /home/mks/printer_data/gcodes/USB/revert-to-buster/flash-buster-mcus.sh all
+   - Flashes F103 (Katapult) and F407 (USB-DFU). POWER-CYCLE when it says so.
+   - Klipper will NOT reconnect on Unbound afterwards (v0.13/v0.14 host + v0.11 MCUs)
+     = EXPECTED. Ignore it and continue.
+
+ STEP 1b — VERIFY both MCUs are really v0.11 BEFORE writing the image:
+      curl -s http://localhost:7125/printer/info | grep -o "Current version[^\"]*"
+   - You want BOTH the mainboard (mcu / stm32f407) AND the toolhead (MKS_THR /
+     stm32f103) to show v0.11. If the F407 still shows v0.13 or v0.14, re-run:
+         bash /home/mks/printer_data/gcodes/USB/revert-to-buster/flash-buster-mcus.sh f407
+     and power-cycle, until BOTH are v0.11. (Skipping this check is the #1 way to
+     end up on Buster with a mismatched F407.)
+
+ STEP 2 — put the factory display firmware back (about 10 to 15 minutes, do not switch off):
+      touch ~/.arco-unbound/display-flash.never
+      bash ~/arco-unbound/scripts/display-flash.sh /home/mks/printer_data/gcodes/USB/<factory>.tft --factory
+   - The first line stops Unbound from putting its own display firmware back by itself.
+   - --factory refuses a file that is not the factory display firmware (the Unbound one
+     under another name, say) and checks the panel afterwards. If the command ends with
+     REFUSED or an error, do NOT go on with Step 3: Buster could not use the display.
+   - Under Arco Unleashed the panel kept its factory firmware, so this step did not
+     exist there. Under Unbound it is needed: Buster cannot drive the Unbound display.
+
+ STEP 3 — write your Buster image onto the eMMC:
+      sudo ARCO_RESTORING=1 ARCO_GUIDED_REVERT=1 bash /home/mks/printer_data/gcodes/USB/selfflash/install-unbound.sh --arm \
+           --image /home/mks/printer_data/gcodes/USB/arco-buster.img.gz
+   - It verifies the image (sha256), detects the internal eMMC, arms, reboots, and
+     the initramfs writes it (gzip -dc | dd, whole-disk).
+   - KEEP THE STICK PLUGGED IN until the write is fully done.
+   - ARCO_RESTORING=1 tells it this is your own system going back: no Wi-Fi capture,
+     no install disclaimer.
+   - ARCO_GUIDED_REVERT=1 says that Steps 1, 1b and 2 are done. Without it, a factory
+     image (arco-buster.img.gz, or the backup the installer made of the factory system,
+     arco-emmc-backup-stock.img.gz)
+     is refused by this command on Arco Unbound: the installer looks at the kernel
+     inside the image, and Buster on Unbound firmware could drive neither the MCUs nor
+     the display. Only set it once Step 1b showed v0.11 on both MCUs and Step 2 ended
+     without REFUSED or an error. The guided way (unbound, then i, then b) does all
+     three steps by itself.
+
+ EMERGENCY EXIT (only until dd actually starts writing):
+   pull the stick + power off/on -> the flasher steps back and the old Unbound
+   boots unchanged. Once dd is writing, there is no going back.
+
+
+----------------------------------------------------------------------
+ PHASE C  —  first boot on Buster
+----------------------------------------------------------------------
+  Buster boots with your v0.11 MCUs. Check it prints/homes normally.
+
+  IF you see an MCU error like  "mcu 'mcu': Multi-byte msgtag not supported"
+  -> the F407 is still on v0.13 or v0.14 (Step 1 didn't take on the mainboard). Fix it right
+     here on Buster (button-free; Buster has flash_usb.py + dfu-util). The stick mounts
+     at the same path on Buster, so run it directly:
+        bash /home/mks/printer_data/gcodes/USB/revert-to-buster/flash-buster-mcus.sh f407
+     (it stops Klipper first so the port is free), then POWER-CYCLE.
+     After that: host v0.11 + F407 v0.11 + F103 v0.11 -> Klipper connects.
+
+
+----------------------------------------------------------------------
+ GOING BACK TO UNBOUND (reversible)
+----------------------------------------------------------------------
+  Install Arco Unbound again from its USB package (Arco-Unbound-USB.zip, see its
+  QUICKSTART). Its first start flashes the Unbound display firmware by itself, and
+  the display then guides you through flashing the MCUs to the Klipper version
+  the image carries (v0.14).
+
+
+NOTES
+  - The factory display firmware is not in this package (it is not ours to distribute); Step 2 uses
+    the copy you put on the stick. Going back to Unbound later flashes the Unbound display firmware
+    again by itself at its first start.
+  - F103 uses serial baud 250000 (the stock Buster default). If the toolhead does not
+    connect on Buster, check the [mcu ...] baud in your Buster printer.cfg.
+  - The MCU firmware is Klipper (GPL-3.0), built from Phrozen's Klipper fork
+    (github.com/phrozen3d/klipper, v0.11.0-122). No proprietary software is included.

@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — FAQ</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — FAQ</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="faq">FAQ</h1>
+<p><strong>Why does the display flash on the first boot?</strong> The
+touch panel runs the Arco Unbound display firmware, and the host side
+(<code>arcoscreen</code>) only works with that firmware. The image
+carries it and the first boot writes it over the panel’s serial line —
+about <strong>10 minutes</strong> at 230400 baud. If that rate fails on
+a printer, the flash starts again at 115200 (about 15 minutes) and stays
+there; faster rates hung the panel or the host. Do not switch off
+meanwhile. After that, a kit update with a newer display version asks on
+the display before it flashes (never during a print);
+<code>unbound</code> → <code>d</code> flashes on demand. A panel that
+runs another firmware is never overwritten by itself after the first
+install: Mainsail / Fluidd ask first, and <code>unbound</code> →
+<code>d</code> → <code>a</code> switches every automatic display flash
+off.</p>
+<p><strong>The display stopped during its first flash. What
+now?</strong> Power-cycle; it starts again by itself. After three failed
+attempts it stops and waits for <code>unbound</code> → <code>d</code>.
+There is also a microSD fallback. All of it, in order: <a
+href="TROUBLESHOOTING.html#display-first-flash">Troubleshooting › The
+display stops during its first flash</a>.</p>
+<p><strong>Do I have to flash the MCUs?</strong> Only when you come from
+stock Buster: <code>unbound</code> → <code>1</code>. The toolhead needs
+a one-time button step — <a href="MCU-FLASH.html">MCU-FLASH.md</a>. From
+Arco Unleashed or an older Arco Unbound, the MCUs are already on v0.13
+or later, which Klipper v0.14 talks to as they are.</p>
+<p><strong>Can I install KAOS?</strong> No. KAOS, a separate add-on for
+the Arco, is currently no longer supported and must not be installed on
+Arco Unbound. It is incompatible with the new scripts and the new
+software. That applies to its USB package, to copying its files by hand,
+to the old command <code>KAOS_ON</code> of Arco Unleashed, and to old
+<code>kaos*.cfg</code> files. The installation of Arco Unbound removes a
+KAOS that is on the printer. If you installed it afterwards: <a
+href="TROUBLESHOOTING.html#kaos">Troubleshooting</a>.</p>
+<p><strong>Where are my settings?</strong></p>
+<ul>
+<li><strong>Printer configuration and calibration:</strong>
+<code>~/printer_data/config</code> — <code>printer.cfg</code> (your
+calibration is in its <code>SAVE_CONFIG</code> block at the end),
+<code>printer_MCU.cfg</code>, and <code>AddOn.cfg</code> with your
+feature choices.</li>
+<li><strong>Web interface settings</strong> (theme, presets, history):
+Moonraker’s database.</li>
+<li><strong>Display settings:</strong>
+<code>~/.config/arcoscreen/ownpanel.json</code>.</li>
+<li><strong>Saving all of it:</strong> two steps under
+<code>unbound</code> → <code>2</code>. First <code>1</code> saves your
+settings on the printer (<code>~/arco-settings-backup</code>):
+configuration, web interface, Wi-Fi and the display settings (language,
+brightness, temperature presets). Then <code>2</code> copies that save
+to the stick as <code>arco-user-settings-&lt;date&gt;.tar.gz</code>. Put
+that file somewhere safe before a reinstall. In the same menu,
+<code>5</code> reads the file off the stick, and then <code>3</code>
+puts the settings back or <code>4</code> only the calibration. A restore
+asks before each part (configuration, web-interface settings, display
+settings) and refuses while a print is running; the calibration restore
+(4) also checks afterwards that the values are in effect and puts
+everything back when one is not.</li>
+</ul>
+<p><strong>How do I update the kit?</strong> In Mainsail or Fluidd’s
+update manager, entry <strong>arco-unbound</strong>, next to Klipper and
+Moonraker. Or <code>unbound</code> → <code>6</code>, or the macro
+<code>UNBOUND_UPDATE</code> (<code>UNBOUND_UPDATE_CHECK</code> only
+looks). Changes to the printer configuration take effect when the
+klipper <strong>service</strong> restarts
+(<code>sudo systemctl restart klipper</code>); Klipper’s own
+<code>RESTART</code> does not run the guards. Without network: the
+update package of a release
+(<code>Arco-Unbound-Update-&lt;version&gt;.zip</code>) unzipped onto a
+stick, then <strong>System → USB</strong> on the display; it installs
+the kit and the display firmware one after the other and asks for one
+restart. The package is not signed, so it is only as trustworthy as the
+place you got it from: take it from the project’s release page and
+compare the zip’s checksum with the one given there. Before it installs
+anything, the printer checks every file of the package against the
+checksums in the package’s own list; that catches a damaged stick or an
+interrupted copy, not a deliberate change. Your own edits to the kit’s
+files in <code>~/arco-unbound</code> are set aside first with
+<code>git stash</code> and kept there; nothing is deleted, and the
+display says so once. Over SSH,
+<code>git -C ~/arco-unbound stash list</code> shows them and
+<code>git -C ~/arco-unbound stash pop</code> puts the newest back
+(remove one you no longer need with <code>stash drop</code>).</p>
+<p><a id="safety-values"></a></p>
+<p><strong>Why did an update change my
+<code>printer.cfg</code>?</strong> <code>printer.cfg</code> is yours,
+and updates leave it alone, with one exception. Once per printer, at a
+klipper start after the update, the kit sets these safety values, but
+only where the old default still stands:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Section</th>
+<th>Old default</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[idle_timeout]</code> <code>timeout</code></td>
+<td><code>3600000</code> (about 41 days)</td>
+<td><code>3600</code> (one hour), with
+<code>gcode: _UNBOUND_IDLE_TIMEOUT</code></td>
+</tr>
+<tr>
+<td><code>[extruder]</code> <code>min_temp</code></td>
+<td><code>-100</code></td>
+<td><code>-20</code></td>
+</tr>
+<tr>
+<td><code>[heater_bed]</code> <code>min_temp</code></td>
+<td><code>-50</code></td>
+<td><code>-20</code></td>
+</tr>
+<tr>
+<td><code>[verify_heater extruder]</code> <code>check_gain_time</code> /
+<code>heating_gain</code></td>
+<td><code>100</code> / <code>1</code></td>
+<td><code>20</code> / <code>2</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A value you set yourself stays as it is. Nothing is added that is
+not there, and the <code>SAVE_CONFIG</code> block at the end (your
+calibration) is not touched.</li>
+<li>The one-hour idle timeout only comes together with the macro that
+keeps a paused print’s bed and motors on (only the nozzle goes off,
+Resume heats it again). If your <code>[idle_timeout]</code> has its own
+<code>gcode:</code>, or your <code>printer.cfg</code> does not include
+the kit’s <code>unbound_macro.cfg</code>, the timeout stays as it
+was.</li>
+<li>Before the first change the file is copied to
+<code>printer.cfg.pre-safety.bak</code>. The list of what was changed
+and what was left is in
+<code>~/.arco-unbound/printer-cfg-safety-migrated</code>.</li>
+<li>It runs once. Put an old value back by hand and it stays. The one
+exception: after you restore a settings save, the restored
+<code>printer.cfg</code> is checked once more at the next start of the
+klipper service, since an older save would otherwise bring the old
+defaults back.</li>
+</ul>
+<p><a id="kit-owned"></a></p>
+<p><strong>Does an update change my <code>AddOn.cfg</code>?</strong> It
+adds feature blocks that are new, and it keeps your on/off choices.
+Everything else in the file is yours, with three exceptions while the
+kit is a beta. These pieces belong to the kit, and at every Klipper
+service start they are replaced by the kit’s current version when they
+differ, edits inside them included:</p>
+<ul>
+<li>the update console in <code>AddOn.cfg</code>
+(<code>UNBOUND_UPDATE</code>, <code>UNBOUND_UPDATE_CHECK</code>, between
+the lines <code># &gt;&gt;&gt; arco-update-console &gt;&gt;&gt;</code>
+and <code># &lt;&lt;&lt; arco-update-console &lt;&lt;&lt;</code>);</li>
+<li>the feature block <code>support_bundle</code> in
+<code>AddOn.cfg</code> (<code>UNBOUND_SUPPORT</code>); if you switched
+it off, it stays off;</li>
+<li><code>unbound-theme-macros.cfg</code> in the config folder
+(<code>SWITCH_THEME</code>).</li>
+</ul>
+<p>Before a change the previous file is kept next to it:
+<code>AddOn.cfg.pre-merge.bak</code> (the first time) or
+<code>AddOn.cfg.pre-merge.last.bak</code>, and
+<code>unbound-theme-macros.cfg.pre-refresh.bak</code>. Put your own
+changes outside these pieces: in a macro of your own, or in another file
+you include.</p>
+<p><strong>Can I go back to stock?</strong> Yes — <code>unbound</code> →
+<code>i</code> → <code>b</code>, or by hand with <a
+href="../revert-to-buster/PACKAGE-START-HERE.txt">revert-to-buster/PACKAGE-START-HERE.txt</a>.
+The order is fixed: <strong>MCUs first</strong> (back to v0.11),
+<strong>then the display</strong> (the factory display firmware),
+<strong>the eMMC last</strong> – the MCU and display flashers need this
+system, and writing the eMMC removes it. The menu does all three in that
+order and stops before the eMMC if the MCUs or the display fail.</p>
+<p>What you need on the stick:</p>
+<ul>
+<li><p><strong>Your own eMMC backup of the stock system</strong>
+(<code>arco-emmc-backup-stock.img.gz</code> with its
+<code>.sha256</code>). Only it brings back your previous installation
+with its settings and files; that is why the installer asks you to back
+up first.</p></li>
+<li><p><strong>No backup?</strong> Phrozen’s support can provide a
+factory image that is written directly onto the eMMC. It gives you a
+factory system, not your previous installation. The MCUs and the display
+go back first here as well.</p></li>
+<li><p><strong>The factory display firmware.</strong> The kit cannot
+ship it. Take the <code>.tft</code> from Phrozen’s official Arco
+firmware package and copy it to the stick; the menu finds it there. By
+hand, before arming the eMMC:</p>
+<pre class="bash"><code>touch ~/.arco-unbound/display-flash.never
+bash ~/arco-unbound/scripts/display-flash.sh /home/mks/printer_data/gcodes/USB/&lt;file&gt;.tft --factory</code></pre>
+<p>(about 10 minutes, up to about 15 when it has to drop to the slower
+rate). The menu always uses the slower rate, so there it takes about 15
+minutes. Without it the display does not work on the factory system.
+<code>--factory</code> refuses a file that is not the factory display
+firmware and checks the panel afterwards; when the command ends with
+<em>REFUSED</em> or an error, do not arm the eMMC.</p></li>
+</ul>
+<p>What goes away: Klipper v0.14 and Bookworm, the guards, the AddOn
+macros, Fluidd, the theme and the Wi-Fi portal. Your prints, slicer
+profiles and AMS hardware are not affected.</p>
+<p><strong>I imaged my eMMC on a PC. Can the printer restore that
+file?</strong> Yes, if it is packaged the way the flasher expects — a
+<strong>gzipped</strong> image with two sidecars beside it, and
+<strong>exactly</strong> this name (the restore menu looks for it, and
+<code>-stock</code> keeps it from being rotated away):</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arco-emmc-backup-stock.img.gz</code></td>
+<td>the image, gzipped — a raw <code>.img</code> is not read</td>
+</tr>
+<tr>
+<td><code>….img.gz.sha256</code></td>
+<td>checksum <strong>of the .gz</strong>, lowercase, LF line ending —
+without it the flasher refuses</td>
+</tr>
+<tr>
+<td><code>….img.gz.rawsize</code></td>
+<td>uncompressed byte count — lets the flasher refuse an image too big
+for the eMMC, and drives the progress</td>
+</tr>
+</tbody>
+</table>
+<p>On Windows, PowerShell does it with no extra software (change only
+the two paths; keep the file name):</p>
+<pre class="powershell"><code>$src = &quot;D:\path\to\your-emmc.img&quot;
+$gz  = &quot;F:\arco-emmc-backup-stock.img.gz&quot;
+
+$in=[IO.File]::OpenRead($src); $out=[IO.File]::Create($gz)
+$g=New-Object IO.Compression.GZipStream($out,[IO.Compression.CompressionLevel]::Optimal)
+$in.CopyTo($g,16MB); $g.Dispose(); $out.Dispose(); $in.Dispose()
+
+[IO.File]::WriteAllText(&quot;$gz.rawsize&quot;,&quot;$((Get-Item $src).Length)&quot;,[Text.Encoding]::ASCII)
+$h=(Get-FileHash $gz -Algorithm SHA256).Hash.ToLower()
+[IO.File]::WriteAllText(&quot;$gz.sha256&quot;,&quot;$h  $(Split-Path $gz -Leaf)`n&quot;,[Text.Encoding]::ASCII)</code></pre>
+<p>It takes a while and shows nothing until it is done. Do not use
+<code>Out-File</code> or <code>Set-Content</code> for the sidecars: they
+write CRLF, and the check on the printer fails.</p>
+<p>Which menu entry writes it back depends on the system in the
+image:</p>
+<ul>
+<li><strong>An image of the factory system</strong>
+(<code>-stock</code>): <code>unbound</code> → <code>i</code> →
+<code>b</code> (<em>going back to Buster</em>). It flashes the MCUs back
+to v0.11 first, then the factory display firmware if a <code>.tft</code>
+is on the stick, and arms the eMMC write last. Do not use <code>r</code>
+for it: <code>r</code> writes only the eMMC, and a Buster system cannot
+talk to MCUs that still run the Unbound firmware.</li>
+<li><strong>An image of Arco Unbound or Arco Unleashed</strong>
+(<code>-unbound</code>, <code>-unleashed</code>): <code>unbound</code> →
+<code>i</code> → <code>r</code> (<em>restore from an image</em>). It
+writes the eMMC and leaves the MCUs as they are. <code>b</code> does not
+offer these images at all.</li>
+</ul>
+<p><strong>The image comes out over 4 GB</strong> FAT32 cannot hold a
+single file of 4 GiB or more, and exFAT/NTFS do not help: the flasher
+runs before Linux is up and only reads FAT32. A printer-made backup
+splits itself. An image you made by hand can be split on Linux or
+macOS:</p>
+<pre class="bash"><code>split -b 3788M --numeric-suffixes=1 -a 3 arco-emmc-backup-stock.img.gz arco-emmc-backup-stock.img.gz.
+printf &#39;# arco-stream-sha256: %s\n&#39; &quot;$(sha256sum arco-emmc-backup-stock.img.gz | cut -d&#39; &#39; -f1)&quot; \
+  &gt; arco-emmc-backup-stock.img.gz.sha256
+sha256sum arco-emmc-backup-stock.img.gz.??? &gt;&gt; arco-emmc-backup-stock.img.gz.sha256</code></pre>
+<p>Put the parts and that one sidecar on the stick, not the original.
+The restore menu lists the set under its plain name with the part
+count.</p>
+<p><strong>How do I check a split backup, or write it from a
+PC?</strong></p>
+<ul>
+<li><p><strong>Check</strong> (printer or PC):
+<code>sha256sum -c arco-emmc-backup-unbound.img.gz.sha256</code> — it
+names the bad part.</p></li>
+<li><p><strong>From the printer:</strong> nothing to join;
+<code>unbound</code> → <code>i</code> → <code>r</code> (restore) hands
+the whole set to the flasher.</p></li>
+<li><p><strong>From Linux/macOS onto an eMMC in an adapter:</strong>
+identify the target first — <code>dd</code> asks nothing:</p>
+<pre class="bash"><code>lsblk -o NAME,SIZE,TRAN,MODEL      # an eMMC in an adapter is a few GB; your system disk is not
+cat arco-emmc-backup-unbound.img.gz.??? | gunzip | sudo dd of=/dev/&lt;your-emmc&gt; bs=4M status=progress</code></pre></li>
+<li><p><strong>With balenaEtcher:</strong> join the parts first,
+<strong>in order</strong> (<code>.001</code>, <code>.002</code>, …) —
+joined out of order the result still looks like an image and fails
+halfway through the write:</p>
+<pre class="bash"><code>cat arco-emmc-backup-unbound.img.gz.??? &gt; arco-emmc-backup-unbound.img.gz</code></pre></li>
+</ul>
+<p><strong>Does the old <code>unleashed</code> command still
+work?</strong> Yes, it opens the <code>unbound</code> menu.</p>
+<p><strong>Mainsail or Fluidd?</strong> Both are in the image. Mainsail
+answers at <strong>http://unbound.local</strong> (ports 80 and 81),
+Fluidd at <strong>http://unbound.local:8808</strong>. They show the same
+printer; use the one you like. The menu entry for Fluidd
+(<code>unbound</code> → <code>4</code>) fetches its newest release and
+needs the internet for that; without it the Fluidd of the image
+stays.</p>
+<p><strong>How do I find the printer’s address?</strong>
+<strong>http://unbound.local</strong>, or the IP shown on the display.
+If mDNS is blocked on your network: the printer writes
+<code>ip.txt</code> to the stick at every boot, and your router lists it
+as <code>unbound</code>.</p>
+<p><strong>What is the pill in the display’s status bar?</strong> The
+Klipper hint: Klipper is starting, stopped or in error. Tap it for the
+matching restart. Before the MCUs are flashed (from stock Buster) it
+stays — see <a href="MCU-FLASH.html">MCU-FLASH.md</a>.</p>
+<p><strong>Which kit version is installed?</strong> On the display:
+<strong>More → System</strong>. The page shows the kit version, the
+Klipper version, the printer’s addresses and its name. The kit version
+comes from the update manager (the one Mainsail shows); when that has
+none to give, the page reads the kit’s own <code>VERSION</code> file, so
+a USB update shows there too. The display firmware version:
+<code>unbound</code> → <code>d</code>.</p>
+<p><strong>What does the privacy mode do?</strong> It takes the printer
+off every network: Wi-Fi (the radio goes off), LAN, and any USB LAN
+adapter plugged in later. It stays off after a restart. Klipper keeps
+running, so you print from the printer’s own files or a USB stick, and a
+print that is running carries on.</p>
+<ul>
+<li><strong>Where:</strong> on the display, <strong>More →
+System</strong>, the privacy button. The display asks first; while the
+mode is on, the status bar says so.</li>
+<li><strong>What no longer works:</strong> Mainsail and Fluidd, SSH,
+<code>unbound.local</code>, and everything that needs the internet
+(updates over the network, the clock from the network). An update from a
+USB stick still works. While an update is downloading, the mode does not
+switch on; try again when it is done.</li>
+<li><strong>Back:</strong> the same button on the display. Wi-Fi and LAN
+come back as they were and Mainsail is reachable again. The mode does
+not change your network settings.</li>
+<li><strong>Without the display</strong> (it broke while the mode was
+on): put an empty file named <code>arco-privacy-off.txt</code> into the
+top folder of a USB stick and plug the stick into the printer. The mode
+switches off, and the file is renamed to
+<code>arco-privacy-off.txt.done</code>, so the next plug-in does not
+repeat it. If the name stays unchanged, switching off did not work; pull
+the stick and plug it in again to retry.</li>
+</ul>
+<p><strong>Which network is the printer meant for?</strong> Your own
+home network, and only that. Mainsail, Fluidd and Moonraker ask for no
+login, as on most Klipper printers: whoever reaches the printer on the
+network can start and stop prints, change the configuration and, through
+that, change the software on it. The SSH login is the same on every
+printer until you change it: user <code>mks</code>, password
+<code>makerbase</code>.</p>
+<ul>
+<li>Do not put the printer on a shared, guest or public network.</li>
+<li>Do not forward ports from the internet to it. For access from
+outside, use a VPN into your home network.</li>
+<li>Change the SSH password once: log in as <code>mks</code> and run
+<code>passwd</code> (it asks for <code>makerbase</code>, then twice for
+the new password).</li>
+<li>For a printer that should not be reachable at all, use the privacy
+mode above.</li>
+</ul>
+<p><strong>Can I log in as root?</strong> Not with a password: the kit
+locks root’s password. The system the kit builds on came with a default
+root password that is the same on every such image (<code>1234</code>),
+and its SSH server accepts root with a password, so every device on your
+network could have logged in as root. You do not need that login. The
+printer’s user <code>mks</code> has <code>sudo</code>
+(<code>sudo -i</code> opens a root shell), and the kit’s own root work
+does not use it.</p>
+<ul>
+<li>A new image comes with root locked. An installed printer is checked
+once, at the first start of Klipper after the update that brought this
+in: a root password that is still the default is locked, a password you
+set yourself is left alone.
+<code>~/printer_data/logs/arco-reconcile.log</code> says what was found
+(<code>root login: ...</code>).</li>
+<li><strong>To use root with a password again:</strong> log in as
+<code>mks</code> and run <code>sudo passwd root</code>. It asks for the
+<code>mks</code> password, then twice for the new root password. That
+one step unlocks root for the console, for <code>su</code> and for SSH,
+so choose a password of your own and not the old default. The kit does
+not lock it again.</li>
+<li><strong>To lock it again:</strong>
+<code>sudo passwd -l root</code>.</li>
+<li>While root is locked, the emergency shell that a failed boot offers
+on the serial console does not open. A system that far gone is repaired
+by writing the image again.</li>
+</ul>
+<p><strong>Where is my Wi-Fi password stored?</strong> On the printer,
+in the network configuration that only root can read. Two more places
+hold it in clear text, because both need it to do their job:</p>
+<ul>
+<li><code>arco-wifi.txt</code> on the boot partition, if you set up the
+Wi-Fi with that file. The printer uses it once for each content: change
+the file and the next start applies it once. When the printer has no
+Wi-Fi network stored at all (also after a reset of the network
+settings), it uses the file again. Empty the <code>PSK=</code> line
+yourself if you do not want it there.</li>
+<li>The settings backup that the menu copies to a USB stick
+(<code>unbound</code> → <code>2</code>). It brings the Wi-Fi back when
+you restore it. Keep that stick like you keep the password.</li>
+</ul>
+<p><strong>Does the system update itself?</strong> No, on purpose.
+Debian’s automatic package updates are switched off in the image: a
+printer should not replace system packages on its own while it prints,
+and a changed package can keep Klipper from starting. System updates
+come with a new image. The kit, Klipper and Moonraker update when you
+choose it: in the update manager of Mainsail or Fluidd, or from a USB
+stick. If you update packages by hand over SSH (<code>apt</code>), do it
+when nothing prints. This is one more reason to keep the printer in your
+own home network only.</p>
+<p><strong>How do I switch the key click and the signal tones?</strong>
+On the display: <strong>More → Settings</strong>, then the sound button.
+One switch per sound:</p>
+<ul>
+<li><strong>Start chime</strong> — when the printer is ready after
+switching on. On at first.</li>
+<li><strong>Key click</strong> — a short beep at every touch. Off at
+first.</li>
+<li><strong>Errors</strong> — print error, Klipper stopped, AMS job
+failed. On at first.</li>
+<li><strong>Print done</strong> — On at first.</li>
+<li><strong>Notices</strong> — print paused, filament change,
+maintenance due. On at first.</li>
+</ul>
+<p>Switching one on plays it once. Over SSH, <code>unbound</code> →
+<code>d</code> → <code>k</code> switches the key click.</p>
+<p><strong>Can I change the colours of the display?</strong> Yes, in all
+three themes (display firmware 0.7.5 or newer): click the macro
+<code>UNBOUND_THEME_PAINTER</code> in Mainsail or Fluidd, or open
+<code>http://unbound.local/server/theme-painter/</code>. There you
+choose the theme, click a key or an area in the picture of the display
+and pick a colour. Every menu key can have a colour of its own. In
+Flexit you can also switch the temperature bars off and choose one of
+three sizes for the text on the keys. The whole way: <a
+href="THEMES.html">Themes</a>.</p>
+<p><strong>Can I go back to the colours it came with?</strong> Yes. In
+the Theme Painter take the first set at <em>Start from</em> (Blue,
+Colourful, Lime) and save. Or in the console:
+<code>UNBOUND_THEME_PAINTER THEME=unbound SET=blue</code>.</p>
+<p><strong>Can I change the words on the display?</strong> Yes: macro
+<code>UNBOUND_SCREEN_TEXTS</code> → <strong>Write template</strong>,
+then edit <code>arcoscreen_texts.cfg</code> and save. Keep texts for
+keys about as long as the original. A key does not grow with its text;
+what does not fit is shown smaller or cut off. More: <a
+href="THEMES.html#texts">Your own words on the display</a>.</p>
+<p><strong>Does Mainsail follow the display language?</strong> Yes. The
+language you pick in the display’s setup or settings is also set in
+Mainsail and Fluidd. Reload the web page to see it. A language you
+picked in Mainsail or Fluidd yourself is left alone, and from then on
+that interface no longer follows the display.</p>
+<p><strong>What does Pause do?</strong> The print pauses first, then the
+nozzle goes up 5 mm and moves to the waiting point at the back, the same
+place the printer parks at the end of a print. So a hot nozzle does not
+stand on the part. <strong>Resume</strong> moves back to where the print
+paused and goes on.</p>
+<ul>
+<li>Only when all axes are homed is the nozzle moved. A second Pause
+while paused moves nothing.</li>
+<li>Printing object by object, a finished object can stand higher than
+the layer being printed. “Up” then means above the highest object, so
+the way to the waiting point does not lead through it. The end of a
+print, a cancel and the colour change of the AMS lift the same way.</li>
+<li>After a long pause the nozzle has been switched off (see below).
+Resume heats it back first. With the AMS driver it then purges 8 mm at
+the chute and wipes the nozzle, because a nozzle that heats back drips
+and would go on partly empty. <code>resume_purge: 0</code> in the
+<code>[arco_ams]</code> section switches that purge off.</li>
+<li>A print that starts with its slot already in the toolhead goes to
+the chute first, purges 30 mm and wipes before its first line. That is
+how the AMS is told which slot to feed for this print, and it empties
+what the nozzle oozed while it was heated over the bed.
+<code>start_purge</code> in the <code>[arco_ams]</code> section sets the
+length; at least 10 mm are always pushed, because the AMS needs to see
+filament drawn. A start that has to load a slot purges anyway.</li>
+<li>After a load or unload by hand in a pause the AMS rests, so its slot
+does not turn red while the print waits. Resume then goes to the chute,
+has the AMS feed the slot again with a short purge, wipes and prints
+on.</li>
+<li><code>PAUSE PARK=0</code> from the console only pauses, without
+moving.</li>
+<li>In a pause, <code>G28</code> with Z and the calibration macros are
+refused: they would run the nozzle through the part.
+<code>G28 X Y</code> still works.</li>
+</ul>
+<p><strong>What happens when I cancel a print?</strong> Heaters off and
+the print is cancelled first; then the nozzle goes up (above the highest
+part of the print) and the same clean-up as at the end of a print: park,
+fans off, motors off. A cancel during the bed’s heat soak takes effect
+at once. The print ends as <em>cancelled</em> in Mainsail and Fluidd,
+and the display shows its end page.</p>
+<p><strong>What is the heat soak, and can I switch it off?</strong>
+After the bed reaches its temperature (<code>M190</code>) it keeps
+moving a little for some minutes, and a mesh measured right away can be
+off by a few hundredths in the first layer. A heat soak lets the bed
+settle before anything is measured. It is <strong>off by
+default</strong>: with the current probing the difference is small, and
+most prints do not need the wait. Switch it on or off on the display
+(temperature page, bed card), with the <strong>heat_soak</strong> switch
+in Mainsail (next to the chamber light), or from the console:
+<code>UNBOUND_HEAT_SOAK ENABLE=1</code> (6 minutes),
+<code>UNBOUND_HEAT_SOAK ENABLE=1 MINUTES=4</code>,
+<code>UNBOUND_HEAT_SOAK ENABLE=0</code>; <code>UNBOUND_HEAT_SOAK</code>
+alone shows the setting. It is kept across restarts and updates. When it
+is on, every <code>M190</code> waits – in a print and in a calibration
+alike; a bed that has been hot for a while does not wait again. The
+display shows the time left. Switching it off ends a wait that is
+running, also outside a print; in a print, Cancel and Pause end it as
+well.</p>
+<p><strong>What do “Clean Before Mesh” and “Wipe After Print”
+do?</strong> Two switches in Mainsail and Fluidd, next to the chamber
+light. Both are <strong>off by default</strong> and keep their position
+across restarts and updates.</p>
+<ul>
+<li><strong>Wipe After Print</strong>: at the end of a print the nozzle
+heater goes off, the part fan and the assist fan run full, and the
+nozzle is wiped every 25 °C until it has cooled to 140 °C. The printer
+is busy for a minute or two longer. A cancelled print is not followed by
+it.</li>
+<li><strong>Clean Before Mesh</strong>: at the start of a print the
+nozzle is heated over the chute to the temperature of the material in it
+and then wiped in the same way while it cools to 140 °C; homing and the
+mesh follow. That adds a few minutes to every print. The bed mesh and
+the Z tilt you start on the display get the same cleaning (down to 150
+°C, the temperature they measure at) and always home again first. The
+mesh buttons of Mainsail and Fluidd measure right away, without it. Try
+it when residue on the nozzle spoils your first layers, and compare the
+first layer with the switch on and off: a hot wipe can also leave a thin
+film on the tip.</li>
+</ul>
+<p><a id="idle-switch-off"></a></p>
+<p><strong>Does the printer switch itself off when nothing
+happens?</strong> After one hour without activity the heaters and the
+motors go off. A paused print is the exception: the bed and the motors
+stay on, so the part stays on the bed and Resume can go back to it. Only
+the nozzle goes off (filament standing hot for hours chars and clogs
+it), and Resume heats it back to the temperature it had before it goes
+on. On a printer that was set up before this came in, an update sets it
+once in <code>printer.cfg</code> (see <a href="#safety-values">Why did
+an update change my printer.cfg?</a>).</p>
+<p><strong>Which commands are refused during a print?</strong></p>
+<ul>
+<li><strong>Loading, unloading, the cutter check</strong> (AMS): refused
+while a print runs, from the display, Mainsail, Fluidd and the console.
+In a pause they work. What the print file itself sends is not
+affected.</li>
+<li><strong><code>G28</code> with Z:</strong> refused in a pause.</li>
+<li><strong>Calibration macros</strong> (input shaper, PID, belt warm-up
+and tension, screw tilt, Z offset, idler cleaning): refused while a
+print runs or is paused. <code>Z_TILT_ADJUST</code>,
+<code>Z_TILT_LEVEL</code> and <code>G30</code> only in a pause. The
+macros in your <code>AddOn.cfg</code> are the copies it got when it was
+created: an update adds new blocks but does not rewrite the ones you
+have, so an <code>AddOn.cfg</code> from before may not refuse yet.</li>
+<li><strong><code>UNBOUND_UPDATE_CHECK</code>,
+<code>UNBOUND_UPDATE</code>, <code>UNBOUND_SUPPORT</code>,
+<code>SWITCH_THEME</code></strong> (they run a shell command): refused
+while a print runs or is paused. These are refreshed at every Klipper
+service start, so an older printer gets the refusal too (see <a
+href="#kit-owned">Does an update change my AddOn.cfg?</a>).</li>
+<li><strong>Flashing the MCUs or the display:</strong> refused while a
+print runs or is paused.</li>
+</ul>
+<p><strong>How do I load or unload an AMS slot?</strong> On the display:
+<strong>Filament</strong> opens the AMS page when an AMS is connected.
+Load or unload the slot there.</p>
+<ul>
+<li>When a spool goes into a slot, the display asks once which material
+it is. A slot it knows asks nothing. A slot that stays empty for a few
+seconds forgets its material.</li>
+<li>A spool changed during a print (running or paused) keeps the
+material that slot had before: no question. If the slot is still empty
+when the print is over, it forgets its material then.</li>
+<li>The material buttons set the temperature: 230 °C (PLA · TPU), 250 °C
+(PETG), 270 °C (ABS · ASA · PA). To change them, press the macro
+<strong>FILAMENT_TEMP</strong> in Mainsail or Fluidd: a dialog with
+every material opens. Set about 10 °C more than you print with, the
+printer always loads hotter than it prints. The lowest value is 10 °C
+above the preset on the temperature page of the display; to go lower,
+change the preset there first. A slot that holds the material loads at
+the new temperature next time. The names of the materials stand in
+<code>arcoscreen_filament.cfg</code> next to <code>printer.cfg</code>
+(one line per button,
+<code>&lt;temperature&gt; = &lt;materials&gt;</code>).</li>
+<li>TPU and other soft filaments do not feed through the AMS, so the
+question for a slot leaves TPU out. The filament page of a printer
+without an AMS offers it (see <a href="#without-ams">How do I print
+without the AMS, and go back to it?</a>).</li>
+<li><strong>Another slot without unloading first:</strong> load the new
+slot while the old one is still in the head. The printer then does the
+same change as in a print: it cuts the old filament, pulls it back into
+the AMS buffer only (not onto the spool), feeds the new one and purges
+into the chute. It heats for the hotter of the two materials.
+<code>LOAD_FILAMENT SLOT=&lt;n&gt;</code> in Mainsail does the same.
+This change outside a print is new: watch the first one.</li>
+<li>Unloading the slot that is in the head asks first. Tick <strong>Only
+into the buffer</strong> to pull the filament back only as far as the
+AMS buffer, as in a colour change during a print.</li>
+<li>While a print <strong>runs</strong>, loading and unloading are
+refused. While it is <strong>paused</strong>, one slot can be loaded or
+unloaded; <strong>Unload all</strong> stays refused. After that, Resume:
+the AMS feeds the print as before.</li>
+</ul>
+<p><a id="without-ams"></a></p>
+<p><strong>How do I print without the AMS, and go back to it?</strong>
+For TPU and other soft filament, or a spool that does not fit the
+AMS:</p>
+<ol type="1">
+<li>Unload on the AMS page first.</li>
+<li>Unplug the AMS cable from the printer, or switch the AMS off. Before
+you print, check Home: with the cable out it says <strong>No AMS –
+single-colour printing</strong>; with the AMS switched off, after about
+half a minute, <strong>AMS not answering – switched off? Printing works
+without it.</strong></li>
+<li>Load on the filament page (<strong>Filament</strong> on Home) and
+print. A file that uses one colour prints with the loaded filament, also
+when your slicer project lists several: no other profile, no need to
+remove the others. A file that uses several colours asks at its start,
+before the first layer, whether to print with a filament change by hand
+at every colour (the print pauses each time) or to cancel.</li>
+<li>To go back: unload on the filament page, plug the AMS cable in or
+switch the AMS on (Home shows the slots again), and load a slot on the
+AMS page.</li>
+</ol>
+<p>If filament you fed by hand is still in the toolhead when the AMS is
+back, the printer does not know which slot it came from and refuses to
+load or change anything until it does: the display asks whether it is
+from the slot you are loading. It is not, so answer No, unplug or switch
+off the AMS again, unload on the filament page, and bring the AMS
+back.</p>
+<p><strong>How do I clean the nozzle by hand?</strong> Press the macro
+<strong>NOZZLE_CLEAN</strong> in Mainsail or Fluidd. The printer heats
+the nozzle for the loaded material over the chute, then wipes it again
+and again while it cools to 140 °C, and leaves the heater off. That
+takes a few minutes. If the printer does not know the material yet,
+enter the print temperature as <code>TEMP</code>. It does not run during
+a print.</p>
+<p><strong>What is auto-refill?</strong> For a single-colour print with
+the AMS. When the loaded spool runs out at the AMS, the printer changes
+to the next slot that has filament and prints on. Use the same material
+and colour in that slot: the change purges only a little.</p>
+<ul>
+<li>Switch it on the AMS page of the display (<strong>Auto
+refill</strong>), with <code>unbound</code> → <code>a</code> →
+<code>3</code>, or with the switch <code>AMS_Refill</code> in Mainsail
+(AddOn feature <code>switches</code>). It is off at first and stays as
+you set it after a restart.</li>
+<li>It acts in a print that uses one colour, also when your slicer
+project lists several filaments. It does not act when the print uses
+several.</li>
+<li>Several filaments in the project: it only changes to a slot that has
+the same colour and material in the slicer. Filament 1 of the project is
+slot 1, filament 2 is slot 2, and so on. For a spare spool, list it as a
+filament of its own with exactly the same colour.</li>
+<li>One filament in the project: the printer does not know the colours
+of the other slots. It takes the next slot with filament that was loaded
+at the same temperature.</li>
+<li>No slot that fits: the print goes on until the toolhead runs empty,
+then it pauses.</li>
+<li>It is new. Watch the first print it acts in.</li>
+</ul>
+<p><strong>What is the File Check?</strong> A look at every print file
+before it starts, wherever you start it from. The printer asks “print
+anyway or cancel” when the file</p>
+<ul>
+<li>was not sliced with an UNBOUND profile,</li>
+<li>uses commands the printer does not know (they would be skipped),
+or</li>
+<li>moves outside the travel (the print would stop there).</li>
+</ul>
+<p>An OrcaSlicer file whose end is missing is not started at all.
+Nothing heats or moves before you have answered. A file you printed
+anyway is not asked about again until Klipper restarts or the file
+changes. Of a very large file only the beginning, the end and a part in
+between are read.</p>
+<p>To print without the check, switch <strong>File Check</strong> off in
+Mainsail or Fluidd, next to the chamber light. It stays as you set it
+after a restart.</p>
+<p>More: <a href="MACROS.html">Macro guide</a> · <a
+href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="QUICKSTART.html">Quickstart</a> · <a href="DISPLAY-API.html">Display
+interface</a> · <a href="../README.html">README</a></p>
+</body>
+</html>

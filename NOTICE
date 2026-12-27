@@ -1,0 +1,50 @@
+Arco Unbound
+Copyright (C) 2026 solutionphil  <https://github.com/solutionphil/arco-unbound>
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License, version 3, as published by the Free
+Software Foundation. See the LICENSE file for the full license text.
+
+EXCEPTION - display firmware. The compiled panel firmware (firmware/display/*.tft)
+is NOT covered by the AGPL. It is licensed separately under
+firmware/display/LICENSE.md. That proprietary license permits use, including use on
+your own devices for commercial purposes, and unchanged non-commercial
+redistribution. It does not permit commercial redistribution, including as part of
+paid devices, images, packages or installation services, except as required by
+mandatory law. It does not itself grant access to private display sources. The
+display firmware is a separate program that runs on the printer's touch panel and
+talks to this software over a serial line. These restrictions do not apply to the
+AGPL-licensed host software or to third-party components; anyone selling the host
+software (for example preinstalled on a printer) may do so under the AGPL, but
+without the display firmware.
+
+EXCEPTION - name, logo and mascot. The name "Arco Unbound", its logo and wordmark
+and the bookworm mascot are NOT licensed under the AGPL; all rights in them are
+reserved. This covers assets/logo.png, assets/logo-docs*.svg, assets/worm-sticker.png and the logo, icon
+and mascot graphics under theme/ (sidebar-logo.*, unbound-wordmark.*, favicon*, android-chrome-*,
+apple-touch-icon.png, also in the theme variants), and the bookworm mascot in any
+form, including the copy embedded in the Fluidd style sheet. You may keep them and pass them
+on unchanged as part of this software, and use the name to say what your work is
+based on, as the attribution term below asks. You may not use them to present a
+modified version or another product as this project, or on merchandise. Everything
+else in this repository - code, configuration, documentation, the photographs
+under assets/manual, the theme style sheets (apart from the mascot embedded in them)
+and the slicer profiles under orca/ - is under the AGPL.
+
+Based on Arco Unleashed - Bookworm Edition, Copyright (C) 2026 solutionphil,
+<https://github.com/solutionphil/arco-unleashed>, AGPL-3.0. Its attribution term
+(AGPL-3.0 section 7(b)) applies to the parts taken from it.
+
+Attribution (stated additional term under AGPL-3.0 section 7(b)):
+  Any redistribution, modification, or derivative work of Arco Unbound must
+  preserve this copyright notice and credit the project as "Arco Unbound" with a
+  link to <https://github.com/solutionphil/arco-unbound> - both in the source and
+  in any user-facing "About"/documentation of the derivative.
+
+Bundled third-party components keep their own licenses (e.g. the Klipper MCU
+firmware and gcode_shell_command.py are GPL-3.0). See THIRD-PARTY-NOTICES.md.
+
+No proprietary Phrozen or ThroughTek software is included, bundled, or downloaded
+by this project, and none is needed to run it. Arco Unbound is an independent,
+community-made project and is not developed, supported, sponsored, endorsed by, or
+affiliated with Phrozen or ThroughTek.

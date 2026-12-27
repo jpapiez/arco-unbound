@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Macro and function guide</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Macro and function guide</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="macro-and-function-guide">Macro and function guide</h1>
+<p>Every macro, switch and automatic function of <strong>Arco
+Unbound</strong>: what it is for, what it does, and where you start it
+or where it runs by itself. What is new compared with the factory system
+is in the <a href="FEATURES.html">Feature guide</a>; how to install is in
+the <a href="MANUAL.html">Manual</a>.</p>
+<blockquote>
+<p>The pictures of the display are drawn on a PC from the display’s own
+page code, with example values. The other pictures are drawings, not
+screenshots: buttons, switches and dialogs look a little different in
+Mainsail and in Fluidd. The guide describes kit
+<strong>1.2.9</strong>.</p>
+</blockquote>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> It is currently no longer
+supported and must not be installed on Arco Unbound: it is incompatible
+with the new scripts and the new software.</p>
+</blockquote>
+<p><strong>Contents:</strong> <a href="#where">Where to find them</a> ·
+<a href="#switches">Switches</a> · <a href="#print">What happens in a
+print</a> · <a href="#printing">Printing macros</a> · <a
+href="#filament">Filament and AMS</a> · <a href="#clean">Clean
+nozzle</a> · <a href="#calibration">Calibration</a> · <a
+href="#maintenance">Maintenance</a> · <a href="#kit">Kit and updates</a>
+· <a href="#menu">The unbound menu</a> · <a href="#ams-commands">AMS
+commands</a> · <a href="#gcodes">Commands the kit changes</a> · <a
+href="#addon">AddOn features</a> · <a href="#optional">Optional
+hardware</a> · <a href="#old">Old names and helpers</a> · <a
+href="#index">A to Z</a></p>
+<p><a id="where"></a></p>
+<h2 id="where-to-find-them">Where to find them</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Place</th>
+<th>What you find there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Display</strong></td>
+<td>The functions for every day have their own buttons:
+<strong>Calibrate</strong>, <strong>Filament</strong>,
+<strong>Temperature</strong>, <strong>More → Maintenance</strong>. Every
+other macro is under <strong>More → Macros</strong>; the display asks
+before it runs one.</td>
+</tr>
+<tr>
+<td><strong>Mainsail, Fluidd</strong></td>
+<td>Macros as buttons, sorted into five groups. On/off settings are
+switches next to the chamber light.</td>
+</tr>
+<tr>
+<td><strong>Console</strong></td>
+<td>Type the name, with options if you want:
+<code>NOZZLE_CLEAN TEMP=240</code>. Works in Mainsail, Fluidd and on the
+display (<strong>More → Console</strong>).</td>
+</tr>
+<tr>
+<td><strong>Slicer</strong></td>
+<td>The UNBOUND profiles call the macros for the start, the colour
+change, the pause and the end. You do nothing.</td>
+</tr>
+<tr>
+<td><strong><code>unbound</code> menu</strong></td>
+<td>Settings of the kit itself, over SSH.</td>
+</tr>
+</tbody>
+</table>
+<p>
+<img src="../assets/macros/display-more.png" alt="More page of the display with Console, Maintenance, Files, Settings, System, History, Macros and Power" width="400">
+<img src="../assets/features/macros.png" alt="Macro list on the display" width="400">
+</p>
+<p><strong>The groups in Mainsail and Fluidd.</strong> The dot says when
+a macro can be used. Mainsail draws no button for the dark ones; for
+those there is a second macro with a button, or a button elsewhere in
+Mainsail.</p>
+<p>
+<img src="../assets/macros/groups.png" alt="The five macro groups: Printing, Filament and AMS, Calibration, Maintenance, Kit and Updates, with every macro in them" width="800">
+</p>
+<p>A macro that could spoil a print refuses while one runs, and says so
+in the console.</p>
+<p><a id="switches"></a></p>
+<h2 id="switches">Switches</h2>
+<p>In Mainsail and Fluidd, next to the chamber light. All of them keep
+their position after a restart, except the light.</p>
+<p>
+<img src="../assets/macros/switches.png" alt="Six switches: Chamber Light, File Check, Clean Before Mesh, Wipe After Print, Heat Soak, AMS Refill" width="800">
+</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Switch</th>
+<th>At first</th>
+<th>What for</th>
+<th>What it does</th>
+<th>Also here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Chamber Light</strong></td>
+<td>off</td>
+<td>See the print</td>
+<td>Lamp on or off</td>
+<td>The lamp button on every display page,
+<code>TOGGLE_LIGHT</code></td>
+</tr>
+<tr>
+<td><strong>File Check</strong></td>
+<td>on</td>
+<td>No print with the wrong profile or a broken file</td>
+<td>Reads every file before it starts and asks when something does not
+fit</td>
+<td><a href="#print">What happens in a print</a></td>
+</tr>
+<tr>
+<td><strong>Clean Before Mesh</strong></td>
+<td>off</td>
+<td>Residue on the nozzle shifts the Z zero and the mesh. A clean tip
+measures right</td>
+<td>Hot nozzle clean before Z is homed: at the print start, and before a
+bed mesh or Level Z from the display</td>
+<td><a href="#clean">Clean nozzle</a></td>
+</tr>
+<tr>
+<td><strong>Wipe After Print</strong></td>
+<td>off</td>
+<td>The next print starts with a clean nozzle</td>
+<td>Wipes the nozzle after a finished print while it cools to 140 °C.
+Not after a cancelled one</td>
+<td><a href="#clean">Clean nozzle</a></td>
+</tr>
+<tr>
+<td><strong>Heat Soak</strong></td>
+<td>off</td>
+<td>A hot bed still moves for a few minutes. Waiting gives a steadier
+first layer</td>
+<td>Waits after the bed has reached its temperature, 6 minutes when
+switched on here</td>
+<td>Display <strong>Temperature</strong>,
+<code>UNBOUND_HEAT_SOAK</code></td>
+</tr>
+<tr>
+<td><strong>AMS Refill</strong></td>
+<td>off</td>
+<td>A long one-colour print goes on when a spool is empty</td>
+<td>Changes to the next slot that fits</td>
+<td>Display <strong>AMS</strong>, menu <code>a</code>,
+<code>ARCO_AMS_REFILL</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>UNBOUND_HEAT_SOAK</code></strong> sets the time as
+well: <code>UNBOUND_HEAT_SOAK ENABLE=1 MINUTES=4</code> (1 to 10),
+<code>ENABLE=0</code> switches it off, without an option it shows the
+setting. Cancel, Pause or switching it off ends a wait that is
+running.</p>
+<p><strong>Two indicators</strong> stand beside the switches:
+<strong>AMS</strong> and <strong>USB_Stick</strong> show whether
+something is plugged in. You cannot switch them.</p>
+<p><a id="print"></a></p>
+<h2 id="what-happens-in-a-print">What happens in a print</h2>
+<p>With an UNBOUND slicer profile the printer does all this by
+itself:</p>
+<p>
+<img src="../assets/macros/print-start.png" alt="Steps of a print: file check, bed heats, heat soak, wipe or clean, Z home, bed mesh, nozzle heats, AMS or not, print, end" width="800">
+</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Step</th>
+<th>Called by</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File check</td>
+<td>Every start: display, Mainsail, Fluidd, slicer</td>
+<td>Asks “print anyway or cancel” when the file was not sliced with an
+UNBOUND profile, uses unknown commands, or moves outside the travel. A
+file without its end is not started</td>
+</tr>
+<tr>
+<td>Bed mesh</td>
+<td><code>G30</code> in the profile <em>UNBOUND</em>, a mesh under the
+part only in the two <em>adaptive</em> profiles</td>
+<td>Measures the bed, so the first layer follows it</td>
+</tr>
+<tr>
+<td><code>UNBOUND_PRINT_START</code></td>
+<td>Start G-code</td>
+<td>Finds out whether the AMS is there and how many colours the file
+uses. With the AMS: loads from it, one colour can use auto-refill.
+Without: one colour prints with the loaded filament, several colours ask
+first</td>
+</tr>
+<tr>
+<td><code>UNBOUND_SPOOLCHANGE</code></td>
+<td>Colour change in the file</td>
+<td>With the AMS: tells it how much the slicer wants purged; the change
+follows. Without: a filament change by hand (<code>M600</code>)</td>
+</tr>
+<tr>
+<td><code>M601</code></td>
+<td>A pause you set in the slicer</td>
+<td>Pauses like the Pause button</td>
+</tr>
+<tr>
+<td><code>UNBOUND_FILA_EMPTY</code></td>
+<td>The filament sensor in the toolhead</td>
+<td>With the AMS: pauses and names the slot. Without: starts the
+filament change <code>M600</code>. With a cold nozzle: only pauses</td>
+</tr>
+<tr>
+<td><code>PRINT_END</code></td>
+<td>End G-code</td>
+<td>Heaters and fans off, lifts at least 15 mm above the part, parks at
+the back, motors off. Remembers the print temperature for
+<code>NOZZLE_CLEAN</code></td>
+</tr>
+<tr>
+<td>Clean-up after an error</td>
+<td>Klipper, when a print stops on an error</td>
+<td>Heaters and fans off, head up and to the back</td>
+</tr>
+<tr>
+<td>Idle for an hour</td>
+<td>Klipper</td>
+<td>Heaters and motors off. A paused print keeps the bed and the motors;
+only the nozzle goes off, and Resume heats it again</td>
+</tr>
+</tbody>
+</table>
+<p>
+<img src="../assets/macros/dialog-filecheck.png" alt="Dialog Check this file first with the buttons Cancel and Print anyway" width="400">
+<img src="../assets/features/progress.png" alt="Display while the printer prepares a print" width="400">
+</p>
+<p><strong>Where the head goes.</strong> These places appear again and
+again in this guide:</p>
+<p>
+<img src="../assets/macros/positions.png" alt="The printer seen from above with chute, wiper, waiting point, Z home, belt tension position, cutter lever, bed screws and the area of the bed mesh" width="800">
+</p>
+<p><a id="printing"></a></p>
+<h2 id="printing-macros">Printing macros</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Macro</th>
+<th>What for</th>
+<th>What it does</th>
+<th>Where to start it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAUSE</code></td>
+<td>Stop for a moment without harm to the part</td>
+<td>Pauses, lifts, parks at the waiting point. <code>PAUSE PARK=0</code>
+stays over the part</td>
+<td>Pause button on the display, in Mainsail and Fluidd</td>
+</tr>
+<tr>
+<td><code>RESUME</code></td>
+<td>Go on</td>
+<td>Returns to the part and prints on; also the next step of
+<code>M600</code></td>
+<td>Resume button</td>
+</tr>
+<tr>
+<td><code>CANCEL_PRINT</code></td>
+<td>End a print early</td>
+<td>Heaters and fans off, parks</td>
+<td>Cancel button</td>
+</tr>
+<tr>
+<td><code>M600</code></td>
+<td>Change the filament by hand</td>
+<td>See below</td>
+<td>Fluidd, Mainsail (only in a print), or as your own G-code at a layer
+in the slicer</td>
+</tr>
+<tr>
+<td><code>M601</code></td>
+<td>A pause at a layer you choose</td>
+<td>The same as <code>PAUSE</code></td>
+<td>Pause in the slicer’s layer view</td>
+</tr>
+<tr>
+<td><code>UNBOUND_HOME_IF_NEEDED</code></td>
+<td>Save a homing run</td>
+<td>Homes only the axes that are not homed</td>
+<td>Button; most calibrations call it themselves</td>
+</tr>
+<tr>
+<td><code>M84</code></td>
+<td>Move the head by hand</td>
+<td>Motors off. The printer also forgets position and mesh, so nothing
+moves on a wrong position</td>
+<td>Display <strong>Move → Motors off</strong></td>
+</tr>
+</tbody>
+</table>
+<p>
+<img src="../assets/macros/m600.png" alt="Filament change by hand: M600 pauses and unloads, you change the spool, Resume loads and purges, you check the colour, Resume prints on" width="800">
+</p>
+<p><strong><code>M600</code></strong> works in prints without the AMS.
+In a print fed by the AMS it is skipped. Is the old colour still visible
+after the first Resume? Press <strong>Purge more</strong> on the
+display. Lengths and speeds of your own go into <code>AddOn.cfg</code>,
+block <code>filament_own</code>.</p>
+<p>
+<img src="../assets/features/printing.png" alt="Print page of the display with pause, cancel and tune" width="400">
+<img src="../assets/features/tune.png" alt="Tune page with speed, flow and Z offset" width="400">
+</p>
+<p><a id="filament"></a></p>
+<h2 id="filament-and-ams">Filament and AMS</h2>
+<h3 id="load_filament-and-unload_filament"><code>LOAD_FILAMENT</code>
+and <code>UNLOAD_FILAMENT</code></h3>
+<ul>
+<li><strong>What for:</strong> change the filament without pushing or
+pulling by hand.</li>
+<li><strong>What they do:</strong> with the AMS, load or unload a slot,
+with cutting, feeding, purging and wiping. Without it, heat the nozzle
+and feed or pull the filament at the toolhead.</li>
+<li><strong>Start:</strong> display <strong>Filament</strong> (the AMS
+page opens when an AMS is connected), or the buttons in Mainsail and
+Fluidd. Not while a print runs; in a pause it is allowed.</li>
+<li><strong>Options with the AMS:</strong> <code>SLOT=1</code> to
+<code>4</code>, <code>TEMP</code>. <code>UNLOAD_FILAMENT</code> without
+a slot takes the loaded one.</li>
+<li><strong>Options without it:</strong> <code>TEMP</code>,
+<code>LENGTH</code> (80 mm to load, 90 mm to unload), <code>PURGE</code>
+(50 mm, only to load).</li>
+</ul>
+<p>
+<img src="../assets/features/ams.png" alt="AMS page with four slots, Load, Unload and Auto refill" width="400">
+<img src="../assets/macros/display-filament.png" alt="Filament page without the AMS: load, unload, extrude, retract" width="400">
+</p>
+<h3 id="filament_temp"><code>FILAMENT_TEMP</code></h3>
+<ul>
+<li><strong>What for:</strong> set how hot each material is loaded and
+purged. Hotter than the print means a cleaner colour change.</li>
+<li><strong>What it does:</strong> opens a dialog with the three
+material buttons of the display. Every tap changes 5 °C and counts at
+once, on the display too. The print itself runs at the temperature of
+your slicer.</li>
+<li><strong>Start:</strong> button in Mainsail or Fluidd, at any
+time.</li>
+<li><strong>Good to know:</strong> at first 230 °C (PLA · TPU), 250 °C
+(PETG), 270 °C (ABS · ASA · PA). The lowest value is 10 °C above the
+preset on the temperature page of the display.</li>
+</ul>
+<p>
+<img src="../assets/macros/dialog-filament-temp.png" alt="Dialog Filament temperatures with buttons for minus and plus 5 °C" width="400">
+<img src="../assets/features/filtemp.png" alt="The display asks for the material when it loads" width="400">
+</p>
+<h3 id="auto-refill">Auto-refill</h3>
+<ul>
+<li><strong>What for:</strong> a one-colour print does not stop when the
+spool runs out.</li>
+<li><strong>What it does:</strong> changes to the next slot with
+filament and purges a little. When your slicer project lists several
+filaments, only a slot with the same colour and material counts.</li>
+<li><strong>Start:</strong> switch <strong>AMS Refill</strong>, the box
+<strong>Auto refill</strong> on the AMS page, or <code>unbound</code> →
+<code>a</code>.</li>
+<li><strong>Good to know:</strong> it is new. Watch the first print it
+acts in. The rules in full: <a href="FAQ.html">FAQ</a>, “What is
+auto-refill?”</li>
+</ul>
+<h3 id="unbound_ams_cut"><code>UNBOUND_AMS_CUT</code></h3>
+<ul>
+<li><strong>What for:</strong> check that the cutter works.</li>
+<li><strong>What it does:</strong> drives to the lever at the right end
+of X and presses it once. X and Y must be homed.</li>
+<li><strong>Start:</strong> button in Mainsail or Fluidd. In a colour
+change the AMS driver calls it.</li>
+<li><strong>Position:</strong> set it on the display, <strong>Calibrate
+→ AMS positions → Cutter</strong>. The chute has a button there as well.
+After saving, the head moves clear: 2 cm left of the cutter, or out of
+the back row at the chute.</li>
+</ul>
+<p><a id="clean"></a></p>
+<h2 id="clean-nozzle">Clean nozzle</h2>
+<h3 id="nozzle_clean"><code>NOZZLE_CLEAN</code></h3>
+<ul>
+<li><strong>What for:</strong> the nozzle is also the probe. Plastic on
+its tip shifts the Z zero and can drag through the first layer.</li>
+<li><strong>What it does:</strong> heats over the chute, then switches
+the heater off and the fans on, and wipes again every 25 °C until 140
+°C. At the end the heater is off.</li>
+<li><strong>Start:</strong> button in Mainsail or Fluidd, or
+<strong>More → Macros</strong> on the display. Not in a print.</li>
+<li><strong>Option:</strong> <code>TEMP=180</code> to <code>300</code>.
+Without it, the printer takes the temperature of the loaded slot, else
+that of the last print.</li>
+<li><strong>Runs by itself:</strong> with the switches <strong>Clean
+Before Mesh</strong> and <strong>Wipe After Print</strong>.</li>
+</ul>
+<p>
+<img src="../assets/macros/nozzle-clean.png" alt="Temperature curve with a wipe every 25 degrees down to 140, and the way of the nozzle from the chute over the wiper to the front" width="800">
+</p>
+<p>Without these switches the printer still wipes the nozzle briefly
+each time before it homes Z.</p>
+<p><a id="calibration"></a></p>
+<h2 id="calibration">Calibration</h2>
+<p>On the display they are under <strong>Calibrate</strong>. Homing is
+part of each macro that needs it. None of them runs in a print that is
+under way, except the ones the slicer calls. <strong>Clear the bed
+first.</strong></p>
+<p>
+<img src="../assets/features/calib.png" alt="Calibrate page: bed mesh, input shaper, bed screws, Level Z, PID, Z offset, AMS positions" width="400">
+<img src="../assets/features/mesh.png" alt="Result of a bed mesh on the display" width="400">
+</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Macro</th>
+<th>What for</th>
+<th>What it does</th>
+<th>Where to start it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNBOUND_Z_OFFSET_TEST</code></td>
+<td>Height of the first layer, from a printed test.
+<strong>Experimental</strong></td>
+<td>Prints a row of squares at different heights; you pick the smoothest
+one</td>
+<td>Display <strong>Calibrate</strong>, <strong>(i)</strong> on the Z
+offset card, or the button</td>
+</tr>
+<tr>
+<td><code>UNBOUND_Z_OFFSET_PICK</code></td>
+<td>Answer to the test</td>
+<td>Takes field <code>FIELD=3</code>, or <code>3.5</code> for between
+two</td>
+<td>The dialog and the display do it for you</td>
+</tr>
+<tr>
+<td><code>G30</code></td>
+<td>Bed mesh</td>
+<td>In a print: measures the whole bed. Otherwise: loads the saved mesh,
+or measures when there is none</td>
+<td>Slicer, button</td>
+</tr>
+<tr>
+<td><code>G31</code>, <code>START_PRINT</code></td>
+<td>Print with a mesh in any case</td>
+<td>Use the active mesh, else the saved one, and say so when there is
+none</td>
+<td>Button; start G-code of older profiles</td>
+</tr>
+<tr>
+<td><code>SCREWS_TILT_CALCULATE</code>,
+<code>bed_screw_adjust</code></td>
+<td>Level the bed with its four screws</td>
+<td>Probe at the screws and tell how far to turn each one</td>
+<td>Display <strong>Bed screws</strong>, button</td>
+</tr>
+<tr>
+<td><code>Z_TILT_ADJUST</code>, <code>Z_TILT_LEVEL</code></td>
+<td>Both sides of the gantry equally high</td>
+<td>Probe left and right, move the two Z motors until both agree</td>
+<td>Display <strong>Level Z</strong>, button</td>
+</tr>
+<tr>
+<td><code>CALIBRATE_SHAPER_NEW</code></td>
+<td>Less ringing at fast corners</td>
+<td>Shakes X and Y from 30 to 130 Hz and finds the best filter. Loud, a
+few minutes</td>
+<td>Display <strong>Input shaper</strong>, button</td>
+</tr>
+<tr>
+<td><code>SHAPER_CALIBRATE</code></td>
+<td>The same with a wider range</td>
+<td>30 to 150 Hz. Home the printer first</td>
+<td>Fluidd, console</td>
+</tr>
+<tr>
+<td><code>PID_NOZZLE</code></td>
+<td>Steady nozzle temperature</td>
+<td>Heats and measures over the bed centre, with bed and fan on.
+<code>TEMP=220</code></td>
+<td>Display <strong>PID</strong>, button</td>
+</tr>
+<tr>
+<td><code>PID_BED</code></td>
+<td>Steady bed temperature</td>
+<td>The same for the bed. <code>TEMP=60</code></td>
+<td>Button</td>
+</tr>
+<tr>
+<td><code>probe_up</code>, <code>probe_off</code></td>
+<td>Look for a fault of the probe</td>
+<td>Switch the nozzle probe on and off. Homing does this by itself</td>
+<td>Button</td>
+</tr>
+</tbody>
+</table>
+<p>On the display, the <strong>Z offset</strong> card changes the height
+in small steps with <strong>− ↑</strong> (nozzle higher) and <strong>+
+↓</strong> (nozzle lower), without a macro: <a
+href="MANUAL.html#z-offset">how to do it</a>.</p>
+<p><strong>Bed screws first, then Level Z.</strong> With the two
+calibration blocks the frame comes before both: <a
+href="MANUAL.html#frame-blocks">Set the frame by hand</a>. Repeat Level Z
+after a long print or every few prints.</p>
+<p>After a PID or shaper run started as a macro, save with
+<code>SAVE_CONFIG</code>; the display offers it. Before a bed mesh, the
+bed screws and Level Z the display heats the bed to 60 °C and the nozzle
+to 150 °C, so it measures as in a print.</p>
+<p>
+<img src="../assets/features/screws.png" alt="Result for the bed screws: how far to turn each one" width="400">
+<img src="../assets/features/shaper.png" alt="Result of the input shaper measurement" width="400">
+</p>
+<p><strong>Options of <code>UNBOUND_Z_OFFSET_TEST</code>
+(experimental):</strong> <code>TEMP</code> and <code>BED</code>, or
+<code>MATERIAL</code>; <code>FIELDS</code> 3, 5, 7 or 9;
+<code>STEP</code> 0.005 to 0.03 mm between two squares;
+<code>CENTER</code> shifts the row; <code>FLOW</code> 0.8 to 1.2. Check
+the result with a real first layer before you rely on it.</p>
+<p>
+<img src="../assets/features/zpick.png" alt="Display page to pick the best square of the experimental test print" width="400">
+</p>
+<p><a id="maintenance"></a></p>
+<h2 id="maintenance">Maintenance</h2>
+<p>
+<img src="../assets/features/maint.png" alt="Maintenance page with intervals and the buttons Tension belts and Clean idlers" width="400">
+<img src="../assets/macros/dialog-idlers.png" alt="Dialog Clean the idler pulleys with the buttons Left pulleys and Right pulleys" width="400">
+</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Macro</th>
+<th>What for</th>
+<th>What it does</th>
+<th>Where to start it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLEAN_IDLERS</code></td>
+<td>Wipe dirt off the belt pulleys</td>
+<td>Turns the pulleys back and forth with short pauses. Hold a cotton
+bud against the pulley <strong>while it turns</strong>, turn the bud in
+the pause. Keep your fingers away from the belt. Stops by itself after
+75 passes. <code>SIDE=left</code> or <code>right</code>,
+<code>TURNS=1.5</code></td>
+<td>Display <strong>More → Maintenance → Clean idlers</strong>,
+button</td>
+</tr>
+<tr>
+<td><code>CLEAN_IDLERS_STOP</code></td>
+<td>End that</td>
+<td>Stops after the current pass</td>
+<td>Stop in the dialog, button</td>
+</tr>
+<tr>
+<td><code>BELT_TENSION</code></td>
+<td>Both belts equally tight</td>
+<td>Homes and parks where both belt spans are equally long. Pluck the
+belts and compare the tone. Motors stay on. <code>Z=100</code> sets the
+height</td>
+<td>Display <strong>More → Maintenance → Tension belts</strong>,
+button</td>
+</tr>
+<tr>
+<td><code>BELT_WARMUP</code></td>
+<td>Better shaper results</td>
+<td>Drives the head around 10 times, so belts and motors are warm. Then
+homes again when needed. <code>CYCLES</code>, <code>SPEED</code>,
+<code>ACCEL</code>, <code>MARGIN</code></td>
+<td>Box <strong>Belt warm-up first</strong> in the display’s shaper
+question, button</td>
+</tr>
+<tr>
+<td><code>SWITCH_THEME</code></td>
+<td>Another look for Mainsail</td>
+<td>Next colour theme: Bright, Dark, Original</td>
+<td>Button</td>
+</tr>
+<tr>
+<td><code>UNBOUND_SUPPORT</code></td>
+<td>Ask for help with everything needed</td>
+<td>Packs logs, settings and versions into one file in the configuration
+folder. Passwords and keys are blanked; look through it before you share
+it</td>
+<td>Button</td>
+</tr>
+</tbody>
+</table>
+<p>The display also counts the printing hours and reminds you to clean
+and lubricate the rails and to check the belts.</p>
+<p><a id="kit"></a></p>
+<h2 id="kit-and-updates">Kit and updates</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Macro</th>
+<th>What for</th>
+<th>What it does</th>
+<th>Where to start it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNBOUND_UPDATE_CHECK</code></td>
+<td>Is there a new version?</td>
+<td>Only looks</td>
+<td>Button, display <strong>System → Updates</strong>,
+<code>unbound</code> → <code>6</code></td>
+</tr>
+<tr>
+<td><code>UNBOUND_UPDATE</code></td>
+<td>Install it</td>
+<td>Updates the kit. Only when no print is active</td>
+<td>The same</td>
+</tr>
+<tr>
+<td><code>UNBOUND_SCREEN_TEXTS</code></td>
+<td>Your own wording on the display</td>
+<td>Dialog: write a template, or read your texts again. You edit
+<code>arcoscreen_texts.cfg</code>. Keep texts for keys short, a key does
+not grow: <a href="THEMES.html#texts">Your own words</a></td>
+<td>Button</td>
+</tr>
+<tr>
+<td><code>UNBOUND_THEME_PAINTER</code></td>
+<td>Your own colours on the display, in all three themes</td>
+<td>Opens the Theme Painter as a popup in the browser.
+<code>THEME=unbound</code>, <code>graphite</code> or <code>flexit</code>
+opens it with that theme, <code>SET=…</code> behind it writes a ready
+colour set, <code>SHOW=1</code> switches the display to the theme. The
+sets and how it works: <a href="THEMES.html#sets">Themes</a></td>
+<td>Button</td>
+</tr>
+<tr>
+<td><code>UNBOUND_SCREEN_TEXTS_EXPORT</code>,
+<code>UNBOUND_SCREEN_TEXTS_RELOAD</code></td>
+<td>The two buttons of that dialog</td>
+<td>Write the template, read the texts</td>
+<td>The dialog</td>
+</tr>
+</tbody>
+</table>
+<p>
+<img src="../assets/features/system.png" alt="System page of the display" width="400">
+<img src="../assets/features/usbupdate.png" alt="Update from a USB stick on the display" width="400">
+</p>
+<p><strong>Runs by itself after switching on:</strong> a short beep, a
+line in the console that the printer is ready, once a welcome dialog
+with the first steps, and the board fan by temperature.</p>
+<p><a id="menu"></a></p>
+<h2 id="the-unbound-menu">The unbound menu</h2>
+<p>Log in over SSH and type <code>unbound</code>.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Key</th>
+<th>What for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>Flash the firmware of the boards. The display can do it too:
+<strong>More → Power → Flash MCU firmware</strong>. See <a
+href="MCU-FLASH.html">MCU flash</a></td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Save and restore your measured settings, quick</td>
+</tr>
+<tr>
+<td><code>i</code></td>
+<td>Save the whole system as an image. Optional, recommended before big
+changes</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>Self-heal guards: check them, switch single ones</td>
+</tr>
+<tr>
+<td><code>r</code></td>
+<td>Emergency repair after an update that broke something</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td>Switch the <a href="#addon">AddOn features</a> and the themes</td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td>Display: version, flash again, restart, key click</td>
+</tr>
+<tr>
+<td><code>a</code></td>
+<td>AMS: status, mode, auto-refill</td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>Network: printer name and <code>.local</code> name</td>
+</tr>
+<tr>
+<td><code>b</code>, <code>s</code></td>
+<td><a href="#optional">Optional hardware</a></td>
+</tr>
+<tr>
+<td><code>6</code>, <code>c</code></td>
+<td>Check for updates, choose stable or beta</td>
+</tr>
+</tbody>
+</table>
+<p><a id="ams-commands"></a></p>
+<h2 id="ams-commands">AMS commands</h2>
+<p>These belong to the AMS driver. They are commands, not macros: no
+buttons, you type them in the console. The display uses most of them for
+you. Normally you need none.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Command</th>
+<th>What for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCO_AMS_STATUS</code>, <code>P114</code></td>
+<td>State of the AMS, its slots and the toolhead</td>
+</tr>
+<tr>
+<td><code>PRZ_ADC</code></td>
+<td>Value of the filament sensor in the toolhead</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_REFILL ENABLE=1</code></td>
+<td>Auto-refill on, <code>0</code> off</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_MAP T0=2</code></td>
+<td>Print filament 1 of the file from slot 2, for the next print.
+<code>RESET=1</code> puts it back. Display: the slots on the print
+page</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_SET_LOADED SLOT=2</code></td>
+<td>Tell the printer which slot is in the toolhead when it does not
+know. <code>0</code> = none</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_PARK</code></td>
+<td>Unload only into the AMS buffer. Display: <strong>Only into the
+buffer</strong></td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_EXTRUDE E=10</code></td>
+<td>Extrude while the AMS feeds along. Display:
+<strong>Extruder</strong> on the AMS page</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_PURGE LENGTH=30</code></td>
+<td>Purge into the chute</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_POSITIONS</code></td>
+<td>Show the positions of cutter, chute, wiper and waiting point</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_GOTO WHAT=cut</code></td>
+<td>Drive to <code>cut</code>, <code>purge</code>, <code>wipe</code> or
+<code>wait</code> (the waiting point), to check a position. Refused
+while a print runs</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_SET_CUT</code>, <code>ARCO_AMS_SET_PURGE</code></td>
+<td>Save where the head is as cutter or chute position. Display:
+<strong>Calibrate → AMS positions</strong></td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_PORT RELEASE=1</code></td>
+<td>Lend the connection to another program, for example an AMS firmware
+update. <code>0</code> takes it back, or it comes back by itself after
+15 minutes</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_PREPARE</code>, <code>ARCO_AMS_FEED</code></td>
+<td>Used by the colour change and by the Z offset test</td>
+</tr>
+<tr>
+<td><code>ARCO_AMS_SEND</code></td>
+<td>Raw command for fault finding, locked at first</td>
+</tr>
+<tr>
+<td><code>P28</code>, <code>P29</code></td>
+<td>Open and close the connection</td>
+</tr>
+<tr>
+<td><code>T0</code> to <code>T3</code></td>
+<td>Colour change to slot 1 to 4, from the slicer</td>
+</tr>
+<tr>
+<td><code>P0</code>, <code>P1</code>, <code>P2</code></td>
+<td>Mode for the print, load and unload a slot, control the AMS. Called
+by the macros above</td>
+</tr>
+</tbody>
+</table>
+<p><a id="gcodes"></a></p>
+<h2 id="commands-the-kit-changes">Commands the kit changes</h2>
+<p>Known commands with an addition. You use them as always.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Command</th>
+<th>What is different</th>
+<th>Benefit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>G28</code></td>
+<td>Lifts, homes Y and X, wipes the nozzle, switches the probe on, homes
+Z at the bed centre. Refuses a Z home in a pause</td>
+<td>The nozzle never drives down onto a paused part</td>
+</tr>
+<tr>
+<td><code>M106</code>, <code>M107</code></td>
+<td>Fan numbers: <code>P0</code> and <code>P1</code> part fan,
+<code>P2</code> aux fan, <code>P3</code> chamber fan</td>
+<td>Every fan of the printer from the slicer</td>
+</tr>
+<tr>
+<td><code>M109</code></td>
+<td>Goes on as soon as the nozzle is at its target, up to 1 °C
+above</td>
+<td>No long wait for the last tenth</td>
+</tr>
+<tr>
+<td><code>M190</code></td>
+<td>Goes on from 2 °C below the target, then the heat soak if it is
+on</td>
+<td>Quicker start, or a steadier bed: you choose</td>
+</tr>
+<tr>
+<td><code>M84</code>, <code>M18</code></td>
+<td>Also forget the homing and the mesh</td>
+<td>No move on a wrong position</td>
+</tr>
+<tr>
+<td><code>SAVE_CONFIG</code></td>
+<td>Heaters off first; refused in a print</td>
+<td>A restart never happens in the middle of a print</td>
+</tr>
+<tr>
+<td><code>ARCO_MCU_TIMING</code></td>
+<td>Shows the timing values the kit sets</td>
+<td>For fault finding with “Timer too close”</td>
+</tr>
+</tbody>
+</table>
+<p><a id="addon"></a></p>
+<h2 id="addon-features">AddOn features</h2>
+<p>They stand in <code>AddOn.cfg</code>. Switch them with
+<code>unbound</code> → <code>4</code>.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What it brings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>beeper</code></td>
+<td>Beeper and the short start-up sound</td>
+</tr>
+<tr>
+<td><code>banner</code></td>
+<td>“Printer is ready” in the console</td>
+</tr>
+<tr>
+<td><code>welcome</code></td>
+<td>Welcome dialog after the first start</td>
+</tr>
+<tr>
+<td><code>board_fan</code></td>
+<td>Board fan by temperature</td>
+</tr>
+<tr>
+<td><code>shaper130</code></td>
+<td><code>CALIBRATE_SHAPER_NEW</code></td>
+</tr>
+<tr>
+<td><code>pid_tune</code></td>
+<td><code>PID_BED</code>, <code>PID_NOZZLE</code></td>
+</tr>
+<tr>
+<td><code>belt_warmup</code></td>
+<td><code>BELT_WARMUP</code></td>
+</tr>
+<tr>
+<td><code>belt_tension</code></td>
+<td><code>BELT_TENSION</code></td>
+</tr>
+<tr>
+<td><code>clean_idlers</code></td>
+<td><code>CLEAN_IDLERS</code>, <code>CLEAN_IDLERS_STOP</code></td>
+</tr>
+<tr>
+<td><code>screws_tilt</code></td>
+<td><code>SCREWS_TILT_CALCULATE</code>,
+<code>bed_screw_adjust</code></td>
+</tr>
+<tr>
+<td><code>z_tilt</code>, <code>z_tilt_button</code></td>
+<td><code>Z_TILT_ADJUST</code>, <code>Z_TILT_LEVEL</code></td>
+</tr>
+<tr>
+<td><code>g30_measure</code></td>
+<td><code>G30</code> as described above. Without it the slicer profile
+<em>UNBOUND</em> cannot measure, and its print stops at the start</td>
+</tr>
+<tr>
+<td><code>light</code></td>
+<td><code>TOGGLE_LIGHT</code></td>
+</tr>
+<tr>
+<td><code>filament</code></td>
+<td><code>M600</code> and its steps in <code>RESUME</code></td>
+</tr>
+<tr>
+<td><code>filament_loadunload</code></td>
+<td><code>LOAD_FILAMENT</code>, <code>UNLOAD_FILAMENT</code></td>
+</tr>
+<tr>
+<td><code>switches</code></td>
+<td>The switch <strong>AMS Refill</strong></td>
+</tr>
+<tr>
+<td><code>fila_empty_action</code></td>
+<td><code>UNBOUND_FILA_EMPTY</code></td>
+</tr>
+<tr>
+<td><code>filament_own</code></td>
+<td>Your own values for <code>M600</code> and your own answer to an
+empty toolhead. An update never changes this block</td>
+</tr>
+<tr>
+<td><code>presence</code></td>
+<td>The indicators <strong>AMS</strong> and
+<strong>USB_Stick</strong></td>
+</tr>
+<tr>
+<td><code>z_offset_test</code></td>
+<td><code>UNBOUND_Z_OFFSET_TEST</code>,
+<code>UNBOUND_Z_OFFSET_PICK</code> (experimental)</td>
+</tr>
+<tr>
+<td><code>support_bundle</code></td>
+<td><code>UNBOUND_SUPPORT</code></td>
+</tr>
+</tbody>
+</table>
+<p><a id="optional"></a></p>
+<h2 id="optional-hardware">Optional hardware</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Function</th>
+<th>What for</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BEACON_CAL</code>, <code>BEACON_MESH</code></td>
+<td>Calibrate a Beacon probe, measure the bed with it. Only there after
+<code>unbound</code> → <code>b</code></td>
+<td><strong>Experimental, not tested on hardware</strong></td>
+</tr>
+<tr>
+<td><code>SENSORLESS_STATUS</code></td>
+<td>Shows the state of homing without switches. Only there after
+<code>unbound</code> → <code>s</code></td>
+<td>Only for a broken X or Y switch</td>
+</tr>
+</tbody>
+</table>
+<p><a id="old"></a></p>
+<h2 id="old-names-and-helpers">Old names and helpers</h2>
+<p>You never need to press these. They are there so that older print
+files and settings go on working.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name</th>
+<th>Stands for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PHROZEN_AMS_START</code></td>
+<td><code>UNBOUND_PRINT_START</code></td>
+</tr>
+<tr>
+<td><code>PHROZEN_TOOLCHANGE</code></td>
+<td><code>UNBOUND_SPOOLCHANGE</code></td>
+</tr>
+<tr>
+<td><code>ARCO_HOME_IF_NEEDED</code></td>
+<td><code>UNBOUND_HOME_IF_NEEDED</code></td>
+</tr>
+<tr>
+<td><code>PG28</code></td>
+<td><code>G28</code></td>
+</tr>
+<tr>
+<td><code>PG103</code>, <code>PG104</code>, <code>PG109</code></td>
+<td>Remember the temperature, remember the state, heat up again</td>
+</tr>
+<tr>
+<td><code>PRZ_WAITINGAREA</code>, <code>PRZ_CUT_WAITINGAREA</code>,
+<code>PRZ_WIPEMOUTH</code></td>
+<td>Drive to the back row, to the chute, wipe</td>
+</tr>
+<tr>
+<td><code>GLOBAL_PARAM</code></td>
+<td>No function: it holds the positions of the machine</td>
+</tr>
+</tbody>
+</table>
+<p>Names that start with <code>_</code> are parts of other macros.
+Mainsail, Fluidd and the display do not show them.</p>
+<p><a id="index"></a></p>
+<h2 id="a-to-z">A to Z</h2>
+<p><a href="#old"><code>ARCO_HOME_IF_NEEDED</code></a> · <a
+href="#optional"><code>BEACON_CAL</code></a> · <a
+href="#optional"><code>BEACON_MESH</code></a> · <a
+href="#calibration"><code>bed_screw_adjust</code></a> · <a
+href="#maintenance"><code>BELT_TENSION</code></a> · <a
+href="#maintenance"><code>BELT_WARMUP</code></a> · <a
+href="#calibration"><code>CALIBRATE_SHAPER_NEW</code></a> · <a
+href="#printing"><code>CANCEL_PRINT</code></a> · <a
+href="#maintenance"><code>CLEAN_IDLERS</code></a> · <a
+href="#maintenance"><code>CLEAN_IDLERS_STOP</code></a> · <a
+href="#filament"><code>FILAMENT_TEMP</code></a> · <a
+href="#gcodes"><code>G28</code></a> · <a
+href="#calibration"><code>G30</code></a> · <a
+href="#calibration"><code>G31</code></a> · <a
+href="#old"><code>GLOBAL_PARAM</code></a> · <a
+href="#filament"><code>LOAD_FILAMENT</code></a> · <a
+href="#gcodes"><code>M106</code></a> · <a
+href="#gcodes"><code>M107</code></a> · <a
+href="#gcodes"><code>M109</code></a> · <a
+href="#gcodes"><code>M18</code></a> · <a
+href="#gcodes"><code>M190</code></a> · <a
+href="#printing"><code>M600</code></a> · <a
+href="#print"><code>M601</code></a> · <a
+href="#printing"><code>M84</code></a> · <a
+href="#clean"><code>NOZZLE_CLEAN</code></a> · <a
+href="#printing"><code>PAUSE</code></a> · <a
+href="#old"><code>PG103</code></a> · <a
+href="#old"><code>PG104</code></a> · <a
+href="#old"><code>PG109</code></a> · <a
+href="#old"><code>PG28</code></a> · <a
+href="#old"><code>PHROZEN_AMS_START</code></a> · <a
+href="#old"><code>PHROZEN_TOOLCHANGE</code></a> · <a
+href="#calibration"><code>PID_BED</code></a> · <a
+href="#calibration"><code>PID_NOZZLE</code></a> · <a
+href="#print"><code>PRINT_END</code></a> · <a
+href="#calibration"><code>probe_off</code></a> · <a
+href="#calibration"><code>probe_up</code></a> · <a
+href="#old"><code>PRZ_CUT_WAITINGAREA</code></a> · <a
+href="#old"><code>PRZ_WAITINGAREA</code></a> · <a
+href="#old"><code>PRZ_WIPEMOUTH</code></a> · <a
+href="#printing"><code>RESUME</code></a> · <a
+href="#gcodes"><code>SAVE_CONFIG</code></a> · <a
+href="#calibration"><code>SCREWS_TILT_CALCULATE</code></a> · <a
+href="#optional"><code>SENSORLESS_STATUS</code></a> · <a
+href="#calibration"><code>SHAPER_CALIBRATE</code></a> · <a
+href="#calibration"><code>START_PRINT</code></a> · <a
+href="#maintenance"><code>SWITCH_THEME</code></a> · <a
+href="#switches"><code>TOGGLE_LIGHT</code></a> · <a
+href="#filament"><code>UNBOUND_AMS_CUT</code></a> · <a
+href="#print"><code>UNBOUND_FILA_EMPTY</code></a> · <a
+href="#switches"><code>UNBOUND_HEAT_SOAK</code></a> · <a
+href="#printing"><code>UNBOUND_HOME_IF_NEEDED</code></a> · <a
+href="#print"><code>UNBOUND_PRINT_START</code></a> · <a
+href="#kit"><code>UNBOUND_SCREEN_TEXTS</code></a> · <a
+href="#kit"><code>UNBOUND_SCREEN_TEXTS_EXPORT</code></a> · <a
+href="#kit"><code>UNBOUND_SCREEN_TEXTS_RELOAD</code></a> · <a
+href="#print"><code>UNBOUND_SPOOLCHANGE</code></a> · <a
+href="#maintenance"><code>UNBOUND_SUPPORT</code></a> · <a
+href="#kit"><code>UNBOUND_THEME_PAINTER</code></a> · <a
+href="#kit"><code>UNBOUND_UPDATE</code></a> · <a
+href="#kit"><code>UNBOUND_UPDATE_CHECK</code></a> · <a
+href="#calibration"><code>UNBOUND_Z_OFFSET_PICK</code></a> · <a
+href="#calibration"><code>UNBOUND_Z_OFFSET_TEST</code></a> · <a
+href="#filament"><code>UNLOAD_FILAMENT</code></a> · <a
+href="#calibration"><code>Z_TILT_ADJUST</code></a> · <a
+href="#calibration"><code>Z_TILT_LEVEL</code></a></p>
+<hr />
+<p><em>Arco Unbound is an independent community project, not developed,
+supported or endorsed by Phrozen Tech Co., Ltd. “Phrozen” and “Arco” are
+trademarks of their owner, used only to say which printer this kit is
+for. At your own risk, without any warranty; replacing the factory
+system will very likely void the manufacturer’s warranty.</em></p>
+<p>More: <a href="FEATURES.html">Feature guide</a> · <a
+href="THEMES.html">Themes</a> · <a href="MANUAL.html">Manual</a> · <a
+href="QUICKSTART.html">Quickstart</a> · <a href="FAQ.html">FAQ</a> · <a
+href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="DISPLAY-API.html">Display interface</a> · <a
+href="../README.html">README</a></p>
+</body>
+</html>

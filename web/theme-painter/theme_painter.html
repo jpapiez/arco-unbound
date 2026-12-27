@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme Painter</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="wait">
+<header>
+  <h1>Theme Painter</h1>
+  <nav id="themes" aria-label="Theme" data-label="Theme"></nav>
+  <p id="state" role="status" aria-live="polite"></p>
+  <button id="close" type="button" hidden aria-label="Close" data-label="Close">✕</button>
+</header>
+<main>
+  <section class="left" aria-label="Preview" data-label="Preview">
+    <nav id="tabs" aria-label="Page" data-label="Page"></nav>
+    <canvas id="panel" width="800" height="480" aria-label="Picture of the display" data-label="Picture of the display"></canvas>
+    <p class="hint" data-t="Click anything in the picture to change its colours. The emergency stop and Stop are always red.">Click anything in the picture to change its colours. The emergency stop and Stop are always red.</p>
+  </section>
+  <aside>
+    <section>
+      <h2 id="name"></h2>
+      <p id="note" class="hint"></p>
+      <label id="ownrow" class="check"><input type="checkbox" id="own"><span data-t="its own colours">its own colours</span></label>
+      <div id="fields"></div>
+      <div id="read"></div>
+    </section>
+    <section>
+      <h2 data-t="All colours">All colours</h2>
+      <div id="chips"></div>
+    </section>
+    <section>
+      <h2 data-t="Look">Look</h2>
+      <div class="row"><span data-t="Start from">Start from</span><span id="sets" class="seg"></span></div>
+      <div class="row" id="sizerow"><span data-t="Text on keys">Text on keys</span><span id="sizes" class="seg"></span></div>
+      <label class="check" id="barsrow"><input type="checkbox" id="bars"><span data-t="temperature bars on the home page">temperature bars on the home page</span></label>
+    </section>
+  </aside>
+</main>
+<footer>
+  <button id="save" type="button" class="main" data-t="Save to the printer">Save to the printer</button>
+  <button id="show" type="button" data-t="Show this theme on the display">Show this theme on the display</button>
+  <button id="undo" type="button" data-t="Undo">Undo</button>
+  <button id="again" type="button" data-t="Load from the printer">Load from the printer</button>
+  <span class="gap"></span>
+  <button id="down" type="button" data-t="Save as file">Save as file</button>
+  <label class="button" data-t="Open file">Open file<input id="up" type="file" accept=".cfg,.txt" hidden></label>
+</footer>
+<noscript>This page needs JavaScript. The colours can also be edited by hand: arcoscreen_unbound.cfg, arcoscreen_graphite.cfg and arcoscreen_flexit.cfg under Machine.</noscript>
+<script src="look.js"></script>
+<script src="words.js"></script>
+<script src="colours.js"></script>
+<script src="picture.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

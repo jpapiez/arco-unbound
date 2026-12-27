@@ -1,0 +1,20 @@
+[Unit]
+Description=Arco Unbound - first-boot setup (SSH keys, resize, guards, Wi-Fi, display firmware, setup on the display)
+After=network.target systemd-networkd.service
+Wants=network.target
+
+[Service]
+# exec, not oneshot: a oneshot holds multi-user.target (and every `systemctl start` of it, such as the one in
+# arco-wifi-rearm.sh) until the script ends -- the display flash plus up to an hour of waiting for the setup.
+# Nothing in the kit is ordered after this unit; the order Wi-Fi -> display flash -> setup is code inside
+# arco-firstrun.sh, and the display takes its turn from marker files (tests/test_firstrun_unit.py).
+Type=exec
+RemainAfterExit=no
+# It may wait for the display firmware flash (~20 min) and then hold the Wi-Fi portal open until a phone
+# submits a network, so no start timeout. (Under Type=exec the start is over once the script runs; kept so
+# that a return to oneshot cannot bring a timeout with it.)
+TimeoutStartSec=infinity
+ExecStart=/bin/bash /home/mks/arco-unbound/scripts/arco-firstrun.sh
+
+[Install]
+WantedBy=multi-user.target

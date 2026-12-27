@@ -1,0 +1,120 @@
+/*  ░▒▓ ARCO UNBOUND — BOOKWORM EDITION ▓▒░
+    Mainsail Theme · electric cobalt + comic navy + halftone burst
+    ──────────────────────────────────────────────────────────────
+    Install: copy the contents of this folder into
+             ~/printer_data/config/.theme/
+    Tip:     for the cleanest accent also set
+             Settings → General → Primary Color = #2E74F2            */
+
+:root{
+  --arco-blue:#2E74F2;        /* ARCO electric blue            */
+  --arco-blue-hi:#5B97FF;     /* hover / highlight             */
+  --arco-blue-dim:#1B49A8;
+  --arco-navy:#0E2247;        /* panel base                    */
+  --arco-navy-2:#0A1B3C;
+  --arco-ink:#070E1F;         /* app background                */
+  --arco-line:rgba(91,151,255,.14);
+  --arco-text:#eaf1ff;
+}
+
+/* ───── base surfaces ───── */
+.v-application{ background:var(--arco-ink)!important; }
+.v-main,.v-main__wrap{ background:transparent!important; }
+
+/* cards & drawers — blue-edged glass with depth */
+.theme--dark.v-card,
+.theme--dark.v-navigation-drawer{
+  background:linear-gradient(180deg,#102a55 0%,var(--arco-navy) 60%,var(--arco-navy-2) 100%)!important;
+  border:1px solid var(--arco-line)!important;
+  border-radius:14px!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03)!important;
+}
+.theme--dark.v-navigation-drawer{ border-radius:0 16px 16px 0!important; }
+
+/* top app bar */
+.v-app-bar.theme--dark,.v-toolbar.theme--dark{
+  background:linear-gradient(90deg,var(--arco-navy-2),#102a55)!important;
+  border-bottom:1px solid var(--arco-line)!important;
+}
+
+/* ───── primary accent ───── */
+.v-application .primary,
+.v-btn--has-bg.primary,
+.v-progress-linear__determinate.primary,
+.v-progress-linear .primary{
+  background-color:var(--arco-blue)!important;
+  border-color:var(--arco-blue)!important;
+}
+.v-application .primary--text{
+  color:var(--arco-blue-hi)!important; caret-color:var(--arco-blue-hi)!important;
+}
+.v-btn--has-bg.primary{
+  box-shadow:0 0 0 1px rgba(91,151,255,.45),0 6px 20px rgba(46,116,242,.40)!important;
+  text-transform:uppercase; letter-spacing:.04em; font-weight:700;
+}
+.v-btn--has-bg.primary:hover{ background-color:var(--arco-blue-hi)!important; }
+
+/* sliders · switches · circular progress */
+.v-slider__thumb,.v-slider__track-fill,.primary--text .v-slider__thumb{ background:var(--arco-blue-hi)!important; }
+.v-input--switch__track.primary--text,.v-input--is-active .v-input--switch__thumb{ color:var(--arco-blue-hi)!important; }
+.v-progress-circular__overlay{ stroke:var(--arco-blue-hi)!important; }
+
+/* ───── sidebar navigation ───── */
+.v-navigation-drawer .v-list-item--active{
+  background:linear-gradient(90deg,rgba(46,116,242,.28),rgba(46,116,242,0))!important;
+  border-left:3px solid var(--arco-blue-hi);
+}
+.v-navigation-drawer .v-list-item--active .v-icon,
+.v-navigation-drawer .v-list-item--active .v-list-item__title{ color:var(--arco-blue-hi)!important; }
+.v-navigation-drawer .v-list-item:hover{ background:rgba(46,116,242,.10)!important; }
+
+/* ───── panel titles — comic punch ───── */
+.v-card>.v-card__title{
+  text-transform:uppercase; letter-spacing:.06em; font-weight:800; color:var(--arco-text)!important;
+}
+.v-card>.v-card__title .v-icon{ color:var(--arco-blue-hi)!important; }
+
+/* ───── inputs ───── */
+.theme--dark.v-text-field--filled>.v-input__control>.v-input__slot{ background:rgba(8,18,40,.6)!important; }
+.theme--dark.v-text-field--outlined fieldset{ border-color:var(--arco-line)!important; }
+.theme--dark.v-text-field--outlined.v-input--is-focused fieldset{ border-color:var(--arco-blue-hi)!important; }
+
+/* ───── tables ───── */
+.theme--dark.v-data-table thead th{
+  color:var(--arco-blue-hi)!important; text-transform:uppercase; letter-spacing:.04em;
+}
+.theme--dark.v-data-table tbody tr:hover{ background:rgba(46,116,242,.10)!important; }
+
+/* ───── console ───── */
+.console .v-list-item:hover{ background:rgba(46,116,242,.08)!important; }
+
+/* ───── chips / badges ───── */
+.v-chip.primary{ background:var(--arco-blue)!important; font-weight:700; }
+
+/* ───── scrollbar — the page's own one is the print head: the filament comes in from above, cooling fins, nozzle ─────
+   All of it stays inside the bar's own strip, so nothing on the page is covered. The small lists get a plain blue one.
+   Mainsail sets scrollbar-color, and with that Chrome and Edge ignore every rule below: back to auto. Firefox knows
+   none of these rules and gets the colour alone. html and body: for the page Chrome asks body first. The same block is in all four custom.css. */
+html{ scrollbar-color:auto!important; }
+@supports not selector(::-webkit-scrollbar){ html{ scrollbar-color:var(--arco-blue) var(--arco-ink)!important; } }
+*::-webkit-scrollbar{ width:10px; height:10px; background:var(--arco-ink); }
+*::-webkit-scrollbar-track{ background:var(--arco-ink); }
+*::-webkit-scrollbar-thumb{
+  background:linear-gradient(var(--arco-blue-dim),var(--arco-blue));
+  border-radius:8px; border:2px solid var(--arco-ink); min-width:30px; min-height:30px;
+}
+*::-webkit-scrollbar-thumb:hover{ background:var(--arco-blue-hi); }
+html::-webkit-scrollbar,body::-webkit-scrollbar{ width:14px; }
+html::-webkit-scrollbar-button,body::-webkit-scrollbar-button{ display:none; }
+html::-webkit-scrollbar-track-piece:vertical:start,body::-webkit-scrollbar-track-piece:vertical:start{
+  background:linear-gradient(90deg,transparent 5px,var(--arco-blue-dim) 5px 5.8px,var(--arco-blue-hi) 5.8px 8px,var(--arco-blue) 8px 9px,transparent 9px);
+}
+html::-webkit-scrollbar-thumb:vertical,body::-webkit-scrollbar-thumb:vertical{
+  min-height:70px; border:0; border-bottom:22px solid transparent; border-radius:0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='22'%3E%3Crect x='.7' y='.7' width='12.6' height='9.6' rx='1.6' fill='%23dfe8fb' stroke='%230a1c3a'/%3E%3Cpath d='M2.6 10.6h8.8L8.6 18.4H5.4z' fill='%23d8a24a' stroke='%230a1c3a' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='20.2' r='1.5' fill='%235B97FF'/%3E%3C/svg%3E") bottom/14px 22px no-repeat border-box,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6'%3E%3Crect x='1' y='1' width='12' height='3.6' rx='1' fill='%232E74F2'/%3E%3Crect x='4.5' y='0' width='5' height='6' fill='%231B49A8'/%3E%3C/svg%3E") top/14px 6px repeat-y padding-box;
+}
+
+/* ───── logo breathing room ───── */
+.sidebar-logo img,.v-navigation-drawer .sidebar-logo{ filter:drop-shadow(0 2px 10px rgba(46,116,242,.45)); }

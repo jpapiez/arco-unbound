@@ -1,0 +1,15 @@
+diff --git a/src/generic/armcm_link.lds.S b/src/generic/armcm_link.lds.S
+index 2f789f13..37b2e701 100644
+--- a/src/generic/armcm_link.lds.S
++++ b/src/generic/armcm_link.lds.S
+@@ -26,6 +26,10 @@ SECTIONS
+         *(.rodata .rodata*)
+     } > rom
+ 
++    __exidx_start = .;
++    .ARM.exidx : { *(.ARM.exidx*) } > rom
++    __exidx_end = .;
++
+     . = ALIGN(4);
+     _data_flash = .;
+ 

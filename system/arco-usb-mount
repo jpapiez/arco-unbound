@@ -1,0 +1,94 @@
+#!/bin/bash
+# arco-usb-mount — mount/unmount a USB mass-storage partition at Moonraker's gcodes/USB.
+#
+# Under Moonraker's gcodes folder a stick's print files appear in Mainsail, Fluidd and the
+# display's file list, and the kit reads and writes backups and setup seeds (Wi-Fi) there.
+# armbian-mkspi does not auto-mount USB sticks at all. Driven by udev + a systemd template
+# unit, this helper provides that mount point.
+#
+# Usage: arco-usb-mount add|remove <kernel-name>     e.g. arco-usb-mount add sdb1
+set -u
+action=${1:-}
+dev=${2:-}
+mnt=/home/mks/printer_data/gcodes/USB
+PRIVACY_HELPER=/usr/local/sbin/arco-privacy
+uid=$(id -u mks 2>/dev/null || echo 1000)
+
+# The way out of the privacy mode without the display. That mode switches every network off and only the
+# display switches it back (scripts/arco-privacy.sh), so a printer whose display has died would stay offline
+# for good. A file arco-privacy-off.txt in the top folder of a stick switches it off: the helper is called,
+# the file is renamed to arco-privacy-off.txt.done (so the next plug-in does not repeat it) and the journal
+# gets a line. A link under that name is not followed, and nothing is written through one: the rename only
+# replaces the directory entry (mv -T, never "into" a directory of that name). Best effort: whatever happens
+# here, the mount has already happened and stays.
+privacy_rescue(){
+  local f="$mnt/arco-privacy-off.txt" out rc
+  [ -e "$f" ] || [ -L "$f" ] || return 0
+  if [ -L "$f" ] || [ ! -f "$f" ]; then
+    logger -t arco-usb-mount "arco-privacy-off.txt on the stick is not a plain file -- ignored"; return 0
+  fi
+  if [ ! -x "$PRIVACY_HELPER" ]; then
+    logger -t arco-usb-mount "arco-privacy-off.txt found, but $PRIVACY_HELPER is not installed -- nothing to do"; return 0
+  fi
+  if command -v timeout >/dev/null 2>&1; then
+    out=$(timeout 120 "$PRIVACY_HELPER" off 2>&1); rc=$?
+  else
+    out=$("$PRIVACY_HELPER" off 2>&1); rc=$?
+  fi
+  out=$(printf '%s' "$out" | tr '\n' ' ')
+  if [ "$rc" = 0 ]; then
+    mv -fT -- "$f" "$f.done" 2>/dev/null || logger -t arco-usb-mount "privacy mode: could not rename $f"
+    logger -t arco-usb-mount "privacy mode switched OFF from the USB stick (arco-privacy-off.txt): $out"
+  else
+    # The file stays as it is, so taking the stick out and in again tries once more.
+    logger -t arco-usb-mount "arco-privacy-off.txt found, but switching the privacy mode off failed (rc=$rc): $out"
+  fi
+  return 0
+}
+gid=$(id -g mks 2>/dev/null || echo 1000)
+
+case $action in
+  add)
+    # a partition (sda1, sdb1, …) or a whole stick without a partition table (sdb); the udev rule only
+    # starts us for one that carries a filesystem
+    case $dev in sd[a-z]|sd[a-z][0-9]*) ;; *) exit 0 ;; esac
+    mountpoint -q "$mnt" && exit 0
+    mkdir -p "$mnt"
+    # nosuid,nodev,noexec on BOTH tries: the second one is for filesystems without uid=/gid= (ext4 and the
+    # like), and those can carry setuid files and device nodes. Nothing of the kit executes a file from the
+    # stick directly; scripts there are started through their interpreter.
+    opts=rw,nosuid,nodev,noexec
+    # FAT names as UTF-8 (2026-12-14): without it vfat translates names with the kernel's default character set
+    # (often iso8859-1), and a file like "Halterung_für_X.tft" reached the display and Moonraker as bytes that are
+    # no valid UTF-8. `utf8` is the vfat option for that (the kernel advises it over iocharset=utf8); exFAT and
+    # NTFS give UTF-8 by default. Only for vfat, as other filesystems refuse an unknown option; a stick blkid
+    # cannot name is mounted as before.
+    fat=
+    if command -v blkid >/dev/null 2>&1 && [ "$(blkid -o value -s TYPE "/dev/$dev" 2>/dev/null)" = vfat ]; then
+      fat=,utf8
+    fi
+    mount -o "$opts",uid="$uid",gid="$gid",umask=022"$fat" "/dev/$dev" "$mnt" 2>/dev/null \
+      || { [ -n "$fat" ] && mount -o "$opts",uid="$uid",gid="$gid",umask=022 "/dev/$dev" "$mnt" 2>/dev/null; } \
+      || mount -o "$opts" "/dev/$dev" "$mnt" 2>/dev/null
+    logger -t arco-usb-mount "add /dev/$dev -> $mnt ($(mountpoint -q "$mnt" && echo ok || echo failed))"
+    if mountpoint -q "$mnt"; then ( privacy_rescue ) || true; fi
+    ;;
+  remove)
+    # Only what THIS device mounted. With two sticks in, the second one never gets the mount point (it
+    # is taken), and pulling it used to unmount the first. findmnt names the source; a system without
+    # findmnt unmounts as before.
+    if command -v findmnt >/dev/null 2>&1; then
+      src=$(findmnt -n -o SOURCE --mountpoint "$mnt" 2>/dev/null)
+    else
+      src="/dev/$dev"
+    fi
+    if [ -z "$src" ]; then
+      logger -t arco-usb-mount "remove /dev/$dev -> nothing mounted at $mnt"
+    elif [ "$src" != "/dev/$dev" ]; then
+      logger -t arco-usb-mount "remove /dev/$dev -> $mnt holds $src, left mounted"
+    else
+      umount "$mnt" 2>/dev/null || umount -l "$mnt" 2>/dev/null
+      logger -t arco-usb-mount "remove /dev/$dev -> $mnt unmounted"
+    fi
+    ;;
+esac

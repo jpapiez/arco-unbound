@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Troubleshooting</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Troubleshooting</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>Grouped by <strong>when</strong> you see the problem: the same words
+on screen mean different things at different stages. The two tools that
+fix most things are in the <code>unbound</code> menu:
+<strong><code>r</code></strong> (emergency repair) and
+<strong><code>3</code></strong> (self-heal guards).</p>
+<h2 id="while-installing-from-the-stick">While installing from the
+stick</h2>
+<blockquote>
+<p>🚪 <strong>Escape hatch</strong> — until the eMMC write starts (image
+missing, checksum wrong, flasher hangs): <strong>pull the stick and
+power-cycle.</strong> Without the image on the stick the flasher stands
+down and the old system boots. Once the write has begun, leave the stick
+in and the power on.</p>
+</blockquote>
+<p><strong>The installer says its payload is damaged</strong>
+<code>install-unbound.sh</code> was changed or cut off on the way to the
+stick — usually by opening it in an editor. Copy it from
+<code>Arco-Unbound-USB.zip</code> to the stick again. Nothing was
+changed on the printer.</p>
+<p><strong>The installer asks for <code>yes</code></strong> That is the
+one confirmation: it shows one summary (your risk, the target eMMC, the
+image, the Wi-Fi the new system will use) and waits for <code>yes</code>
+typed out in full. Anything else cancels. The printer restarts and
+writes as soon as you answer.</p>
+<p><strong>“sha256 MISMATCH” — refusing to flash</strong> The image on
+the stick is not the image the checksum describes. Almost always the
+stick, not the download:</p>
+<ol type="1">
+<li>Plug the stick <strong>straight into the printer</strong>, never
+through a hub.</li>
+<li>Copy the image again and eject the stick properly before pulling
+it.</li>
+<li>Check the copy on your PC:
+<code>certutil -hashfile &lt;image&gt; SHA256</code> (Windows) or
+<code>sha256sum -c &lt;image&gt;.sha256</code> (Linux). Wrong there too
+→ download again.</li>
+<li>CRC or I/O errors in the log → that stick is failing. Use another
+one, preferably plain USB 2.0.</li>
+</ol>
+<p><strong>Nothing happens on reboot — the old system just
+boots</strong> The flasher only runs when it finds the armed image on
+the stick. The stick must be in and the image at the top level (not in a
+folder) under its original name. An arming holds for one boot: once the
+old system has started again it removes the arming by itself, so the
+same stick cannot overwrite the printer weeks later. Fix the stick, then
+start the installation again. <code>arco-selfflash.log</code> on the
+stick says what it looked for.</p>
+<p><strong>The display stays dark while the stick is being
+written</strong> The flasher works without the display: it only shows
+progress there, and a dark panel does not stop it. ⚠️ <strong>Do not
+switch off.</strong> The checksum takes a few minutes; a backup before
+the install takes about half an hour more (32 GB eMMC). The write and
+its check together take about 5 to 10 minutes. Then the printer restarts
+by itself. After that the panel can stay dark for several minutes more
+during the first boot (see <em>First boot</em> below). Afterwards
+<code>arco-selfflash.log</code> on the stick says what happened. Its
+last lines are <code>verify OK … rebooting</code> when everything went
+through. A line starting with <code>display:</code> says whether the
+panel answered, and at which rate:</p>
+<ul>
+<li><code>answers at 115200</code> → the panel was reachable. If it
+still showed nothing, check its cable.</li>
+<li><code>answered at …, switched to 115200</code> → the panel was set
+to another rate. The flasher handled that.</li>
+<li><code>no answer to sendme at any rate</code> → the panel did not
+answer at all, for example because it is still in update mode from an
+interrupted display flash. The printer itself is not affected, and the
+first boot flashes the display firmware anyway.</li>
+</ul>
+<p><strong>The display says “Write FAILED”, “Write incomplete” or
+“Verify FAILED”</strong> The write had already begun, so the old system
+on the eMMC is overwritten: pulling the stick does not bring it back.
+The printer stops on that screen. Leave the stick in and switch the
+printer off and on <strong>once</strong>. Nothing is written by itself
+at that start: the arming was part of the old system.</p>
+<ul>
+<li><strong>Arco Unbound starts</strong> → install again at once, so
+that a verified image is on the eMMC:
+<code>cd ~/printer_data/gcodes/USB &amp;&amp; sudo sh install-unbound.sh</code>,
+choice 3 (Install). Do not keep using the system as it is: after a
+failed write or a failed check it can start and still carry damaged
+files.</li>
+<li><strong>A restore failed and a system starts</strong> → write the
+image again at once: on Arco Unbound menu <code>unbound</code> →
+<code>i</code> → <code>r</code>; on any other system, in the stick’s
+folder,
+<code>sudo sh install-unbound.sh --arm --image &lt;image name&gt;</code>
+(if <code>install-unbound.sh</code> is not on the stick, copy it there
+from <code>Arco-Unbound-USB.zip</code> first). On the guided way back to
+the factory system, the MCUs and the display already run factory
+firmware again; only the eMMC step is repeated.</li>
+<li><strong>Nothing starts</strong> → the eMMC has to come out and be
+written on a PC.</li>
+</ul>
+<p>Your backup on the stick is unaffected.
+<code>arco-selfflash.log</code> on the stick says which step failed.</p>
+<p><strong>The printer does not see the stick</strong> It mounts at
+<code>~/printer_data/gcodes/USB</code>. If that folder is empty, find
+the partition with <code>lsblk</code> and mount it at that same path —
+the tools look there by name:</p>
+<pre class="bash"><code>sudo mkdir -p /home/mks/printer_data/gcodes/USB
+sudo mount /dev/sda1 /home/mks/printer_data/gcodes/USB</code></pre>
+<p><strong>More than one image on the stick</strong> The tools take the
+first match, so an older image or a <code>(1)</code> re-download can win
+silently. Start from an empty stick with only the files from the
+zip.</p>
+<h2 id="first-boot">First boot</h2>
+<p><strong>The display stays dark after the install</strong> Normal: the
+display installs its own firmware on the first boot, about <strong>10
+minutes</strong> (about 15 when it had to fall back to the slower rate),
+and shows little or nothing meanwhile. The IP is in <code>ip.txt</code>
+on the stick. ⚠️ <strong>Do not switch off.</strong> If it is
+interrupted anyway, see the next entry.</p>
+<p><a id="display-first-flash"></a></p>
+<p><strong>The display stops during its first flash</strong></p>
+<p><em>Route 1 — normal recovery, in this order:</em></p>
+<ol type="1">
+<li><p><strong>Power-cycle the printer.</strong> <code>arcoscreen</code>
+finds the state <code>running</code> in
+<code>~/.arco-unbound/display-flash.state</code> and starts the flash
+again from the beginning — another ~10–15 minutes. Do not switch off
+meanwhile.</p></li>
+<li><p><strong>After 3 failed automatic attempts it stops
+trying</strong> (state <code>failed 3</code>). Flash by hand over SSH:
+<code>unbound</code> → <code>d</code> → <code>f</code> (re-flash),
+or</p>
+<pre class="bash"><code>bash ~/arco-unbound/scripts/display-flash.sh</code></pre>
+<p>It stops the display service, flashes and starts the service
+again.</p></li>
+<li><p>A panel left half-flashed <strong>stays in its update mode and is
+harmless</strong>: a blank or progress screen that waits for the next
+flash.</p></li>
+</ol>
+<p><em>Route 2 — fallback: microSD card in the display.</em> Only when
+the serial flash keeps failing, or you have no SSH.</p>
+<ol type="1">
+<li>Get <code>firmware/display/arco-unbound.tft</code> — from the kit
+repository, or copy it off the printer at
+<code>~/arco-unbound/firmware/display/arco-unbound.tft</code>.</li>
+<li>Format a microSD card as <strong>FAT32</strong> (32 GB or smaller
+works best) and put <strong>only this one <code>.tft</code>
+file</strong> in its root — no other <code>.tft</code>.</li>
+<li>Power off. Insert the card into the slot <strong>on the back of the
+display</strong> — the display’s own slot, not the printer’s USB port.
+Getting to it may mean loosening the display cover or the printer’s
+front panel.</li>
+<li>Power on. The display finds the file, shows its own update progress
+and writes the firmware.</li>
+<li>When it reports that it is finished: power off, <strong>remove the
+card</strong>, power on. Left in, the card flashes the display again on
+every start.</li>
+</ol>
+<p>After a microSD flash, <code>arcoscreen</code> sees the matching
+version and does nothing more.</p>
+<p><strong>I flashed a different display firmware on purpose</strong> A
+foreign firmware flashed deliberately (the factory one before going back
+to Buster, for example) is left alone: no automatic flash on the next
+boot. <code>unbound</code> → <code>d</code> → <code>f</code> puts the
+Unbound firmware back.</p>
+<p><strong>The display runs another firmware and Mainsail asks about
+it</strong> Outside a fresh install, <code>arcoscreen</code> never
+replaces a display firmware that is not the Unbound one by itself. When
+the panel does not report an Unbound version, Mainsail and Fluidd show
+the dialog <em>Display firmware</em>:</p>
+<ul>
+<li><strong>Install it</strong> — writes the Unbound display firmware
+(about 10 minutes; not during a print).</li>
+<li><strong>Leave this firmware alone</strong> — no question again for
+this firmware.</li>
+<li><strong>Never ask again</strong> — the display is never flashed or
+asked about by itself any more, not even after an interrupted flash and
+not for a newer Unbound version. <code>unbound</code> → <code>d</code> →
+<code>a</code> switches this back on
+(<code>bash ~/arco-unbound/scripts/display-menu.sh autoflash on|off|status</code>);
+<code>unbound</code> → <code>d</code> → <code>f</code> and the installer
+still flash on request.</li>
+</ul>
+<p><strong>The printer never appears on the network</strong></p>
+<ul>
+<li>Pick a network on the display’s <strong>Wi-Fi page</strong> (the
+first-run setup ends there). Only when the display does not work, the
+printer opens the portal
+<strong><code>Arco-Unbound-Setup</code></strong>: join it with a phone
+and choose your network.</li>
+<li>Or put a <code>wifi-seed.txt</code> on the stick (<code>SSID=</code>
+/ <code>PSK=</code> / <code>COUNTRY=</code>, plain text, no quotes) and
+power-cycle. This works also on a printer that already has a network
+stored (moved to a new place, for example): the seed’s network replaces
+the stored one. A seed with a password that cannot work (fewer than 8 or
+more than 63 characters) is refused, and the stored network stays. Each
+seed is used once: afterwards it is <code>wifi-seed.txt.applied</code>,
+with the SSID kept and the password taken out. To use it again, rename
+it back to <code>wifi-seed.txt</code> and type the password in after
+<code>PSK=</code> once more.</li>
+<li>A network name or password that contains a double quote
+<code>"</code> or a backslash <code>\</code>, umlauts, accents or
+Chinese, Japanese or Korean characters works in the seed, in the portal
+and on the display’s Wi-Fi page. Pick the name from the list, or write
+it exactly as it is.</li>
+<li><strong>2.4 GHz only</strong> — the Arco has no 5 GHz radio.</li>
+<li><strong>A hidden network</strong> (one that does not broadcast its
+name) is not in the display’s list: put a <code>wifi-seed.txt</code>
+with its exact name on the stick and power-cycle. Without a working
+display, the portal’s <em>Other / hidden network…</em> takes it as
+well.</li>
+</ul>
+<p><strong><code>unbound.local</code> is not found</strong> Your network
+does not pass mDNS (common on guest and corporate networks). Use the IP:
+the display shows it, the printer writes it to <code>ip.txt</code> on
+the stick at every boot, and your router lists it under the name
+<code>unbound</code>.</p>
+<p><strong>The page opens, but stays empty or says <em>Unauthorized Host
+domain</em></strong> Newer Moonraker versions check the name in the
+address bar. The printer accepts <code>unbound</code>,
+<code>unbound.local</code>, its IP address and the names home routers
+give it, such as <code>unbound.fritz.box</code> or
+<code>unbound.lan</code>. If yours uses another ending, open the page
+with the IP address, then add the ending to <code>cors_domains</code> in
+<code>moonraker.conf</code>, for example <code>*.myhome.net</code> and
+<code>*.myhome.net:*</code> (the second one is for Fluidd), and restart
+Moonraker.</p>
+<p><strong>The status bar shows a Klipper hint pill</strong> Klipper is
+starting, stopped or in error. Tapping the pill offers the matching
+restart. Coming from stock Buster, it stays until the MCUs are flashed —
+see <a href="MCU-FLASH.html">MCU-FLASH.md</a>; a restart cannot clear
+it.</p>
+<h2 id="flashing-the-mcus">Flashing the MCUs</h2>
+<p><strong>The toolhead flash ends with “FlashError” although the output
+looked complete</strong> Tap <strong>RESET</strong> on the toolhead
+board once, then run the step again. There is no timing window: hold
+BOOT, tap RESET, release BOOT.</p>
+<p><strong>The flasher cannot find the toolhead at all</strong> The
+printer must be <strong>switched on</strong> for the flash — only the
+teardown happens with the power off.</p>
+<p><strong>Klipper says <code>mcu: Unable to connect</code> after the
+flash</strong> Power-cycle first (a reboot is not enough). The kit
+writes the F407’s chip id into <code>printer_MCU.cfg</code> by itself at
+the next klipper start when exactly one flashed F407 is connected. Still
+there → see the end of <a href="MCU-FLASH.html">MCU-FLASH.md</a>.</p>
+<p><strong>The flasher says the printer is printing or paused</strong>
+<code>!! This printer is printing right now</code> (or
+<code>paused</code>): flashing stops Klipper, so it is refused while a
+print runs or is paused, and nothing was changed. Let the print finish
+or cancel it, then start the flash again. The display says the same.</p>
+<p><strong>A flash was cut off, or Klipper cannot reach the main board
+or the toolhead any more</strong> Do not switch off first: a main board
+that waits in its DFU mode is written directly when you run the flash
+again. Run <code>unbound</code> → <code>1</code> again. If the main
+board is not found at all, switch the printer off and on and run it once
+more: the main board goes into DFU mode by software, it has no buttons
+for that (only the toolhead board has BOOT and RESET). The steps for
+both boards: <a
+href="MCU-FLASH.html#when-an-mcu-no-longer-answers">MCU-FLASH › When an
+MCU no longer answers</a>.</p>
+<h2 id="klipper-errors">Klipper errors</h2>
+<p><strong>Klipper does not start, or stops after a Klipper/Moonraker
+update</strong> Run <strong><code>unbound</code> →
+<code>r</code></strong> (emergency repair). You do not have to know what
+went wrong. It asks one question first: Klipper is restarted at the end,
+continue? Answer <code>y</code>. Then it checks and repairs the kit’s
+extras, <code>[arco_mcu_timing]</code> and file ownership in
+<code>~/klipper</code> and <code>~/moonraker</code>, restarts Klipper
+and reports what it repaired and whether Klipper is ready. On a healthy
+printer it repairs nothing, but it still restarts Klipper. ⚠️
+<strong>Not during a print.</strong> The restart ends a running or
+paused print. The menu warns you when a print is running, but it does
+not stop you.</p>
+<p><a id="kaos"></a></p>
+<p><strong>Klipper does not start, or behaves oddly, after KAOS was
+installed</strong> KAOS is currently no longer supported and must not be
+installed on Arco Unbound: it is incompatible with the new scripts and
+the new software. Remove its files and every <code>[include …]</code>
+line for them from <code>printer.cfg</code>, then run
+<code>unbound</code> → <code>r</code>. If Klipper still does not start,
+its package has replaced files of the kit: install Arco Unbound again
+from the stick, or restore your own backup of Arco Unbound
+(<code>unbound</code> → <code>i</code> → <code>r</code>).</p>
+<p><strong>A guard is reported missing or off</strong>
+<code>unbound</code> → <code>3</code> checks every guard and repairs or
+switches single ones on and off. The off switches are the
+<strong><code>*.conf.disabled</code></strong> files in
+<code>/etc/systemd/system/klipper.service.d/</code>. ⚠️ <strong>Never
+delete those files</strong> — they are how a guard stays switched off.
+Use the menu.</p>
+<p><strong>Every command is rejected and <code>RESTART</code> does not
+help</strong> An MCU shutdown latches. <code>RESTART</code> only
+restarts the host side; <strong><code>FIRMWARE_RESTART</code></strong>
+clears it. In the log, trust the <strong>first</strong> error —
+everything after a shutdown is a consequence of it.</p>
+<p><strong>“Timer too close” during calibration or a fast print</strong>
+The real-time tuning (CPU governor, affinity, IRQ pinning,
+<code>[arco_mcu_timing]</code>) is incomplete. <code>unbound</code> →
+<code>3</code> shows and repairs what is missing; <code>unbound</code> →
+<code>r</code> restores <code>[arco_mcu_timing]</code>. Do not run
+anything heavy on the printer during a calibration.</p>
+<p><strong>A <code>BlockingIOError: [Errno 11]</code> traceback in
+<code>klippy.log</code></strong> Harmless. Klipper always opens a legacy
+G-code channel that nothing reads; when its buffer fills, the write is
+refused once per Klipper start and the channel is dropped. Not the fault
+you are looking for.</p>
+<p><strong>The first layer sits too low and the nozzle scratches the
+bed</strong> The nozzle is the probe here, and the load cells only
+report contact once there is some force — that bit of pressure ends up
+in your first layer. Mainsail’s Z slider is a <strong>live</strong>
+correction that <code>PRINT_END</code> clears; the lasting value is
+<code>[probe] z_offset</code> (more <strong>negative</strong> = nozzle
+higher, more <strong>positive</strong> = nozzle lower; a fresh install
+starts on <code>-0.03</code>, an older one may still be on
+<code>0</code>). Set it on the display: <strong>Calibrate</strong>, card
+<strong>Z offset</strong>, two taps on <strong>− ↑</strong>, then
+<strong>Save</strong>, and look at the next first layer. The manual
+shows it <a href="MANUAL.html#z-offset">step by step</a>.
+<strong>Experimental</strong>: the AddOn macro
+<strong><code>UNBOUND_Z_OFFSET_TEST</code></strong> prints a row of
+small single-layer squares in the middle of the bed, each a little
+further from the bed than the one to its left. Pick the smoothest square
+in the dialog (on the display or in Mainsail) and save; the printer asks
+for the material first when it cannot tell which one is loaded. On the
+display it starts from <strong>Calibrate</strong>: tap the
+<strong>(i)</strong> on the Z offset card, then <strong>Test
+print</strong>. It takes about 15 minutes. The plate must be empty and
+clean, and filament must be loaded. Take the squares off the plate
+afterwards: they lie where the next print starts. The squares are
+printed with a flow ratio of 0.95. When your filament’s slicer profile
+uses another one, give the test that value: the display asks for it
+before it starts (in percent, 80 to 120, so 0.95 is 95), from the
+console it is <code>UNBOUND_Z_OFFSET_TEST FLOW=0.9</code>. Squares that
+are too full look “too close” and send the result too far from the bed.
+Neighbouring squares are 0.02 mm apart, a tenth of a first layer;
+several squares in a row usually look alike, and the middle of those is
+the value to take. Before the squares, the test cleans the nozzle. With
+an AMS, the nozzle heats up over the purge chute and pushes out 30 mm of
+filament there (<code>PURGE=</code> sets another length). Then it is
+wiped, and a short line in front of the first square starts the print.
+What oozes while the nozzle heats falls into the chute, not onto the
+plate. Without an AMS there is no purge: the nozzle heats up over the
+start of that line.</p>
+<p><strong>While homing, the bed keeps rising and does not stop at the
+nozzle</strong> Press the emergency stop at once (the red button on the
+display, or in Mainsail). The nozzle is the Z endstop: Z stops on the
+load cell’s signal. When that signal never comes (toolhead cable loose,
+the probe not switched on), Klipper keeps searching for up to one and a
+half times the Z travel and the bed presses against the nozzle. Check
+the toolhead cable before homing again. A homing that stopped on an
+error leaves Z not homed, so the next <code>G28</code> measures Z
+afresh.</p>
+<p><strong>Belt tension readings disagree</strong> Measure where both
+spans are equal — the AddOn macro <code>BELT_TENSION</code> parks there.
+Keep the steppers energised (<code>M84</code> makes the reading
+worthless), and aim for equal pitch on both belts, not a frequency.</p>
+<h2 id="during-a-print">During a print</h2>
+<p><strong>Heaters and motors switched off by themselves</strong> After
+one hour without any activity the printer switches the heaters and the
+motors off, and the console says
+<code>Idle: heaters and motors off</code>. Heat up again and home before
+you go on. In a <strong>paused</strong> print only the nozzle goes off,
+the bed and the motors stay on
+(<code>Paused for an hour: nozzle off, bed and motors stay on - RESUME heats it again</code>).
+Resume heats the nozzle back to its temperature first
+(<code>heating the nozzle back to … C before resuming</code>), then the
+print goes on. See <a href="FAQ.html#idle-switch-off">FAQ › idle
+switch-off</a>.</p>
+<p><strong><code>G28 refused: a print is paused</code></strong> Homing Z
+runs the nozzle to the bed centre, where the part stands, so it is
+refused in a pause. A pause does not need it: the motors hold the
+position. <code>G28 X Y</code> still works. To home Z, cancel the print
+first.</p>
+<p><strong>A macro says <code>not while a print is …</code></strong>
+Calibration macros move the head over the bed, heat or switch heaters
+off. They refuse while a print runs or is paused and change nothing. Run
+them on an idle printer. <code>Z_TILT_ADJUST</code>,
+<code>Z_TILT_LEVEL</code> and <code>G30</code> are refused only in a
+pause, because a print’s start G-code may call them.</p>
+<p><strong>“Check this file first” when a print starts.</strong> The
+file does not fit this printer, and nothing has been heated yet. The
+dialog says why:</p>
+<ul>
+<li><em>Not sliced with an UNBOUND profile:</em> choose an UNBOUND
+printer profile in OrcaSlicer, slice again and upload. This happens when
+OrcaSlicer’s own <strong>Phrozen Arco 0.4 nozzle</strong> is selected,
+for example after an update.</li>
+<li><em>Unknown commands:</em> the file is for another printer, or a
+macro it calls is missing. Klipper skips such a command.</li>
+<li><em>Moves outside the travel:</em> the print would stop there. Check
+the position and the printer profile in the slicer.</li>
+</ul>
+<p><strong>Print anyway</strong> starts it all the same. To switch the
+check off, use the switch <strong>File Check</strong> in Mainsail or
+Fluidd.</p>
+<p><strong>“The end of this file is missing”.</strong> The upload or the
+export broke off. Slice or upload the file again.</p>
+<h2 id="during-a-print-with-the-ams">During a print with the AMS</h2>
+<p><strong>A spool ran out or the filament broke, and the print
+paused</strong> The display names the slot. Put a new spool into
+<strong>that same slot</strong>, then tap <strong>Resume</strong>. When
+the toolhead is empty, the printer first feeds the slot again: it heats
+the nozzle, feeds the filament to the head, purges into the chute and
+wipes. Then the print goes on.</p>
+<ul>
+<li>The slot is still empty at the AMS: the print stays paused and the
+message says so.</li>
+<li>The printer does not know which slot the print uses: load it on the
+AMS page, then resume.</li>
+<li>This works the same from Mainsail or Fluidd
+(<code>RESUME</code>).</li>
+</ul>
+<p><strong>The print paused, but filament is still in the head</strong>
+(a failed colour change, a clog) Then Resume does not feed by itself.
+Open the AMS page on the display: while the print is
+<strong>paused</strong>, you can unload and load one slot there.
+<strong>Unload all</strong> stays refused. Then tap
+<strong>Resume</strong>. While the print runs, loading and unloading are
+refused.</p>
+<p><strong><code>arco_ams: … refused - a print is running (pause it first)</code></strong>
+Loading, unloading and the cutter check pull or cut the filament the
+print is using. While a print runs they are refused from the display,
+from Mainsail or Fluidd (Load / Unload) and from the console. Pause the
+print first; in a pause they work. What the print file itself sends is
+not affected.</p>
+<h2 id="updates">Updates</h2>
+<p><strong>A fix the changelog promises has not taken effect</strong>
+Config repairs are applied by the guards when the klipper
+<strong>service</strong> starts. Klipper’s own <code>RESTART</code> and
+<code>FIRMWARE_RESTART</code> do not run them:</p>
+<pre class="bash"><code>sudo systemctl restart klipper</code></pre>
+<p><strong>The update asks for a power-cycle</strong> A kit update
+copies files as the printer user; new guards or system settings need
+root. The update then says
+<code>&gt;&gt; please POWER-CYCLE the printer once</code>. Do that when
+it suits you — it is applied on the next start, and the log is
+<code>printer_data/logs/arco-reconcile.log</code>. <code>unbound</code>
+→ <code>3</code> does the same check by hand.</p>
+<p><strong><code>printer.cfg</code> changed after an update</strong>
+Once per printer, an update sets a few safety values in your
+<code>printer.cfg</code>, and only where the old default still stands.
+The file as it was before is <code>printer.cfg.pre-safety.bak</code>,
+next to it. What changed and what was left is listed in
+<code>~/.arco-unbound/printer-cfg-safety-migrated</code>. Details: <a
+href="FAQ.html#safety-values">FAQ › safety values</a>. To go back, put
+your own value into <code>printer.cfg</code> again and restart the
+klipper service; the change is not made a second time. The one
+exception: after you restore a settings save, it is checked once more on
+the restored file.</p>
+<p><strong>No network, but a kit update on a stick</strong> Unzip the
+release’s <code>Arco-Unbound-Update-&lt;version&gt;.zip</code> onto the
+stick (the folder <code>UNBOUND-UPDATE</code> in its root) and open
+<strong>System → USB</strong> on the display. The same from a shell:</p>
+<pre class="bash"><code>bash /home/mks/printer_data/gcodes/USB/UNBOUND-UPDATE/unbound-install.sh /home/mks/printer_data/gcodes/USB/UNBOUND-UPDATE/arco-unbound-&lt;version&gt;.bundle</code></pre>
+<p>It refuses an older package, one for another channel, and a kit with
+its own commits, without changing anything. (An old kit without git
+history:
+<code>bash ~/arco-unbound/scripts/update-from-usb.sh /path/to/kit.tar</code>.)
+The installer, run by hand, refuses while a print is running.
+update-from-usb.sh asks before it puts in an older kit, and runs the new
+kit’s after-update step itself when that kit can (1.1.0 and later); for
+an older kit the next start of the klipper service brings it.</p>
+<p><strong>Updating the AMS firmware</strong> The update package has a
+row <strong>AMS</strong>, but it carries no firmware: put your own
+<code>FW_Arco-AMS_*.bin</code> (the file from Phrozen’s own firmware
+release) into the <code>UNBOUND-UPDATE</code> folder on the stick. Then
+<strong>System → USB</strong>, tick <strong>AMS</strong>,
+<strong>Install</strong>. It takes about 5 minutes — do not switch the
+AMS off and do not unplug its USB cable while the display says
+<em>Updating the AMS</em>.</p>
+<ul>
+<li>Only firmware files the kit knows are accepted (their checksums are
+in <code>firmware/ams/known.json</code>), and only on the AMS model they
+are for. Anything else is refused before the AMS is touched.</li>
+<li>If the update is interrupted (power, cable), the AMS waits in its
+update mode and does nothing else. The display offers to repeat it — at
+once, and again after a restart — from a copy it kept, no stick needed.
+If the display offers nothing (the kit was reinstalled or its settings
+reset), run <code>unbound</code> → <code>a</code> → <code>4</code> (AMS
+waits in its update mode): it shows the model of your firmware file and
+repeats the update after you confirm.</li>
+<li><code>"ams_ota_ok": false</code> in
+<code>~/.config/arcoscreen/ownpanel.json</code> switches the AMS update
+off on a printer.</li>
+</ul>
+<h2 id="when-none-of-this-helps">When none of this helps</h2>
+<p>Collect a <strong>support bundle</strong> before you ask: switch on
+the AddOn feature <strong><code>UNBOUND_SUPPORT</code></strong>
+(<code>unbound</code> → <code>4</code> → <code>c</code>), then run the
+macro from Mainsail or Fluidd. It writes
+<strong><code>arco-support.tar.gz</code></strong> next to
+<code>printer.cfg</code>, ready to download from the config file list:
+log tails, your config, kit version and channel, features, guards and
+host state. Anything that looks like a key or password is blanked out;
+the bundle’s <code>README.txt</code> says how much. It refuses while a
+print is running.</p>
+<p>More: <a href="FAQ.html">FAQ</a> · <a href="MCU-FLASH.html">MCU flash</a>
+· <a href="QUICKSTART.html">Quickstart</a> · <a
+href="../README.html">README</a></p>
+</body>
+</html>

@@ -1,0 +1,1567 @@
+#!/bin/sh
+# initramfs-tools init-premount FLASHER — runs IN the initramfs (in RAM), BEFORE the eMMC rootfs is
+# mounted, so the eMMC can be overwritten safely. Streams the full image from the external USB stick.
+# Fires ONLY if armed + the USB image is present + its sha256 matches; otherwise it does nothing and a
+# normal boot continues -- which is also the escape hatch: pull the stick, power-cycle, and the old system
+# boots. Proven end-to-end on real hardware (2026-07-10).
+# ONE BOOT, ONE ATTEMPT: the system that boots after an attempt that wrote nothing removes the arming
+# itself (install-unbound.sh, install_autodisarm), so the same stick plugged in weeks later cannot
+# overwrite the printer unasked. This script cannot do that -- the arming is part of the initramfs it
+# runs from -- it can only say so, which is what $AGAIN below is for.
+PREREQ=""
+prereqs(){ echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0;; esac
+. /scripts/functions 2>/dev/null || true
+
+# Two jobs, two SEPARATE files -- deliberately not one file with a MODE= variable. A mode variable that
+# goes missing (truncated write, an older conf next to a newer initramfs) would fall back to *some*
+# default, and the only safe default here is "do nothing", which a variable cannot express: the flash
+# path needs the image name and hash that live in flash.conf, so its absence is itself the safety.
+# The backup only ever READS the eMMC, so the file that authorises writing is simply not present for it.
+#
+# ONE JOB PER BOOT, OR NONE (2026-11-30). This used to look at backup.conf first and stop there: both files
+# armed meant a backup, chosen without a word, and a DISARMED backup.conf beside an armed flash.conf meant
+# nothing at all, the flash never looked at. Each file is now asked on its own (in a subshell, so the two
+# never mix), and an image armed for both jobs does neither: which one the owner meant is not something
+# this script can know, and guessing here means reading or overwriting the eMMC on a guess.
+CONF=/conf/arco-flash.conf
+BACKUPCONF=/conf/arco-backup.conf
+B_ARMED=0; F_ARMED=0
+# shellcheck source=/dev/null
+[ -f "$BACKUPCONF" ] && ( . "$BACKUPCONF"; [ "${ARCO_BACKUP_ARMED:-0}" = 1 ] ) && B_ARMED=1
+# shellcheck source=/dev/null
+[ -f "$CONF" ] && ( . "$CONF"; [ "${ARCO_FLASH_ARMED:-0}" = 1 ] ) && F_ARMED=1
+if [ "$B_ARMED" = 1 ] && [ "$F_ARMED" = 1 ]; then
+  _m="armed for BOTH a backup and a flash — refusing to choose between them. Nothing was read, nothing written; continuing normal boot. Arm the one job you want again from the menu."
+  echo "[arco-selfflash] $_m"
+  echo "arco-selfflash: $_m" > /dev/kmsg 2>/dev/null || true
+  exit 0
+fi
+if [ "$B_ARMED" = 1 ]; then
+  # shellcheck source=/dev/null
+  . "$BACKUPCONF"
+  JOB=backup
+elif [ "$F_ARMED" = 1 ]; then
+  # shellcheck source=/dev/null
+  . "$CONF"
+  JOB=flash
+else
+  exit 0
+fi
+TARGET="${ARCO_TARGET:?no target}"
+# What every exit that wrote nothing adds to its message. "Fix the stick and switch on again" used to be
+# enough, because the arming stayed for every later boot ("still armed"); now it is gone once the system
+# has started, and an owner who is not told waits for a flash that will not come.
+if [ "$JOB" = backup ]; then
+  AGAIN="To retry, start the backup again from the menu."
+else
+  AGAIN="This arming is used up once the system has started - to retry, start the installation again. That start also takes this run's Wi-Fi file off the stick when the stick is plugged in."
+fi
+# THIS RUN'S MARKER ON THE STICK (2026-12-14). install-unbound.sh writes .arco-flash-<token> beside the image and the
+# token into the conf; only a stick that carries it is written from. A stand-down with the stick in renames it to
+# .used (spend_token), a finished write deletes it. The arming in this startup image is otherwise all there is, and
+# when the one-shot unit that takes it back fails after a stand-down, the same stick plugged in weeks later would be
+# written without a question. A write that is cut off keeps the marker: the start after it may try again.
+FTOK=""
+[ "$JOB" = flash ] && FTOK=".arco-flash-${ARCO_FLASH_TOKEN:-none}"
+
+# --- LOGGING. The persistent log lives on the USB STICK (mounted rw further down), NOT on the eMMC:
+# on kernel 6.18 'dd' to a whole disk is REFUSED while ANY of its partitions is mounted, so mounting the
+# eMMC's own boot partition for a log (an earlier debug build did) blocks the write at 0%. The USB is not
+# the flash target, so logging there is safe and the log survives on the stick to read on a PC afterwards.
+# kmsg is written too, but its ring buffer wraps during the minutes-long boot, so the USB file is primary. ---
+LOGF=""
+say(){ echo "[arco-selfflash] $*"; echo "arco-selfflash: $*" > /dev/kmsg 2>/dev/null || true; [ -n "$LOGF" ] && { echo "$*" >> "$LOGF" 2>/dev/null; sync 2>/dev/null; }; }
+say "PROOF OF LIFE: init-premount flasher STARTED (armed, target=$TARGET)"
+
+# --- clock the CPU up before doing anything heavy ---------------------------------------------------
+# Everything this script does is CPU-bound: gzip on the way in or out, sha256 over gigabytes. On the
+# running system that work is fast because arco-cpu-governor.service pins 'performance' -- but that is a
+# systemd unit, and systemd does not exist yet here. Whatever the kernel defaults to is what we get, and
+# on the first real backup (2026-07-30) that meant three minutes to reach 5% on a 32 GB eMMC.
+# Nothing depends on this working: if cpufreq is not up yet, or is built as a module that is not in this
+# initramfs, the files simply are not there and we carry on at whatever speed we have. No restore needed
+# either -- this ends in a reboot, and the booted system sets the governor itself.
+# Deliberately for BOTH jobs: the flash decompresses 5.5 GB twice and hashes it more than once, and
+# gains just as much.
+n=0
+for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+  [ -f "$g" ] || continue
+  echo performance > "$g" 2>/dev/null && n=$((n + 1))
+done
+if [ "$n" -gt 0 ]; then
+  khz=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)
+  GOVMSG="CPU governor -> performance on $n core(s) (cpu0 now ${khz:-?} kHz)"
+else
+  GOVMSG="no cpufreq control in this initramfs — running at the default clock"
+fi
+say "$GOVMSG"
+# ...and keep it, because say() cannot write to the USB log yet: LOGF is only set once the stick has been
+# found and mounted, which happens further down. This block deliberately runs BEFORE that, so the CPU is
+# already fast for the stick search and the hash -- with the result that on the first run the one line
+# that answers "was the clock the problem?" went to the console and the kernel buffer only, and both were
+# gone after the power-cycle. It is re-emitted below, once there is a file to write it to.
+
+# Called only once the write has begun (dd failed, the image did not unpack to its end, a short write, the
+# read-back failed), so the old system is overwritten by then, start-up files and arming included. Pulling
+# the stick does not bring it back, which is what this text used to promise (2026-12-14). Whatever starts at
+# the next power-on comes from the new bytes on the eMMC; nothing there is armed, so nothing is written by
+# itself. What may start can carry damaged files, so it is written again at once while it runs.
+panic_shell(){
+  say "ABORT: $*"
+  say "The write had begun: the old system on the eMMC is overwritten and does not come back."
+  say "Leave the USB stick in and switch the printer off and on ONCE. Nothing is written by itself then."
+  if [ "${RESTORE_JOB:-0}" = 1 ]; then
+    # Not only Arco Unbound may start here (2026-12-14): a failed way back to the factory system most likely leaves
+    # that system, which has no `unbound` menu, and its stick carries the image and the display file only -- the
+    # installer came from the kit, not from the stick.
+    say "If a system starts: write the image again at once. On Arco Unbound: menu unbound -> i -> r."
+    say "On any other system: in the stick's folder, sudo sh install-unbound.sh --arm --image $ARCO_IMG_NAME"
+    say "(no install-unbound.sh on the stick? copy it there from Arco-Unbound-USB.zip first)."
+    say "Going back to the factory system: the MCUs and the display already run factory firmware again,"
+    say "so only this eMMC step is repeated."
+  else
+    say "If Arco Unbound starts: install again at once, so that a verified image is on the eMMC:"
+    say "cd ~/printer_data/gcodes/USB && sudo sh install-unbound.sh  (choice 3, Install)."
+  fi
+  say "If nothing starts: take the eMMC out and write the image on a PC (docs/TROUBLESHOOTING.md)."
+  sync; umount /arco_usb 2>/dev/null
+  /bin/sh
+  exit 1
+}
+# clean exit that leaves the old system booting normally; a flash spends this run's marker on the stick mounted now
+normal_boot(){ say "$*"; spend_token; sync; umount /arco_usb 2>/dev/null; exit 0; }
+
+# Stop, and keep the message on screen until somebody comes.
+#
+# Only for situations where the PRINTER IS UNTOUCHED and the owner has to do something before another
+# attempt is worth making -- a full stick above all. Carrying on with the boot after a six-second screen
+# is what this replaces, and for a job people deliberately leave running for half an hour that is close
+# to useless: whoever comes back finds a printer that looks perfectly normal, with no sign anything went
+# wrong and nothing on screen any more.
+#
+# No shell, unlike panic_shell: this machine has no keyboard, and unlike the flash path there is nothing
+# here to repair. Just hold still. Everything is flushed and the stick unmounted FIRST, so it can be
+# pulled straight out and read on a PC -- which is also why the note is left on the stick as a file: a
+# display that is dead or unplugged would otherwise make this a printer that simply never boots.
+# $1 = one line for the log. The CALLER writes BACKUP-STOPPED-READ-ME.txt on the stick before calling,
+# because only it knows the details -- and a multi-line shell string passed through here came out with
+# its own source indentation baked in, which is fine in a log and looks broken in a file somebody opens
+# on a PC.
+halt_for_power_cycle(){
+  say "$1"
+  say "STOPPING HERE so this stays on screen. Nothing on the printer was changed — switch it off and on"
+  say "again once you have read it."
+  sync; umount /arco_usb 2>/dev/null; LOGF=""
+  while : ; do sleep 3600; done
+}
+
+# --- delete a file, on an initramfs that has no rm ---------------------------------------------------
+# klibc ships 'nuke', not 'rm'. Every `rm -f` in here was therefore a silent no-op, and three things
+# quietly did not happen (found on hardware 2026-07-31, after a backup that should have consumed its
+# one-shot marker and did not):
+#   * the write-probe file stayed on the stick after every run;
+#   * the arming marker was never consumed, so the one-shot guard did nothing at all;
+#   * and worst, the partial file left by a FAILED backup was never deleted -- the very cleanup that
+#     stops a half-written image from sitting there looking like a backup.
+# Offline tests all passed, because a normal Linux has rm. The hook now copies coreutils rm as well;
+# this wrapper is the belt to that braces, and it is what every call below goes through.
+# Last resort is mv, not truncation: klibc always has mv, and every caller here cares that the NAME goes
+# away, not that the bytes do. Truncating would leave the arming marker in place -- the one-shot guard
+# broken in exactly the way this function exists to fix -- and would leave a 0-byte file still sitting
+# where a backup belongs.
+# --- one file, or a set of numbered parts? ------------------------------------------------------------
+# FAT32 cannot hold a file of 4 GiB or more, and FAT32 is the only medium this project asks anyone to
+# use. A backup that would cross that is written as PREFIX.001, PREFIX.002, ... -- the SAME single gzip
+# stream, cut into pieces. Concatenating the parts therefore reproduces the original file byte for byte,
+# which has two consequences worth stating plainly:
+#
+#   * the .sha256 beside them is the hash of the WHOLE stream, exactly what it would have been without
+#     splitting, so nothing downstream needs to learn a new format;
+#   * `cat backup.img.gz.* | gunzip | dd of=/dev/sdX` restores it on any PC, with no tooling of ours.
+#     That mattered enough to decide the design: splitting the DEVICE into regions instead would have
+#     been simpler here and would have made the owner dependent on us to get their printer back.
+#
+# Every read of the image goes through img_cat, so "one file or many" is decided in ONE place rather
+# than at each of the eleven points that touch it (checksum, decompress probe, write, verify, ...).
+# The glob is three digits, so the shell sorts the parts correctly and the sidecars (.sha256, .rawsize)
+# cannot be swept in.
+img_cat(){
+  if [ -f "$IMG" ]; then cat "$IMG"; return; fi
+  cat "$IMG".[0-9][0-9][0-9]
+}
+img_nparts(){ set -- "$IMG".[0-9][0-9][0-9]; if [ -f "$1" ]; then echo $#; else echo 0; fi; }
+
+# --- one backup set and its sidecars, by prefix (2026-11-30) ------------------------------------------
+# The backup keeps up to three sets of the same name side by side -- "$OUT", "$OUT.previous" and the one
+# being made, "$OUT.new" -- each either one file or numbered parts, each with a .sha256 and a .rawsize.
+# These work on any of them by prefix, so the rotation below handles a set as one thing and never part of it.
+gen_exists(){ [ -f "$1" ] || [ -f "$1.001" ]; }
+gen_cat(){
+  if [ -f "$1" ]; then cat "$1"; return; fi
+  cat "$1".[0-9][0-9][0-9]
+}
+gen_nparts(){ set -- "$1".[0-9][0-9][0-9]; if [ -f "$1" ]; then echo $#; else echo 0; fi; }
+gen_del(){
+  del "$1" "$1.sha256" "$1.rawsize"
+  for _p in "$1".[0-9][0-9][0-9]; do [ -f "$_p" ] && del "$_p"; done
+  return 0
+}
+# gen_move <from> <to>: the data first, then .rawsize, the .sha256 LAST -- a set without its .sha256 is
+# one install-unbound.sh refuses to restore, so a move cut short never leaves a set that looks complete.
+gen_move(){
+  _gm=0
+  if [ -f "$1" ]; then mv "$1" "$2" 2>/dev/null || _gm=1; fi
+  for _p in "$1".[0-9][0-9][0-9]; do
+    [ -f "$_p" ] || continue
+    mv "$_p" "$2.${_p##*.}" 2>/dev/null || _gm=1
+  done
+  if [ -f "$1.rawsize" ]; then mv "$1.rawsize" "$2.rawsize" 2>/dev/null || _gm=1; fi
+  if [ "$_gm" = 0 ] && [ -f "$1.sha256" ]; then mv "$1.sha256" "$2.sha256" 2>/dev/null || _gm=1; fi
+  return $_gm
+}
+# gen_ok <prefix>: does the set match its own .sha256, every byte of it? A single file carries the usual
+# "<hash>  <name>" line; a split set the whole-stream hash in its "# arco-stream-sha256:" line and one line
+# per part, so a missing part shows up as a count that does not add up before anything is read.
+gen_ok(){
+  [ -s "$1.sha256" ] || return 1
+  _want=""
+  if [ -f "$1" ]; then
+    read -r _want _ < "$1.sha256"
+  else
+    _n=0
+    while read -r _a _b _c; do
+      case "$_a" in
+        '#') [ "$_b" = "arco-stream-sha256:" ] && _want=$_c ;;
+        '#'*|'') ;;
+        *) _n=$((_n + 1)) ;;
+      esac
+    done < "$1.sha256"
+    [ "$_n" -gt 0 ] && [ "$_n" = "$(gen_nparts "$1")" ] || return 1
+  fi
+  case "$_want" in ''|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855) return 1;; esac
+  _h=$(gen_cat "$1" 2>/dev/null | sha256sum 2>/dev/null); _h=${_h%% *}
+  [ "$_h" = "$_want" ]
+}
+
+# --- is a background process still at work, and how far has it read? -------------------------------
+# Pure shell over /proc. v_running: gone, or a zombie waiting for `wait`, counts as finished.
+# v_bytes: rchar from /proc/<pid>/io, the bytes that process has read so far; empty when the kernel does
+# not say. Used with the LAST process of a background pipeline ($!), which reads everything that passes.
+v_running(){
+  [ -r "/proc/$1/stat" ] || return 1
+  _st=""; read _ _ _st _ < "/proc/$1/stat"
+  case "$_st" in ''|Z|X) return 1;; esac
+  return 0
+}
+v_bytes(){
+  _r=""
+  if [ -r "/proc/$1/io" ]; then
+    while read -r _k _v; do [ "$_k" = rchar: ] && _r=$_v; done < "/proc/$1/io"
+  fi
+  echo "$_r"
+}
+
+# --- spend this run's marker on the stick at /arco_usb (see FTOK) -----------------------------------------------
+# Renamed, not deleted: install-unbound.sh --disarm finds the stick of the run by the marker in either form and
+# takes the run's Wi-Fi file off it. Deleted only when the rename fails.
+spend_token(){
+  [ -n "${FTOK:-}" ] && [ -f "/arco_usb/$FTOK" ] || return 0
+  mv "/arco_usb/$FTOK" "/arco_usb/$FTOK.used" 2>/dev/null || del "/arco_usb/$FTOK"
+  sync 2>/dev/null
+  return 0
+}
+
+del(){
+  for _f in "$@"; do
+    [ -e "$_f" ] || continue
+    rm -f "$_f" 2>/dev/null && continue
+    nuke "$_f" 2>/dev/null && continue
+    mv "$_f" "$_f.stale" 2>/dev/null || true
+  done
+}
+
+# --- which gzip DECOMPRESSES? ------------------------------------------------------------------------
+# klibc's gzip compares the length field of the gzip trailer with the FULL number of bytes it produced.
+# The trailer only carries that length modulo 2^32 (RFC 1952, ISIZE), so every stream that unpacks to
+# 4 GiB or more ends with "invalid compressed data--length error" and rc=1 -- after every byte has been
+# written and the CRC has been checked. Measured on a printer: a valid 5 GiB stream rc=1, 3 GiB rc=0;
+# GNU gzip returns 0 for both. The image is larger than 4 GiB unpacked, so with klibc's gzip EVERY good
+# flash would have been reported as failed. The hook copies GNU gzip as gzip.real (klibc owns the plain
+# name, as it does for the compressor the backup probes for further down), and every `-dc` in this file
+# goes through $GZD. Plain `gzip` is only the fallback; the write path then knows to expect that alarm.
+GZD=gzip
+for _g in /usr/bin/gzip.real /bin/gzip.real; do
+  if [ -x "$_g" ]; then GZD="$_g"; break; fi
+done
+
+# --- does a gzip stream decompress cleanly to its end? (2026-11-30) -----------------------------------
+# The sha256 of a backup is taken from the bytes read back off the stick, so it proves the stick holds what
+# was written -- not that what was written is a stream gzip can take apart. A stream damaged on its way
+# into the file hashed just as well, passed every check before the restore wrote anything, and failed only
+# once the eMMC was already being overwritten. Decompressing all of it and counting the bytes is the check
+# that settles it; the backup runs it before it calls itself OK, the restore before it writes a byte.
+# gz_check <reader> <arg> <expected bytes, 0 = unknown>, where <reader> is img_cat or gen_cat. Sets
+# GZC_BYTES, GZC_RC and GZC_ERR for the log, moves the bar when the size is known, and returns 0 only for a
+# stream that ended cleanly with exactly the expected number of bytes.
+gz_check(){
+  _want=${3:-0}
+  case "$_want" in ''|*[!0-9]*) _want=0;; esac
+  del /run/arco-gzcn /run/arco-gzcrc /run/arco-gzcerr
+  "$1" "$2" 2>/dev/null | { "$GZD" -dc 2>/run/arco-gzcerr; echo $? > /run/arco-gzcrc; } \
+    | wc -c > /run/arco-gzcn 2>/dev/null &
+  _pid=$!; _last=-1; _t=0
+  while v_running "$_pid"; do
+    _b=$(v_bytes "$_pid")
+    if [ -n "$_b" ] && [ "$_want" -gt 0 ]; then
+      _pct=$(( _b * 100 / _want )); [ "$_pct" -gt 99 ] && _pct=99
+      if [ "$_pct" -gt "$_last" ]; then _last=$_pct; tft_bar "$_pct"; fi
+    fi
+    if [ $(( _t % 10 )) -eq 0 ]; then
+      _msg="decompress check — $(( ${_b:-0} / 1048576 )) MB in ${_t}s"
+      echo "[arco-selfflash] $_msg"
+      echo "arco-selfflash: $_msg" > /dev/kmsg 2>/dev/null || true
+      [ -n "$LOGF" ] && echo "$_msg" >> "$LOGF" 2>/dev/null
+    fi
+    _t=$(( _t + 2 ))
+    sleep 2
+  done
+  wait
+  GZC_BYTES=""; read GZC_BYTES _ < /run/arco-gzcn 2>/dev/null
+  case "$GZC_BYTES" in ''|*[!0-9]*) GZC_BYTES=0;; esac
+  GZC_RC=$(cat /run/arco-gzcrc 2>/dev/null || echo 1)
+  GZC_ERR=$(cat /run/arco-gzcerr 2>/dev/null)
+  del /run/arco-gzcn /run/arco-gzcrc /run/arco-gzcerr
+  [ "$GZC_BYTES" -gt 0 ] || return 1
+  if [ "$_want" -gt 0 ] && [ "$GZC_BYTES" != "$_want" ]; then return 1; fi
+  case "$GZC_RC" in
+    0|2) return 0 ;;                # 2: gzip's own warning, the stream itself completed (as in the write)
+    1) # klibc's gzip and its length false alarm (see GZD): its own gzip only, that message only, and only
+       # for a stream of 4 GiB or more, where the alarm can happen at all
+       if [ "$GZD" = gzip ] && [ "$GZC_BYTES" -ge 4294967296 ]; then
+         case "$GZC_ERR" in *"length error"*) return 0 ;; esac
+       fi ;;
+  esac
+  return 1
+}
+
+# --- TFT progress screen on /dev/ttyS1. Every write is best-effort (|| true) so a display failure can
+# NEVER affect the flash. TJC commands are terminated by 3x 0xFF (octal \377) and need the real
+# /usr/bin/printf, which the hook copies explicitly (klibc ships no printf, and 'command -v printf' returns
+# the shell builtin, so copy_exec used to skip it silently).
+#
+# NO LOCK. On the running system everything that writes to the panel takes /run/lock/arco-panel.lock first,
+# because arcoscreen holds the port. Here nothing else runs -- no systemd, no display host, no /run/lock --
+# so this script is the only writer by construction, and waiting for a lock nobody can hold would only
+# risk hanging the flasher.
+#
+# A QUIET PAGE FIRST, ON EITHER FIRMWARE. Either panel firmware can be on the panel at this moment: the
+# factory HMI on a first migration from Buster, the Unbound HMI on a re-flash or a restore, and their page
+# numbers and component names have nothing in common. Drawing on whatever page is showing is not enough:
+# the factory start page plays a video (gm0) and its home page runs a timer (tm0), the Unbound boot page
+# animates the worm and jumps to home by itself -- any of them paints over this screen. So two page
+# commands, each meaningful to only one of the two:
+#   `page 6`    factory HMI: its empty pop-up page, the one Arco Unleashed drew on (proven on hardware).
+#               On the Unbound HMI page 6 is the Wi-Fi list -- shown for a moment, then left again by:
+#   `page view` Unbound HMI: the calibration result page, a plain canvas without timers. The factory HMI
+#               has no page of that name, answers "invalid page" and stays on page 6.
+# After that only drawing commands (cls, fill, xstr) and `tsw 255,0`, which switches the touch events of
+# the page off, so a finger on the glass cannot change the page under the drawing.
+#
+# FONT 0 ONLY. A font id is an index into the fonts compiled into the HMI, and the two firmwares carry
+# different sets (on the factory one, ids 1 and 2 are digit-only and silently drop every letter). Id 0 is
+# the one both have; a missing id draws nothing at all. Smaller text that always shows beats large text
+# that might not.
+# xstr paints its own background (sta=1), so each line erases the one it replaces; no separate fill needed.
+# The warning colour escalates with the ACTUAL risk: muted while nothing has been written yet, white once
+# the eMMC is being overwritten. Telling the user "DO NOT POWER OFF" during the read-only checksum pass
+# would simply be a lie. 115200 baud: the rate both firmwares talk at. ---
+TFT=/dev/ttyS1
+C_BG=4359      # #10233B deep navy
+C_ACC=19391    # #4F74FF brand blue, light (header + progress fill)
+C_TRK=10731    # #2B3E5C empty track (a darker slate vanished into the background)
+C_TXT=65535    # white
+C_MUT=36119    # #8FA3BF muted slate (hint line)
+C_WRN=65535    # white -- the "do not power off" line; amber is off-brand
+C_ERR=63942    # #FF3B30 red
+F_BRAND=0; F_PHASE=0; F_PCT=0; F_WARN=0; F_HINT=0
+tft(){ printf '%s\377\377\377' "$1" > "$TFT" 2>/dev/null || true; }
+# QUIET THE PAGE, second line of defence. Should the page change above not have happened (a factory HMI of
+# another version, a panel still starting up), the page showing may be the Unbound boot page, whose two timers
+# keep drawing: tm_w animates the worm, tm0 runs the start bar and then switches to home by itself -- seen in
+# the editor's simulator 2026-11-10, the worm painted over this screen and the page change wiped it. tm0 is
+# also the timer of the factory home page. Stop them; where those names do not exist the panel just answers
+# with an error code nobody reads.
+tft_quiet(){
+  tft "tm0.en=0"; tft "tm_w.en=0"
+  tft "tsw 255,0"                              # touch off on the page that is showing
+}
+# DOES THE PANEL ANSWER, AND AT WHICH RATE? A panel that stays dark during an install left nothing behind
+# to tell why: every write here is fire-and-forget, so the log could not say whether the port was missing,
+# printf was missing, or the panel simply did not listen at 115200 (a panel left in upload mode by an
+# interrupted display flash, or one whose firmware was set to another rate). So ask once: `sendme` is
+# answered by both firmwares with 0x66 ('f'), the page id and three 0xFF, whatever bkcmd says. The read
+# uses `min 0 time 5`, so it returns after half a second of silence and can never hang the flasher.
+# A panel found at another rate is told `baud=115200` (until its next power-up only, `bauds` would be
+# the persistent one) and checked again; if it does not follow, the screen is drawn at the rate it does
+# answer at, without the worm below 57600 -- a minute of art at 9600 is not worth it.
+# The result goes to the log as PANELMSG: kept in a variable because on the flash path this runs before
+# the stick is mounted, and re-emitted once there is a file to write it to (like GOVMSG).
+TFT_BAUDS="115200 9600 230400 921600 460800 57600 38400 19200"
+TFT_RATE=115200; TFT_PROBED=0; PANELMSG=""; TFT_FF=""
+tft_ask(){                                     # $1 = rate; succeeds if the panel answers sendme at it
+  stty -F "$TFT" "$1" raw -echo min 0 time 5 2>/dev/null || return 1
+  # A subshell with the port on fd 3, not `exec 3<>`: in this dash-like sh a failed redirection on exec
+  # ends the whole script, and this check must never be able to stop a flash.
+  (
+    dd bs=256 count=8 <&3 >/dev/null 2>&1      # drop what is already waiting (touch events, boot noise)
+    printf '\377\377\377sleep=0\377\377\377' >&3
+    for _try in 1 2; do                         # the first command after waking can be lost
+      printf 'sendme\377\377\377' >&3
+      _ans=$(dd bs=1 count=24 <&3 2>/dev/null | tr -d '\000')
+      case "$_ans" in *f*"$TFT_FF"*) exit 0;; esac
+    done
+    exit 1
+  ) 3<>"$TFT" 2>/dev/null
+}
+tft_probe(){
+  [ "$TFT_PROBED" = 1 ] && return 0
+  TFT_PROBED=1
+  if [ ! -e "$TFT" ]; then PANELMSG="display: $TFT does not exist in this initramfs - no screen"; say "$PANELMSG"; return 0; fi
+  if ! printf '' 2>/dev/null; then PANELMSG="display: no printf in this initramfs - no screen"; say "$PANELMSG"; return 0; fi
+  TFT_FF=$(printf '\377')
+  _found=""
+  for _r in $TFT_BAUDS; do
+    if tft_ask "$_r"; then _found=$_r; break; fi
+  done
+  if [ -z "$_found" ]; then
+    PANELMSG="display: no answer to sendme at any rate ($TFT_BAUDS) - drawing at 115200 anyway"
+  elif [ "$_found" = 115200 ]; then
+    PANELMSG="display: answers at 115200"
+  else
+    stty -F "$TFT" "$_found" raw -echo 2>/dev/null
+    tft ""; tft "baud=115200"; sleep 1
+    if tft_ask 115200; then
+      PANELMSG="display: answered at $_found, switched to 115200 for this run"
+    else
+      TFT_RATE=$_found
+      PANELMSG="display: answers at $_found only - drawing at that rate"
+    fi
+  fi
+  say "$PANELMSG"
+}
+tft_chrome(){                                  # static frame, drawn once
+  [ -e "$TFT" ] || { tft_probe; return 0; }
+  tft_probe
+  stty -F "$TFT" "$TFT_RATE" raw -echo 2>/dev/null || true
+  if [ "$TFT_RATE" -lt 57600 ]; then TFT_ART=""; fi   # see tft_probe: no worm at a crawl
+  tft ""                                       # a bare terminator ends whatever half-command the reboot cut off
+  tft "sleep=0"; tft "dim=100"                 # wake it up, full brightness: a dark panel looks like a dead flash
+  tft "page 6"; tft "page view"; sleep 1       # the quiet page (see above); a page load takes a moment
+  tft_quiet
+  tft "cls $C_BG"; sleep 1
+  tft "fill 0,0,800,480,$C_BG"                 # cls again as a fill: the first command after waking can be lost
+  tft_art
+  tft_head
+}
+# THE BOOKWORM AND THE LOGO. /conf/arco-tft-art.bin is ~2,850 `fill` commands (selfflash/initramfs/
+# arco-tft-art.txt, made by make-tft-art.py, turned into panel bytes by the hook). Plain fills because they
+# draw the same on the factory HMI and on ours; pictures would only show on ours. One cat sends them all --
+# a printf per command would fork thousands of times -- and at 115200 baud that is about 6 s, once per
+# screen. Without the file (an initramfs built by an older kit) the header falls back to text.
+TFT_ART=/conf/arco-tft-art.bin; TFT_HAVE_ART=0
+tft_art(){
+  [ -s "$TFT_ART" ] || return 0
+  cat "$TFT_ART" > "$TFT" 2>/dev/null && TFT_HAVE_ART=1 || true
+}
+tft_head(){                                    # also part of every repaint, so never the art itself
+  [ "$TFT_HAVE_ART" = 1 ] || tft "xstr 0,38,800,36,$F_BRAND,$C_ACC,$C_BG,1,1,1,\"ARCO UNBOUND\""
+  tft "fill 320,116,160,2,$C_TRK"
+}
+# $1 headline  $2 warning  $3 warning colour  $4 hint
+#
+# NONE OF THESE WRAP. Each is one xstr box, and anything past its width is simply not drawn -- no
+# ellipsis, no warning, it just stops mid-word. Photographed on hardware 2026-08-09: a hint of 82
+# characters was cut at about 74, and two older ones in this file (94 and 86) had the same fault
+# unnoticed, because their screens are rare. The font of our own display is wider than the factory one: on
+# 2026-12-26 a hint of 61 characters lost its end. tests/test_installer_lines.py measures every line in it.
+#
+# The hint box was also 28 px tall against a font that needs more, so descenders were clipped -- the
+# 'g' in "bigger" had no tail. Grown to 44 px around the same centre line; the panel is 800x480 and
+# nothing else lives below y=400, so there was room to take.
+TFT_P1=""; TFT_P2=""; TFT_P3="$C_MUT"; TFT_P4=""; TFT_N=0                # TFT_N: last repaint (uptime s)
+tft_phase(){
+  [ -e "$TFT" ] || return 0
+  TFT_P1="$1"; TFT_P2="$2"; TFT_P3="$3"; TFT_P4="$4"     # kept, so tft_bar can paint them again
+  tft "xstr 0,132,800,40,$F_PHASE,$C_TXT,$C_BG,1,1,1,\"$1\""
+  tft "xstr 0,318,800,44,$F_WARN,$3,$C_BG,1,1,1,\"$2\""
+  tft "xstr 0,364,800,44,$F_HINT,$C_MUT,$C_BG,1,1,1,\"$4\""
+}
+tft_bar(){                                     # $1 = percent (0-100)
+  [ -e "$TFT" ] || return 0
+  # at most every 10 s: the timers off again and the texts painted again -- anything that drew over this
+  # screen (a panel still booting when tft_chrome ran, a timer we could not stop) is gone with the next step
+  now=0; read now _ < /proc/uptime 2>/dev/null; now=${now%%.*}   # klibc has no date; /proc is always up here
+  if [ $((now - TFT_N)) -ge 10 ] || [ "$TFT_N" = 0 ]; then
+    TFT_N=$now
+    tft_quiet; tft_head
+    [ -n "$TFT_P1" ] && tft_phase "$TFT_P1" "$TFT_P2" "$TFT_P3" "$TFT_P4"
+  fi
+  pct=$1; w=$((560*pct/100))
+  tft "fill 120,186,560,32,$C_TRK"
+  [ "$w" -gt 0 ] && tft "fill 120,186,$w,32,$C_ACC"
+  tft "xstr 0,232,800,48,$F_PCT,$C_TXT,$C_BG,1,1,1,\"${pct}%\""
+}
+tft_nobar(){ [ -e "$TFT" ] || return 0; tft "fill 0,180,800,110,$C_BG"; }   # phases without a percentage
+# A BAR THAT MOVES WHILE NOTHING RUNS HERE. Between the reboot and the display service of the fresh system lie about
+# 45 s in which nobody talks to the panel; the last screen stood still and looked like a crash (test printer,
+# 2026-12-26). The panel keeps its power and works through its input buffer by itself, so it gets the whole bar in
+# advance: 20 times "wait 2 s, draw a little further". 40 s, because the service must not find it still busy. About
+# 780 bytes in all -- the input buffer of these panels holds 1024, and what does not fit is lost. It ends at
+# 168 px = 30 %; arcoscreen goes on from there (FW_BAR_FROM in arcoscreen/ownfirmware.py).
+tft_selfbar(){
+  [ -e "$TFT" ] || return 0
+  tft "fill 120,186,560,32,$C_TRK"
+  sleep 1                                        # the texts before it out of the buffer
+  local n=1
+  while [ "$n" -le 20 ]; do
+    tft "delay=2000"
+    tft "fill 120,186,$((n*42/5)),32,$C_ACC"
+    n=$((n+1))
+  done
+}
+
+# The target is missing: nothing has been read and nothing can be written, so this is no case for
+# panic_shell. That opens /bin/sh on a machine without a keyboard -- and it stood here, BEFORE the stick is
+# even looked for, so an armed printer whose eMMC came up under another name hung at this line on every
+# power-on, stick or no stick, and "pull the stick and power-cycle" could not help (audit 2026-11-26).
+# A few seconds for a device that is merely late, then the system boots and takes the arming back itself.
+_w=0
+while [ ! -b "$TARGET" ] && [ "$_w" -lt 5 ]; do sleep 1; _w=$((_w + 1)); done
+[ -b "$TARGET" ] || normal_boot "target $TARGET is not a block device in this initramfs — nothing read, nothing written, continuing normal boot. $AGAIN"
+
+# --- make sure the USB storage + FAT drivers are actually LOADED and the bus has settled. MODULES=most
+# ships them in the initramfs, but at init-premount time coldplug may not have bound the stick yet — so the
+# modern UAS stick (uas), the SCSI disk layer (sd_mod) and the FAT driver (vfat) must be modprobed here or
+# /dev/sda1 never appears / 'mount -t vfat' fails.
+# exfat is here for the same reason vfat is: a whole-eMMC backup is regularly larger than FAT32's 4 GiB
+# per-file ceiling, and install-unbound sends the owner to exFAT when it is. See the hook. ---
+say "want image: $ARCO_IMG_NAME (read this log later from the USB stick: arco-selfflash.log)"
+say "loading USB storage + FAT/exFAT drivers, settling the bus ..."
+for m in uas usb_storage sd_mod vfat exfat nls_cp437 nls_iso8859_1 nls_iso8859-1 nls_utf8; do modprobe "$m" 2>/dev/null || true; done
+udevadm trigger 2>/dev/null || true
+udevadm settle --timeout=25 2>/dev/null || true
+
+# --- find + mount the USB stick (FAT32, rw so we can log to it) ---
+# Flash wants the stick that HOLDS the armed image; the backup wants one it can WRITE to, which is a
+# different test -- a stick that is full or write-protected mounts perfectly well and would only fail
+# minutes later, with the eMMC already half-read into a file that cannot grow.
+if [ "$JOB" = backup ]; then
+  say "armed for BACKUP: looking for a writable USB stick (source=$TARGET)"
+else
+  say "armed: looking for $ARCO_IMG_NAME on a USB stick (target=$TARGET)"
+fi
+mkdir -p /arco_usb
+# EVERY STICK THAT HOLDS THE NAME, NOT THE FIRST (2026-11-30). The flash used to take the first stick with a
+# file of the armed name and stop looking. Two sticks with an image of that name -- an older copy left
+# plugged in beside the right one -- and the older one could win the race: its hash did not match, the flash
+# stood down safely, and the right stick was never even looked at. So this pass only collects the
+# candidates (CANDS, each partition once: blkid and the /dev/sd* glob name the same ones), and the checksum
+# further down tries them in turn and takes the first whose image has the armed sha256.
+#
+# THE BACKUP'S STICK IS THE ONE WITH THIS RUN'S MARKER (2026-11-30). --backup leaves .arco-armed-<token> on
+# the stick it checked, and the backup used to take the first WRITABLE stick instead -- with two plugged in,
+# it found the wrong one first, missed the marker there and stood down, while the right stick sat beside
+# it. So the marked sticks are collected (BCANDS) the same way: exactly one is used, none stands down as
+# before, and more than one is refused by name, because a copied marker cannot tell which was meant.
+IMG=""; USBOK=""; CANDS=""; BCANDS=""; NOTOK=""
+i=0
+while [ $i -lt 30 ]; do                        # USB can be slow to enumerate in the initramfs
+  for part in $(blkid -o device 2>/dev/null) $(ls /dev/sd*[0-9] 2>/dev/null); do
+    [ -b "$part" ] || continue
+    # NEVER a partition of the eMMC itself. blkid lists /dev/mmcblk1p1 -- the printer's own /boot, which
+    # is FAT32 and perfectly writable -- and it comes BEFORE the USB stick. Flash mode never noticed,
+    # because its test is "is the armed image here?" and /boot has no image. The backup's test is only
+    # "can I write here?", and /boot answers yes: on 2026-07-30 a backup ran onto the eMMC's own boot
+    # partition, filled its 256 MB, and died -- taking update-initramfs with it, so the one-shot could
+    # not even disarm itself. Source and destination must be different devices; that was checked for the
+    # flash at arm time and nowhere at all in here.
+    case "$part" in "$TARGET"*) continue;; esac
+    # The typeless mount comes first and handles whatever the kernel can identify; the explicit ones are
+    # the fallback for when it cannot. exfat is listed for the >4 GiB backup case (see the modprobe above).
+    if mount -o rw "$part" /arco_usb 2>/dev/null \
+       || mount -t vfat  -o rw "$part" /arco_usb 2>/dev/null \
+       || mount -t exfat -o rw "$part" /arco_usb 2>/dev/null; then
+      if [ "$JOB" = backup ]; then
+        if [ -e "/arco_usb/.arco-armed-${ARCO_BACKUP_TOKEN:-none}" ]; then
+          case " $BCANDS " in *" $part "*) ;; *) BCANDS="${BCANDS:+$BCANDS }$part";; esac
+        fi
+      # A split backup has no file under the plain name -- only PREFIX.001 and its siblings -- so the
+      # stick would be passed over as "not the one" and the flash would sit armed forever, waiting for a
+      # file that will never exist. Accept either shape here; img_cat sorts out which it is.
+      elif [ -f "/arco_usb/$ARCO_IMG_NAME" ] || [ -f "/arco_usb/$ARCO_IMG_NAME.001" ]; then
+        # only with this run's marker beside it (FTOK, 2026-12-14); the others are named if none has it
+        if [ -f "/arco_usb/$FTOK" ]; then
+          case " $CANDS " in *" $part "*) ;; *) CANDS="${CANDS:+$CANDS }$part";; esac
+        else
+          case " $NOTOK " in *" $part "*) ;; *) NOTOK="${NOTOK:+$NOTOK }$part";; esac
+        fi
+      fi
+      umount /arco_usb 2>/dev/null
+    fi
+  done
+  if [ -n "$CANDS" ] || [ -n "$BCANDS" ]; then break; fi
+  [ $((i % 5)) -eq 0 ] && say "waiting ${i}s for the USB stick ..."
+  i=$((i+1)); sleep 1
+done
+if [ "$JOB" = backup ]; then
+  set -- $BCANDS
+  if [ $# = 0 ]; then
+    normal_boot "no USB stick carries the arming marker of this run (.arco-armed-${ARCO_BACKUP_TOKEN:-none}) after 30s — nothing backed up, continuing normal boot. (A restored image carries an arming that was already used.) $AGAIN"
+  fi
+  if [ $# -gt 1 ]; then
+    normal_boot "$# USB sticks carry the arming marker of this run: $BCANDS — refusing to choose; nothing backed up, continuing normal boot. Leave only the stick the backup was started for plugged in. $AGAIN"
+  fi
+  part=$1
+  if mount -o rw "$part" /arco_usb 2>/dev/null \
+     || mount -t vfat  -o rw "$part" /arco_usb 2>/dev/null \
+     || mount -t exfat -o rw "$part" /arco_usb 2>/dev/null; then :; else
+    normal_boot "the stick with the arming marker ($part) could not be mounted again — nothing backed up, continuing normal boot. $AGAIN"
+  fi
+  # Prove it is writable rather than assuming: a read-only mount (dirty FAT, hardware lock switch)
+  # succeeds silently and only shows up when the first byte is written.
+  if echo ok > /arco_usb/.arco-write-probe 2>/dev/null; then
+    del /arco_usb/.arco-write-probe
+  else
+    normal_boot "the stick with the arming marker ($part) is not writable (write-protected, or a damaged FAT) — nothing backed up, continuing normal boot. $AGAIN"
+  fi
+  USBOK="$part"; LOGF="/arco_usb/arco-selfflash.log"
+  { echo; echo "==== arco-backup run (mounted $part) ===="; } >> "$LOGF" 2>/dev/null
+  say "$GOVMSG"            # only now is there a file to write it to
+  say "writable stick: $USBOK (it carries the arming marker of this run)"
+else
+  if [ -z "$CANDS" ] && [ -n "$NOTOK" ]; then
+    normal_boot "$ARCO_IMG_NAME is on $NOTOK, but not this run's marker ($FTOK): this arming was used by an earlier start, or the stick is not the one the installation was armed with — NOT flashing, nothing written, continuing normal boot. $AGAIN"
+  fi
+  [ -n "$CANDS" ] || normal_boot "image NOT found on any USB after 30s — nothing written, continuing normal boot. $AGAIN"
+  say "sticks holding $ARCO_IMG_NAME: $CANDS"
+fi
+# "Step 1 of 3" counts the three things the FLASHER does, and on an install that is honest: three steps
+# here, then the printer restarts and carries on with the first-boot setup. Writing back an owner's own
+# image is the whole job -- there is no first boot to follow, nothing to install, nothing to set up --
+# so counting steps there promises a sequence that does not exist. The restore says what it is doing
+# instead of where it is in a list.
+#
+# The arming step writes ARCO_RESTORE into flash.conf, because IT knows -- the owner picked a menu entry
+# that says which job this is. The filename test below is only the fallback for a stick armed by an older
+# tool: it recognises our own default name and nothing else, so anything renamed through ARCO_BACKUP_NAME
+# and every factory image arrived here as an install.
+if [ -n "${ARCO_RESTORE:-}" ]; then
+  RESTORE_JOB="$ARCO_RESTORE"
+else
+  # The armed name, not $(basename ...): klibc has no basename, as the line that works out BN above says in
+  # as many words. Written as $(basename ...) this expanded to nothing, the case never matched, and the job
+  # was silently treated as an install. The name rather than $IMG since the stick is chosen only by the
+  # checksum further down (2026-11-30); it is the same file name on every candidate.
+  case "${ARCO_IMG_NAME##*/}" in arco-emmc-backup*) RESTORE_JOB=1;; *) RESTORE_JOB=0;; esac
+fi
+
+# Step 1 screen. Nothing is written yet, so the warning stays muted — not "DO NOT POWER OFF".
+tft_chrome; tft_nobar
+if [ "$RESTORE_JOB" = 1 ]; then
+  tft_phase "Checking your backup on the USB stick" \
+            "Please wait - do not unplug the USB stick" "$C_MUT" \
+            "Reading the whole image - this takes a few minutes."
+else
+  tft_phase "Step 1 of 3   Checking the image on the USB stick" \
+            "Please wait - do not unplug the USB stick" "$C_MUT" \
+            "Reading the whole image - this takes a few minutes."
+fi
+
+# ==================================================================================================
+# BACKUP — read the eMMC into a .img.gz on the stick. Reboots at the end; never reaches the writer.
+# ==================================================================================================
+# WHY IT LIVES HERE. A consistent image needs the filesystem unmounted, and this is the only moment the
+# printer offers that. Imaging from the running system gives a torn snapshot that may not boot.
+# WHY IT MATTERS. Without a backup the previous installation is gone: what is left is a plain factory image
+# from the manufacturer's support, written directly onto the eMMC. Backed up here, before flashing, every
+# owner ends up with their OWN restore image -- which is also the reason it can never be shipped: it is a
+# copy of the factory system, licensed to that one owner. It stays on their stick.
+if [ "$JOB" = backup ]; then
+  OUTN="${ARCO_BACKUP_NAME:-arco-emmc-backup.img.gz}"
+  OUT="/arco_usb/$OUTN"
+  BN=${TARGET##*/}
+  DEVSZ=0; read DEVSZ < "/sys/block/$BN/size" 2>/dev/null || DEVSZ=0
+  DEVSZ=$(( DEVSZ * 512 ))
+  # One-shot, enforced from the stick. The arming is embedded in the initramfs, which cannot rebuild
+  # itself, so it cannot disarm itself -- and an image taken while armed carries that arming with it.
+  # Without this, a restored backup would look for a stick on its next boot and, on any stick that did
+  # not carry the old run's marker, quietly start a second 25-minute backup.
+  # The marker is written by --backup onto the stick it checked, and consumed HERE, before any work
+  # starts: fire once, for that stick, never again. An old token from a restored image finds nothing.
+  MARK="/arco_usb/.arco-armed-${ARCO_BACKUP_TOKEN:-none}"
+  if [ ! -e "$MARK" ]; then
+    normal_boot "no arming marker on this stick for this run — not backing up. (Run --backup again if you meant to; a restored image carries an arming that was already used.)"
+  fi
+  del "$MARK"
+  sync
+
+  # klibc's gzip is DECOMPRESS-ONLY -- "gzip: this version does not support compression" -- and klibc
+  # owns /usr/bin/gzip, the exact path copy_exec would write the real one to. So copy_exec was a silent
+  # no-op and the backup had nothing that could compress: it died on the first pipe with a usage line,
+  # because a decompress-only build rejects -1 outright. Identical in shape to the coreutils-dd trap.
+  # The restore never noticed, because it only ever calls `gzip -dc`, which is the half klibc does have.
+  # This went unseen through two hardware-tested backups: those ran from the migrated system, whose
+  # initramfs carries a gzip that can compress. It could never have worked on a FACTORY Arco -- which is
+  # the printer the manual tells people to image BEFORE migrating.
+  # So: probe for one that actually compresses, and say so plainly if there is none, before touching
+  # anything. The hook now also copies the real binary as gzip.real for exactly this.
+  GZBIN=""
+  for _g in /usr/bin/gzip.real /bin/gzip.real gzip /bin/gzip /usr/bin/gzip; do
+    command -v "$_g" >/dev/null 2>&1 || [ -x "$_g" ] || continue
+    if printf 'probe' | "$_g" -1 >/run/.arco-gzprobe 2>/dev/null && [ -s /run/.arco-gzprobe ]; then
+      GZBIN="$_g"; del /run/.arco-gzprobe; break
+    fi
+    del /run/.arco-gzprobe
+  done
+  if [ -z "$GZBIN" ]; then
+    normal_boot "no gzip in this initramfs can COMPRESS (klibc ships a decompress-only one), so the
+    backup cannot be made. Nothing was written and the printer is unchanged. Update the kit and run
+    --backup again; if this persists, image the eMMC on a PC instead (MANUAL, path B)."
+  fi
+  say "compressing with $GZBIN"
+  say "backing up $TARGET ($DEVSZ bytes) -> $OUT"
+
+  # ---- keep the last good backup until the new one has proven itself (2026-11-30) ------------------
+  # Refuse to silently overwrite an earlier backup: it may be the only copy of a system that no longer
+  # exists anywhere. This used to rename the backup already on the stick to .previous BEFORE the new one
+  # was written -- part for part over an older .previous. A set with a part missing then left a mix: its
+  # first part over the old .previous's first, the old second part and the old .sha256 still beside it,
+  # and the log saying the earlier backup "stays restorable". Now:
+  #   * the new backup is written as "$OUT.new" and renamed into place only after every check below has
+  #     passed, its .sha256 last (gen_move);
+  #   * the backup already on the stick is checked against its own .sha256 first. If it matches, it is the
+  #     last good copy and stays exactly where it is until the new one is proven; the .previous behind it
+  #     may go to make room, as it always did. If it does not match, nothing at all is deleted: it is moved
+  #     aside as .unverified at the end, and .previous stays as it is;
+  #   * what the log says about the earlier copies is what was checked, nothing more.
+  NEW="$OUT.new"
+  gen_del "$NEW"                      # what an interrupted run left behind: never checked, never valid
+  CUR=0; CUR_OK=0
+  if gen_exists "$OUT"; then
+    CUR=1
+    say "checking the backup already on the stick against its .sha256 ..."
+    if gen_ok "$OUT"; then
+      CUR_OK=1
+      say "  $OUTN matches its .sha256 — it stays in place until the new backup has been checked"
+      if gen_exists "$OUT.previous" || [ -e "$OUT.previous.sha256" ]; then
+        gen_del "$OUT.previous"
+        say "  removed the older $OUTN.previous to make room (the copy above is good)"
+      fi
+    else
+      say "  $OUTN does NOT match its .sha256 (or has none) — nothing deleted; $OUTN.previous left as it is"
+    fi
+  fi
+  # bk_fail <why>: the new set goes, everything that was on the stick before stays.
+  bk_fail(){
+    gen_del "$NEW"
+    tft_nobar
+    tft_phase "Backup FAILED" "The printer is untouched" "$C_ERR" \
+              "Details in arco-selfflash.log on the stick."
+    sleep 6
+    normal_boot "backup failed: $1 — the new backup was deleted, the backups already on the stick were left as they were. The printer is unchanged. To retry, start the backup again from the menu."
+  }
+
+  # ---- how large may one file be? ----------------------------------------------------------------
+  # A dd image carries deleted files byte for byte: blocks the filesystem calls free still hold their old
+  # contents, which look like noise to gzip. That, not the live data, is what makes a backup big -- so on
+  # a printer that has been used for a while it can pass what FAT32 can hold in a single file.
+  #
+  # This used to be answered with zerofree, and that answer was a facade: zerofree was never installed by
+  # anything in this kit, so copy_exec had nothing to copy and the branch below it always took the "not in
+  # this initramfs" path. Two hardware backups went out that way without a single zerofree line in the
+  # log. Worse, it could never have worked where it was needed most -- a factory Buster printer has no
+  # zerofree either, and no reliable way to install one. Splitting is the answer that does not depend on
+  # the printer having anything.
+  #
+  # 3.7 GiB, against FAT32's ceiling of 4 GiB minus one byte: 308 MiB of headroom for the slack a
+  # filesystem takes and for anyone who later moves the parts around.
+  SPLITSZ="${ARCO_BACKUP_SPLIT:-3972005888}"
+  case "$SPLITSZ" in ''|*[!0-9]*) SPLITSZ=3972005888 ;; esac
+  [ "$SPLITSZ" -lt 1048576 ] && SPLITSZ=1048576
+
+  # Same probe shape as gzip above, and for the same reason: klibc owns some of these names, copy_exec is
+  # a silent no-op when it does, and the failure would only surface mid-backup. Prove it can split before
+  # anything is read.
+  SPBIN=""
+  for _s in /usr/bin/split.real /bin/split.real split /bin/split /usr/bin/split; do
+    command -v "$_s" >/dev/null 2>&1 || [ -x "$_s" ] || continue
+    del /run/.arco-sp001
+    if printf 'probe' | "$_s" -b 4 --numeric-suffixes=1 -a 3 - /run/.arco-sp 2>/dev/null \
+       && [ -s /run/.arco-sp001 ]; then
+      SPBIN="$_s"; del /run/.arco-sp001 /run/.arco-sp002; break
+    fi
+    del /run/.arco-sp001 /run/.arco-sp002
+  done
+  if [ -z "$SPBIN" ]; then
+    normal_boot "no usable 'split' in this initramfs, so a backup could not be kept under FAT32's 4 GiB
+    per-file limit. Nothing was written and the printer is unchanged. Update the kit and run --backup
+    again."
+  fi
+  say "splitting at $SPLITSZ bytes per part (using $SPBIN)"
+
+  tft_chrome; tft_nobar
+  tft_phase "Backing up the internal eMMC to the USB stick" \
+            "Safe to interrupt - nothing on the printer is changed" "$C_MUT" \
+            "Only the USB stick is written to, not the printer."
+  tft_bar 0
+
+  # Progress from sectors READ (field 3 of /sys/block/<dev>/stat), the mirror of what the writer does
+  # with sectors written. Pure shell, no tools this initramfs might lack.
+  read _ _ R0 _ < "/sys/block/$BN/stat" 2>/dev/null || R0=0
+  CDONE=/run/arco-backupdone; del "$CDONE" /run/arco-backuperr
+  # Compression level is the owner's second lever against the 4 GiB ceiling. -1 stays the default: this
+  # runs on a printer the owner must not power off, and -6 costs a multiple of the CPU time for roughly
+  # 10-15% of size. Anything outside 1-9 falls back to 1 rather than handing gzip a bad flag mid-backup.
+  GZL="${ARCO_BACKUP_GZIP:-1}"
+  case "$GZL" in [1-9]) : ;; *) GZL=1 ;; esac
+  say "compressing with gzip -$GZL"
+  del /run/arco-gzrc /run/arco-ddrc
+  # split is the writer now, so a full stick surfaces as ITS failure -- but gzip's own status would then
+  # be lost, and losing it would be dangerous rather than untidy: a pipeline reports only its last
+  # command, and split is perfectly content to see the stream stop early. It would write a short set and
+  # exit 0, leaving a truncated backup that looks finished and whose parts each hash correctly. So gzip's
+  # status is captured on the way past and checked alongside split's.
+  # dd's status the same way, for the same reason: a READ error on the eMMC ends dd early, gzip then
+  # closes a perfectly valid (shorter) stream and split exits 0 -- and the read-back hash further down
+  # only proves the stick holds what was written, not that the whole eMMC got there.
+  ( { dd if="$TARGET" bs=4194304 2>/run/arco-backuperr; echo $? > /run/arco-ddrc; } \
+      | { "$GZBIN" "-$GZL" 2>>/run/arco-backuperr; echo $? > /run/arco-gzrc; } \
+      | "$SPBIN" -b "$SPLITSZ" --numeric-suffixes=1 -a 3 - "$NEW." 2>>/run/arco-backuperr
+    echo $? > "$CDONE" ) &
+  # 1% steps, not 5%. On a 32 GB eMMC a 5% step is 1.5 GB of reading, which at initramfs speed can be
+  # several minutes with the bar frozen on 0 -- indistinguishable from a hang, and a user watching that
+  # will pull the plug on a healthy backup. Seen on the first real run: 3 minutes at 0%.
+  # The log line carries megabytes AND seconds, so two consecutive lines answer the question the bar
+  # cannot: is anything moving at all, and how fast.
+  last=-1; t=0
+  while [ ! -f "$CDONE" ]; do
+    if [ "$DEVSZ" -gt 0 ]; then
+      read _ _ R _ < "/sys/block/$BN/stat" 2>/dev/null || R=$R0
+      pct=$(( (R - R0) * 512 * 100 / DEVSZ ))
+      [ "$pct" -gt 99 ] && pct=99; [ "$pct" -lt 0 ] && pct=0
+      if [ "$pct" -gt "$last" ]; then last=$pct; tft_bar "$pct"; fi
+      # Log every ~10 s regardless of the percentage, so a stall is visible as a repeated number
+      # rather than as silence.
+      # NOT say(): that syncs after every line so the log survives a power cut. Sixty of those during a
+      # multi-GB stream to a FAT32 stick would flush the whole dirty cache each time and slow down the
+      # very thing being measured. A progress line is worth nothing after a power cut anyway.
+      if [ $(( t % 10 )) -eq 0 ]; then
+        msg="backup ${pct}% — $(( (R - R0) / 2048 )) MB read in ${t}s"
+        echo "[arco-selfflash] $msg"
+        echo "arco-selfflash: $msg" > /dev/kmsg 2>/dev/null || true
+        [ -n "$LOGF" ] && echo "$msg" >> "$LOGF" 2>/dev/null
+      fi
+    fi
+    t=$(( t + 2 ))
+    sleep 2
+  done
+  wait
+  crc=$(cat "$CDONE" 2>/dev/null || echo 1)
+  grc=$(cat /run/arco-gzrc 2>/dev/null || echo 1)
+  drc=$(cat /run/arco-ddrc 2>/dev/null || echo 1)
+  sync
+  # A full stick shows up as split failing to write; a broken compressor as gzip's non-zero status. Both
+  # leave a part-written set behind, and a part-written set looks exactly like a finished one -- so it
+  # goes, every part of it, rather than sitting on the stick waiting to be trusted.
+  if [ "$crc" != 0 ] || [ "$grc" != 0 ] || [ "$drc" != 0 ]; then
+    CERR=$(cat /run/arco-backuperr 2>/dev/null)
+    # Measure what landed BEFORE deleting it: "it got to 3.1 GB" is the one number that tells the owner
+    # how much bigger a stick has to be, and it is gone a moment later.
+    WROTE=0
+    for _p in "$NEW".[0-9][0-9][0-9]; do
+      [ -f "$_p" ] || continue
+      _s=$(wc -c < "$_p" 2>/dev/null); WROTE=$(( WROTE + ${_s:-0} ))
+    done
+    PREV=0
+    if gen_exists "$OUT" || gen_exists "$OUT.previous"; then PREV=1; fi
+    gen_del "$NEW"
+    say "backup FAILED (split rc=$crc, gzip rc=$grc, dd rc=$drc) after $WROTE bytes: [$CERR]"
+
+    # A full stick is not an error like the others: nothing is broken, the owner simply needs a bigger
+    # one or has to clear some room, and until they do another attempt fails the same way half an hour
+    # later. So say exactly that, and hold the screen instead of booting on past it.
+    case "$CERR" in
+      *"No space left"*|*"no space left"*|*ENOSPC*)
+        tft_nobar
+        tft_phase "USB stick FULL - backup stopped" \
+                  "NOTHING on the printer was changed" "$C_ERR" \
+                  "Switch off and on. Free space or use a bigger stick."
+        # Written line by line, not as one indented shell string: this file gets opened on a PC by
+        # somebody whose printer just stopped, and a wall of ragged text is the wrong thing to hand them.
+        { echo "Arco Unbound - backup stopped"
+          echo "============================="
+          echo
+          echo "The USB stick ran out of space after $WROTE bytes."
+          echo
+          echo "The partly written backup has been DELETED, so it cannot be mistaken for a"
+          echo "complete one. There is no half-backup sitting on this stick."
+          if [ "$PREV" = 1 ]; then
+            echo
+            echo "The backups that were on this stick before are still here, untouched. If"
+            echo "you no longer need one ('...previous' is the older), deleting it is the"
+            echo "quickest way to make room."
+          fi
+          echo
+          echo "NOTHING ON THE PRINTER WAS CHANGED. This job only ever reads the eMMC and"
+          echo "writes to the stick. Switch the printer off and on and it starts up as usual."
+          echo
+          echo "To try again: free some space or use a bigger stick, then run"
+          echo "    sudo bash install-unbound.sh --backup"
+          echo "The size it prints before starting is the figure to go by - the stick needs"
+          echo "that much FREE space, not that much capacity."
+          echo
+          echo "Smaller, if space is tight:  --small   (slower, roughly 20% less to store)"
+        } > /arco_usb/BACKUP-STOPPED-READ-ME.txt 2>/dev/null
+        halt_for_power_cycle "the USB stick ran out of space after $WROTE bytes — partly written backup deleted, printer untouched. See BACKUP-STOPPED-READ-ME.txt on the stick."
+        ;;
+    esac
+
+    tft_nobar
+    tft_phase "Backup FAILED" "The printer is untouched" "$C_ERR" \
+              "Details in arco-selfflash.log on the stick."
+    sleep 6
+    normal_boot "backup failed (rc=$crc) — the incomplete file was deleted. The printer is unchanged."
+  fi
+
+  # Sidecars, in exactly the shape install-unbound.sh expects, so restoring is the ordinary flash path
+  # with --image. Without .rawsize its truncation check would be skipped on the one file that matters most.
+  # Only when the size is actually known. Writing "0" would be worse than writing nothing: the restore
+  # path treats a present .rawsize as authoritative and would compare the gzip trailer against 0, then
+  # refuse a perfectly good backup as "INCOMPLETE or damaged". Absent means "unknown", which it handles.
+  # One part is not a split backup, it is an ordinary one that happened to pass through split. Give it
+  # back its plain name: the stick then looks exactly as it always did, backups made before and after
+  # this change stay interchangeable, and nothing downstream has to special-case a set of one.
+  NP=$(gen_nparts "$NEW")
+  if [ "$NP" = 1 ]; then
+    mv "$NEW.001" "$NEW" 2>/dev/null && NP=0
+  fi
+  [ "$NP" -gt 0 ] && say "backup written as $NP parts of at most $SPLITSZ bytes"
+
+  # Read back what was written, not assumed (2026-11-30): a .rawsize that did not land would leave the
+  # restore without its truncation check, so it counts as a failed backup like any other part of the set.
+  if [ "$DEVSZ" -gt 0 ]; then
+    printf '%s\n' "$DEVSZ" > "$NEW.rawsize" 2>/dev/null
+    _rs=""; [ -f "$NEW.rawsize" ] && read -r _rs _ < "$NEW.rawsize"
+    [ "$_rs" = "$DEVSZ" ] || bk_fail "the .rawsize could not be written (read back: [$_rs])"
+  fi
+  tft_bar 100
+  tft_phase "Checking the backup" "Leave the USB stick in - almost done" "$C_MUT" \
+            "Reading the file back to check it is complete."
+  say "hashing the backup (reads it back off the stick) ..."
+  # Off the STICK: what was just written is still partly in the page cache, and a read served from there
+  # proves nothing about what the stick holds. Best-effort; without it the check is weaker, not wrong.
+  sync; { echo 3 > /proc/sys/vm/drop_caches; } 2>/dev/null || true
+  : > "$NEW.sha256.tmp" 2>/dev/null
+  if [ "$NP" -gt 0 ]; then
+    # Two passes over the parts, on purpose. The per-part hashes are the ones `sha256sum -c` can actually
+    # check, and it names the part that failed -- which is the whole point, because by far our commonest
+    # failure in the field is "sha256 MISMATCH" and it is nearly always the stick. Knowing WHICH part is bad
+    # turns a 25-minute redo into recopying one file. The second pass, over the concatenation, costs
+    # about a minute and produces the number everything downstream compares against.
+    # The names in it are the FINAL ones (no .new): the file is read under those, after the rename.
+    for _p in "$NEW".[0-9][0-9][0-9]; do
+      [ -f "$_p" ] || continue
+      _h=$(sha256sum "$_p" 2>/dev/null); _h=${_h%% *}
+      printf '%s  %s.%s\n' "$_h" "$OUTN" "${_p##*.}" >> "$NEW.sha256.tmp" 2>/dev/null
+    done
+  fi
+  CH=$(gen_cat "$NEW" 2>/dev/null | sha256sum 2>/dev/null); CH=${CH%% *}
+  case "$CH" in
+    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|"")
+      del "$NEW.sha256.tmp"
+      bk_fail "the backup could not be read back off the stick (empty digest). Try another USB stick";;
+  esac
+  # The hash only proves the stick holds what was written. Whether what was written is a gzip stream that
+  # comes apart again, to the last byte of the eMMC, is a separate question, and the one a restore depends
+  # on -- see gz_check. Asked here, before the backup is called OK, and asked again before any flash writes.
+  tft_phase "Checking the backup" "Leave the USB stick in - almost done" "$C_MUT" \
+            "Unpacking it once in full to check it."
+  say "decompressing the whole backup once to check it (expect $DEVSZ bytes) ..."
+  tft_bar 0
+  if ! gz_check gen_cat "$NEW" "$DEVSZ"; then
+    del "$NEW.sha256.tmp"
+    bk_fail "the backup does not decompress cleanly to its end (gzip rc=$GZC_RC, $GZC_BYTES of $DEVSZ bytes): [$GZC_ERR]"
+  fi
+  tft_bar 100
+  say "decompress check OK: $GZC_BYTES bytes"
+  # ONE sidecar, and `sha256sum -c` has to work on it in BOTH shapes -- that is what an owner will reach
+  # for, and a standard tool erroring on a perfectly good backup is its own kind of damage.
+  #
+  #   single file : the ordinary "<hash>  <name>" line, unchanged from every backup made before this.
+  #   split set   : one line PER PART, which is what sha256sum can genuinely check and what makes it name
+  #                 the bad part. The whole-stream hash cannot be a normal line -- it describes a file
+  #                 that does not exist, and sha256sum -c would report it missing -- so it rides in a
+  #                 marked comment. sha256sum ignores '#' lines (verified, not assumed).
+  #
+  # An earlier version had it the other way round: the whole-stream hash as the only real line, plus a
+  # separate .parts.sha256. That made `sha256sum -c backup.img.gz.sha256` fail on a healthy backup.
+  if [ "$NP" -gt 0 ]; then
+    { printf '# arco-stream-sha256: %s\n' "$CH"
+      printf '# %s parts of one gzip stream. Restore on any PC:\n' "$NP"
+      printf '#   cat %s.??? | gunzip | dd of=/dev/<your-emmc> bs=4M\n' "$OUTN"
+      cat "$NEW.sha256.tmp" 2>/dev/null
+    } > "$NEW.sha256" 2>/dev/null
+  else
+    printf '%s  %s\n' "$CH" "$OUTN" > "$NEW.sha256" 2>/dev/null
+  fi
+  del "$NEW.sha256.tmp"
+  # ...and read it back (2026-11-30). A .sha256 that did not land ended in "backup OK" all the same,
+  # and install-unbound.sh refuses to restore a backup without one: a backup reported good that could
+  # never be put back. Its whole-stream hash and its count of part lines have to be what was written.
+  _sc=""; _n=0
+  if [ -f "$NEW.sha256" ]; then
+    if [ "$NP" -gt 0 ]; then
+      while read -r _a _b _c; do
+        case "$_a" in
+          '#') [ "$_b" = "arco-stream-sha256:" ] && _sc=$_c ;;
+          '#'*|'') ;;
+          *) _n=$((_n + 1)) ;;
+        esac
+      done < "$NEW.sha256"
+      [ "$_n" = "$NP" ] || _sc=""
+    else
+      read -r _sc _ < "$NEW.sha256"
+    fi
+  fi
+  [ "$_sc" = "$CH" ] || bk_fail "the .sha256 could not be written (read back: [$_sc])"
+
+  # Every check passed: now, and only now, the sets change places. The backup that was on the stick
+  # moves to .previous if it matched its own .sha256 (the older .previous went at the start), or aside
+  # as .unverified if it did not; then the new set takes its name, its .sha256 last.
+  PREVMSG=""
+  if [ "$CUR" = 1 ]; then
+    if [ "$CUR_OK" = 1 ]; then
+      _to="$OUT.previous"
+      PREVMSG="kept the earlier backup as $OUTN.previous (it matched its .sha256, so it stays restorable)"
+    else
+      _to="$OUT.unverified"; gen_del "$_to"
+      PREVMSG="the backup that was on the stick did not match its .sha256 (or had none): moved aside as $OUTN.unverified, NOT restorable as it is"
+    fi
+    if ! gen_move "$OUT" "$_to"; then
+      normal_boot "backup checked and complete, but the earlier one could not be renamed to ${_to##*/} — the new backup stays on the stick as ${NEW##*/} (rename it to $OUTN, its .sha256 last). The printer is unchanged."
+    fi
+  elif gen_exists "$OUT.previous"; then
+    PREVMSG="$OUTN.previous from an earlier run left as it was (not checked)"
+  fi
+  if ! gen_move "$NEW" "$OUT"; then
+    normal_boot "backup checked and complete, but renaming it into place failed — it is on the stick as ${NEW##*/} (rename it to $OUTN, its .sha256 last). The printer is unchanged."
+  fi
+  [ -n "$PREVMSG" ] && say "$PREVMSG"
+  # The token above is what makes THIS code one-shot. The stamp below is for code that is no longer here:
+  # every image taken before 2026-07-31 carries an initramfs whose only guard is `.arco-backup-done`, and
+  # restoring such an image brings that initramfs back. Removing the stamp as "two mechanisms for the same
+  # job" therefore disarmed the older one — a restore on 2026-07-31 came back up and immediately began a
+  # backup nobody asked for, because the new code had stopped leaving the marker the old code looks for.
+  # A guard can only be retired once nothing that depends on it can return, and an image is exactly the
+  # thing that brings old code back. So it keeps being written, for their benefit rather than ours.
+  : > /arco_usb/.arco-backup-done 2>/dev/null
+  if [ "$NP" -gt 0 ]; then
+    CSZ=0
+    for _p in "$OUT".[0-9][0-9][0-9]; do
+      [ -f "$_p" ] || continue
+      _s=$(wc -c < "$_p" 2>/dev/null); CSZ=$(( CSZ + ${_s:-0} ))
+    done
+    say "backup OK: $OUTN in $NP parts = $CSZ bytes total, whole-stream sha256 $CH (decompress check passed)"
+    say "restore needs ALL $NP parts; on a PC: cat $OUTN.??? | gunzip | dd of=/dev/<your-emmc> bs=4M"
+  else
+    CSZ=$(wc -c < "$OUT" 2>/dev/null)
+    say "backup OK: $OUTN = $CSZ bytes, sha256 $CH (decompress check passed)"
+  fi
+  sync; umount /arco_usb 2>/dev/null; LOGF=""
+
+  tft_nobar
+  # The prominent line says what happens NEXT, not what the owner may do. Someone who has watched a
+  # progress bar for half an hour is asking one question -- "is it finished, do I need to do something?"
+  # -- and "You can take the stick out now" answers a different one. Reported after a real run: the
+  # screen did not make clear that the printer carries on by itself.
+  #
+  # It CARRIES ON, it does not reboot: the backup runs before the system starts, so the boot simply
+  # continues from here. Saying "reboots automatically" would read better and be untrue, and the next
+  # person to read this file would then look for a reboot that is not there.
+  tft_phase "Backup finished - stored on the USB stick" \
+            "Starting up now by itself - nothing to do" "$C_ACC" \
+            "Printer unchanged. You can take the stick out."
+  # Neither a reboot nor a power-cycle is needed: this ran before the system started and changed nothing
+  # on the printer, so the boot simply carries on. An earlier version stopped here and asked for a manual
+  # power-cycle, which left an unattended printer sitting dark for however long nobody came -- after a
+  # job that typically runs unattended for half an hour. The screen is held long enough to be read, and
+  # the same summary is in arco-selfflash.log on the stick for whoever was not watching.
+  say "backup complete — holding the screen briefly, then continuing the normal boot."
+  sync
+  sleep 45
+  umount /arco_usb 2>/dev/null
+  exit 0
+fi
+
+# --- verify sha256 BEFORE writing (klibc initramfs has NO 'cut' -> shell prefix-strip of the first field) ---
+# One candidate stick after the other (see CANDS above), the first whose image matches is the one written.
+# Each candidate is mounted on its own, so its log gets the lines about it; when none matches, the last one
+# stays mounted and the final message lands in its log too.
+NCAND=0; for _c in $CANDS; do NCAND=$((NCAND + 1)); done
+NCHK=0; NBADSHA=0; NBADPARTS=0; NNOMOUNT=0; MOUNTED=""; MATCH=0
+for part in $CANDS; do
+  if [ -n "$MOUNTED" ]; then umount /arco_usb 2>/dev/null; LOGF=""; MOUNTED=""; fi
+  NCHK=$((NCHK + 1))
+  if mount -o rw "$part" /arco_usb 2>/dev/null \
+     || mount -t vfat  -o rw "$part" /arco_usb 2>/dev/null \
+     || mount -t exfat -o rw "$part" /arco_usb 2>/dev/null; then
+    MOUNTED="$part"
+  else
+    say "stick $NCHK of $NCAND ($part) could not be mounted again — skipped"
+    NNOMOUNT=$((NNOMOUNT + 1)); continue
+  fi
+  IMG="/arco_usb/$ARCO_IMG_NAME"; LOGF="/arco_usb/arco-selfflash.log"
+  { echo; echo "==== arco-selfflash run (mounted $part, stick $NCHK of $NCAND) ===="; } >> "$LOGF" 2>/dev/null
+  say "$GOVMSG"            # only now is there a file to write it to
+  if [ -n "$PANELMSG" ]; then say "$PANELMSG"; fi   # the panel check also ran before the stick was mounted
+  NPARTS=$(img_nparts)
+  if [ "$NPARTS" -gt 0 ]; then
+    # A missing part is not a smaller image, it is a stream that stops mid-sentence -- and it would stop
+    # AFTER the eMMC had been partly overwritten. The count was recorded when the set was armed, so a gap
+    # is caught here, before anything is read and long before anything is written.
+    say "found: $IMG in $NPARTS parts (stick $NCHK of $NCAND, $part)"
+    if [ "${ARCO_IMG_PARTS:-0}" -gt 0 ] && [ "$NPARTS" != "$ARCO_IMG_PARTS" ]; then
+      say "this set was armed as $ARCO_IMG_PARTS parts but $NPARTS are on $part — not this stick"
+      spend_token                                 # a stand-down for this stick (FTOK)
+      NBADPARTS=$((NBADPARTS + 1)); continue
+    fi
+  else
+    say "found: $IMG (stick $NCHK of $NCAND, $part)"
+  fi
+  say "verifying sha256 (reads the whole image; a few minutes over USB) ..."
+  RAW=$(img_cat 2>/dev/null | sha256sum 2>&1); ACT=${RAW%% *}
+  say "sha256sum output: [$RAW]"
+  if [ "$ACT" = "$ARCO_IMG_SHA" ]; then MATCH=1; break; fi
+  say "sha256 mismatch on $part ($ACT != $ARCO_IMG_SHA) — not this stick"
+  spend_token                                     # a stand-down for this stick (FTOK)
+  NBADSHA=$((NBADSHA + 1))
+done
+if [ "$MATCH" != 1 ]; then
+  WHY="$NBADSHA with a different sha256"
+  [ "$NBADPARTS" -gt 0 ] && WHY="$WHY, $NBADPARTS with a different number of parts (copy the whole set: ${ARCO_IMG_NAME}.001 ... and the .sha256 beside them)"
+  [ "$NNOMOUNT" -gt 0 ] && WHY="$WHY, $NNOMOUNT that could not be mounted"
+  normal_boot "no stick holds the armed image: checked $NCHK stick(s) with $ARCO_IMG_NAME on them, $WHY — NOT flashing, continuing normal boot. $AGAIN"
+fi
+say "checksum OK on $part (stick $NCHK of $NCAND)"
+
+# --- make ABSOLUTELY sure no partition of the target eMMC is mounted. Kernel 6.18 refuses to write to a
+# whole disk while any of its partitions is mounted (this blocked the very first real write at 0%). The USB
+# log stays mounted (different device), so we keep logging right through the write. ---
+say "clearing the kernel write-guard on $TARGET (no partition of it may be mounted) ..."
+echo 1 > /sys/module/block/parameters/bdev_allow_write_mounted 2>/dev/null || true
+while read dev _; do
+  case "$dev" in "$TARGET"*) say "  unmounting stray mount of $dev"; umount "$dev" 2>/dev/null || umount -l "$dev" 2>/dev/null;; esac
+done < /proc/mounts
+
+# --- last check before it becomes irreversible: does the image FIT? ---
+# install-unbound.sh asks this at arm time, where the answer is still just a message. Ask again here,
+# because arming and writing are separated by a reboot: the stick can be swapped in between, and --image
+# lets any .img.gz be armed. dd would otherwise fill the eMMC, stop at ENOSPC and leave a half-written
+# device -- and that is past the point where a power-cycle can save it.
+# /sys/block/<dev>/size is in 512-byte sectors; pure shell, no binary this initramfs might lack.
+BN=${TARGET##*/}                              # 'basename' is absent in klibc -> shell suffix-strip
+DEVSZ=0; read DEVSZ < "/sys/block/$BN/size" 2>/dev/null || DEVSZ=0
+DEVSZ=$(( DEVSZ * 512 ))
+if [ "${ARCO_IMG_RAW:-0}" -gt 0 ] && [ "$DEVSZ" -gt 0 ] && [ "$ARCO_IMG_RAW" -gt "$DEVSZ" ]; then
+  normal_boot "image needs $ARCO_IMG_RAW bytes, $TARGET holds only $DEVSZ — NOT flashing (it would stop part-way and leave an unbootable eMMC). Was this image captured from a printer with a bigger eMMC? $AGAIN"
+fi
+say "image fits: $ARCO_IMG_RAW <= $DEVSZ bytes on $TARGET"
+
+# --- can we actually DECOMPRESS it? ------------------------------------------------------------------
+# The sha256 above proves the FILE is intact. It does not prove that the decompressor runs here, and
+# those are different failures: a missing or broken gzip leaves a perfectly valid image that produces no
+# bytes. That mattered little while the write simply started -- dd would write nothing and the
+# short-write guard would catch it with the eMMC untouched. It mattered a great deal while the sparse
+# restore ZEROED the first 512 MiB before the pipeline started (gone since 2026-11-30): a decompressor
+# that then failed would have left the partition table and /boot wiped and nothing written in their
+# place. It stays, cheap and early: prove it here, while nothing has been touched, by pulling a
+# megabyte through.
+# Count the bytes; do NOT test the pipeline's exit status. A pipeline reports its LAST command, and any
+# reader is perfectly happy with an empty pipe -- so `gzip -dc broken | head | dd` exits 0 whether the
+# decompressor produced a megabyte or nothing at all. Tested: that version passed a deliberately corrupt
+# image and a missing gzip alike, which is worse than no check, because it would have zeroed the boot
+# area on the strength of it.
+DZ=$(img_cat 2>/dev/null | "$GZD" -dc 2>/dev/null | head -c 1048576 | wc -c)
+# A gzip.real that does not run here (a library copy_exec missed) must not stop a flash that the
+# initramfs's own gzip can still do; that one only brings the length false alarm handled further down.
+if [ "${DZ:-0}" -lt 65536 ] && [ "$GZD" != gzip ]; then
+  say "$GZD could not decompress here (got ${DZ:-0} bytes) -- falling back to the initramfs's own gzip"
+  GZD=gzip
+  DZ=$(img_cat 2>/dev/null | "$GZD" -dc 2>/dev/null | head -c 1048576 | wc -c)
+fi
+if [ "${DZ:-0}" -lt 65536 ]; then
+  normal_boot "cannot decompress $IMG in this initramfs (got ${DZ:-0} bytes) — NOT writing. The file passed its checksum, so this is the decompressor, not the image. $AGAIN"
+fi
+say "decompression works ($DZ bytes read back with $GZD) — proceeding"
+
+# --- every flash decompresses the WHOLE image once before it writes (2026-11-30) --------------------
+# The megabyte above proves the decompressor; it says nothing about the rest of the stream.
+#   * A backup whose compressed data was damaged before its hash was taken passes the hash, the size check
+#     and that megabyte alike, and its error then shows only once the eMMC is being overwritten -- with the
+#     owner's own system, the one copy there is, as what gets destroyed.
+#   * An install image's real size is checked by nothing before this point. .rawsize and the manifest are
+#     written beside the image, and the gzip trailer holds the size only modulo 4 GiB, so the trailer check
+#     at arm time cannot tell 9 GiB from 5. A 9 GiB image with a correct sha256 and a .rawsize of 5 GiB
+#     passed the fits-check above for an 8 GB eMMC, and would have run out of room part-way through the
+#     write, with the eMMC already partly overwritten.
+# So the whole stream is unpacked once and counted (gz_check), and it has to end cleanly, with exactly the
+# size in .rawsize, and no bigger than the eMMC. The fits-check above reads .rawsize alone; this one
+# reads the data.
+# TIME: one more full decompress before the write, on every flash. For the released image (5.5 GB
+# unpacked) about two to three minutes at initramfs speed; for a whole-eMMC restore of 31 GB some ten to
+# fifteen. Worth it: this is the last moment at which a refusal still leaves the printer as it was.
+if [ "$RESTORE_JOB" = 1 ]; then
+  tft_phase "Checking your backup on the USB stick" \
+            "Please wait - do not unplug the USB stick" "$C_MUT" \
+            "Unpacking it once in full before anything is written."
+else
+  tft_phase "Step 1 of 3   Checking the image on the USB stick" \
+            "Please wait - do not unplug the USB stick" "$C_MUT" \
+            "Unpacking it once in full before anything is written."
+fi
+tft_bar 0
+say "decompressing the whole image once before anything is written (expect ${ARCO_IMG_RAW:-?} bytes, $TARGET holds $DEVSZ) ..."
+if ! gz_check img_cat "" "${ARCO_IMG_RAW:-0}"; then
+  case "$GZC_RC" in
+    0|2) if [ "${ARCO_IMG_RAW:-0}" -gt 0 ] && [ "$GZC_BYTES" -gt 0 ] && [ "$GZC_BYTES" != "$ARCO_IMG_RAW" ]; then
+           normal_boot "the image unpacks to $GZC_BYTES bytes but its .rawsize says $ARCO_IMG_RAW (the gzip trailer holds the size only modulo 4 GiB, so nothing earlier could see it) — NOT flashing, nothing was written, continuing normal boot. $AGAIN"
+         fi ;;
+  esac
+  normal_boot "the image does not decompress cleanly to its end (gzip rc=$GZC_RC, $GZC_BYTES of ${ARCO_IMG_RAW:-?} bytes: [$GZC_ERR]) — NOT flashing, nothing was written, continuing normal boot. $AGAIN"
+fi
+if [ "$DEVSZ" -gt 0 ] && [ "$GZC_BYTES" -gt "$DEVSZ" ]; then
+  normal_boot "the image unpacks to $GZC_BYTES bytes, $TARGET holds only $DEVSZ (it would stop part-way and leave an unbootable eMMC) — NOT flashing, nothing was written, continuing normal boot. $AGAIN"
+fi
+tft_nobar
+say "decompress check OK: $GZC_BYTES bytes, fits the $DEVSZ of $TARGET"
+
+# --- POINT OF NO RETURN ---
+say "############################################################"
+say " WRITING $IMG -> $TARGET  —  DO NOT POWER OFF (reboots itself when done)"
+say "############################################################"
+# "5-10 minutes" is right for the released image, which is 5.5 GB. A restored backup is the whole eMMC
+# -- 31 GB on a machine with a retrofitted one -- and the same promise there would have the owner
+# reaching for the power switch less than halfway through the one operation that must not be
+# interrupted. Say what this particular image actually implies.
+if [ "${ARCO_IMG_RAW:-0}" -gt 10000000000 ] 2>/dev/null; then
+  ETA="$(( ARCO_IMG_RAW / 1000000000 )) GB: about 30-60 minutes. Do not interrupt it."
+else
+  ETA="About 5-10 minutes. It restarts by itself when done."
+fi
+if [ "$RESTORE_JOB" = 1 ]; then
+  tft_phase "Writing your backup back onto the printer" \
+            "DO NOT POWER OFF - do not unplug the USB stick" "$C_WRN" "$ETA"
+else
+  tft_phase "Step 2 of 3   Writing the image to the internal eMMC" \
+            "DO NOT POWER OFF - do not unplug the USB stick" "$C_WRN" "$ETA"
+fi
+tft_bar 0
+sleep 2
+
+# Write in the BACKGROUND; track progress via the block layer's written-sectors counter
+# (/sys/block/<dev>/stat field 7) — pure shell, no parsing tools needed in the klibc initramfs.
+# ARCO_IMG_RAW = uncompressed byte size (0 = unknown -> static screen, no %). bs is numeric so ANY dd
+# (klibc or coreutils) accepts it. dd's stderr is captured so a failure is logged, not swallowed.
+STATF="/sys/block/$BN/stat"                   # BN was worked out for the fits-check above
+read _ _ _ _ _ _ W0 _ < "$STATF" 2>/dev/null || W0=0
+
+# --- a restore writes every byte, zero runs included (2026-11-30) -----------------------------------
+# A restore used to write with conv=sparse: it SEEKED over the zero runs of the backup instead of writing
+# them, on the reasoning that the eMMC held the same owner's system anyway. It does not -- by the time a
+# backup is put back, another system has usually been written over it, and a seeked-over run keeps
+# whatever that system left there. Zero blocks are not only free space: a file whose blocks are zeros, an
+# unused stretch of an inode table, a journal block, all came back holding the other system's bytes. In a
+# test on an ext4 image, 4 MiB of old content stayed in a readable file -- and the 512 MiB read-back that
+# was all a sparse restore could check passed. Nothing in this initramfs can promise the skipped blocks
+# read as zero (discard does not guarantee it on eMMC), so the restore writes them, like an install.
+# Slower -- the whole eMMC instead of about a fifth -- and correct, and the read-back after it covers the
+# whole image again.
+
+# How many bytes of the image have landed on the eMMC, from the block layer's written-sectors counter.
+# Only meaningful after a sync: until then the counter lags behind what dd has handed the page cache.
+written_bytes(){
+  read _ _ _ _ _ _ _wf _ < "$STATF" 2>/dev/null || _wf=$W0
+  echo $(( (_wf - W0) * 512 ))
+}
+
+DONE=/run/arco-flashdone; del "$DONE" /run/arco-dderr /run/arco-gzrc /run/arco-gzerr
+# gzip's status is captured on the way past, as in the backup: the pipeline reports only dd, and dd is
+# content with a stream that stops early. A stick read error or a damaged stream ends gzip with an error
+# and dd with 0, and without .rawsize (it is optional) the short-write guard below cannot see it either.
+# Its stderr goes to a file of its own, apart from dd's.
+( img_cat | { "$GZD" -dc 2>/run/arco-gzerr; echo $? > /run/arco-gzrc; } \
+    | dd of="$TARGET" bs=4194304 2>/run/arco-dderr; echo $? > "$DONE" ) &
+last=-5; ft=0
+while [ ! -f "$DONE" ]; do
+  if [ "${ARCO_IMG_RAW:-0}" -gt 0 ] 2>/dev/null; then
+    read _ _ _ _ _ _ W _ < "$STATF" 2>/dev/null || W=$W0
+    B=$(( (W - W0) * 512 ))
+    pct=$(( B * 100 / ARCO_IMG_RAW ))
+    [ "$pct" -gt 99 ] && pct=99; [ "$pct" -lt 0 ] && pct=0
+    bucket=$(( pct / 5 * 5 ))
+    if [ "$bucket" -gt "$last" ]; then last=$bucket; tft_bar "$bucket"; fi
+    # The bar stays in 5% steps here -- the flash writes 5.5 GB, so a step is ~275 MB and it moves often
+    # enough on its own. The LOG gets a line every 10 s with megabytes and seconds, because "progress
+    # 55%" with no timestamps cannot answer how long a run took or where it slowed down, and that is the
+    # question every one of these runs has raised afterwards.
+    if [ $(( ft % 10 )) -eq 0 ]; then
+      msg="write ${pct}% — $(( B / 1048576 )) MB in ${ft}s"
+      echo "[arco-selfflash] $msg"
+      echo "arco-selfflash: $msg" > /dev/kmsg 2>/dev/null || true
+      [ -n "$LOGF" ] && echo "$msg" >> "$LOGF" 2>/dev/null
+    fi
+  fi
+  ft=$(( ft + 2 ))
+  sleep 2
+done
+wait
+rc=$(cat "$DONE" 2>/dev/null || echo 1)
+if [ "$rc" != 0 ]; then
+  sync; DDERR=$(cat /run/arco-dderr 2>/dev/null)
+  say "dd FAILED (rc=$rc): [$DDERR]"
+  tft_nobar
+  tft_phase "Write FAILED" "Do not trust this eMMC" "$C_ERR" \
+            "Keep the USB stick in, switch off and on once."
+  panic_shell "dd failed while writing the image (rc=$rc): $DDERR"
+fi
+# gzip: 0 is clean, 2 is gzip's own "warning" (trailing garbage after a complete stream), anything else
+# means the stream did not decompress to its end -- the eMMC then holds a cut-off image.
+grc=$(cat /run/arco-gzrc 2>/dev/null || echo 1)
+GZERR=$(cat /run/arco-gzerr 2>/dev/null)
+GZOK=0
+case "$grc" in
+  0) GZOK=1 ;;
+  2) say "gzip finished with a warning (rc=2): [$GZERR] -- the stream itself completed"; GZOK=1 ;;
+  1)
+    # klibc's gzip only (see GZD at the top): it checks the trailer's length, which is the size modulo
+    # 2^32, against the full count, so a complete stream of 4 GiB or more ends with rc=1 and "length
+    # error" -- the data is all out and its CRC was checked before that comparison. Taken as a warning
+    # ONLY when the bytes on the eMMC say the stream really did complete: at least 4 GiB (below that the
+    # false alarm cannot happen, so the error is real) and at least the size from .rawsize when that is
+    # known. Any other status, any other message, and GNU gzip's own length error stay failures.
+    if [ "$GZD" = gzip ]; then
+      case "$GZERR" in
+        *"length error"*)
+          sync
+          wrote=$(written_bytes)
+          need=4294967296
+          if [ "${ARCO_IMG_RAW:-0}" -gt "$need" ] 2>/dev/null; then need=$ARCO_IMG_RAW; fi
+          if [ "${wrote:-0}" -ge "$need" ] 2>/dev/null; then
+            say "gzip rc=1 [$GZERR] after $wrote bytes -- klibc's gzip compares the 32-bit trailer length with the full size; the stream completed, treating this as a warning"
+            GZOK=1
+          else
+            say "gzip length error after only ${wrote:-0} bytes (needed $need) -- a real failure"
+          fi ;;
+      esac
+    fi ;;
+esac
+if [ "$GZOK" != 1 ]; then
+    sync
+    say "gzip FAILED (rc=$grc): [$GZERR]"
+    tft_nobar
+    tft_phase "Write FAILED" "Do not trust this eMMC" "$C_ERR" \
+              "Keep the USB stick in, switch off and on once."
+    panic_shell "decompressing the image failed while writing it (gzip rc=$grc): $GZERR"
+fi
+sync
+
+# short-write guard: if we know the raw size, the written bytes must be ~that (catches a mid-stream
+# decompress/pipe failure that dd's own exit status can miss).
+if [ "${ARCO_IMG_RAW:-0}" -gt 0 ] 2>/dev/null; then
+  # Every write is a full one again (see the restore note above), so the device counter is the right
+  # yardstick for both jobs; under the sparse restore of old it was not, and dd's own count stood in.
+  wrote=$(written_bytes)
+  [ "$wrote" -ge $(( ARCO_IMG_RAW - 16*1024*1024 )) ] || {
+    tft_nobar
+    tft_phase "Write incomplete" "Do not trust this eMMC" "$C_ERR" \
+              "Keep the USB stick in, switch off and on once."
+    panic_shell "short write ($wrote < $ARCO_IMG_RAW) — the image did not fully land"; }
+fi
+tft_bar 100
+say "write complete; verifying ..."
+if [ "$RESTORE_JOB" = 1 ]; then
+  tft_phase "Checking what was written back" \
+            "DO NOT POWER OFF - almost done" "$C_WRN" \
+            "Comparing the printer against your backup."
+else
+  tft_phase "Step 3 of 3   Verifying what was written" \
+            "DO NOT POWER OFF - almost done" "$C_WRN" \
+            "Comparing the eMMC against the image on the stick."
+fi
+
+# --- verify after write: read back what was written and hash it against the image ------------------
+# THE WHOLE IMAGE (2026-11-30). Until now this compared the first 512 MiB -- under a tenth of the released
+# image -- and then said "verify OK" for all of it; a difference further in went unnoticed. It now reads
+# back exactly as many bytes as the image has (ARCO_IMG_RAW, or measured here when there is no .rawsize)
+# and hashes them against the WHOLE decompressed stream, so OK means the eMMC holds the image, every byte
+# of it. A stream longer or shorter than that length hashes differently, so it fails as well. Reading the
+# eMMC is fast; the time goes into decompressing the image once more, so both sides run at the same time
+# and the bar follows the slower one -- a few minutes for the released image.
+# A RESTORE TOO: it writes every byte since the sparse write is gone (see there), so the same full
+# comparison applies to it. Only when the length cannot be had at all does it fall back to the first
+# 512 MiB (VBYTES), and the result line then says that it is only that.
+#
+# Still true from earlier runs: klibc's dd wins the bare name `dd` in PATH and knows no iflag=, and when a
+# side read nothing both came out as the empty-input digest -- equal, "verify OK", on a flash that could
+# have written nothing at all (seen 2026-07-22). So no dd flag is needed anywhere here: the device side is
+# bounded with `head -c`, a pipe that is not bounded needs no full blocks, and an empty digest is a failure.
+#
+# FROM THE MEDIUM, NOT THE CACHE. The last part of what dd wrote is still in the page cache after the sync,
+# and a read-back served from there proves nothing about the eMMC. Dropping the clean cache first makes
+# the read go to the chip. Best-effort: without it the check is weaker, not wrong.
+#
+# THE END SAYS WHAT HAPPENED (2026-11-30). The closing line said "verify OK" even when the check could not
+# run, and the stick was unmounted before a mismatch was reported, so the one line that mattered never
+# reached its log. Every outcome is now written to the stick's log before it goes, and the last line names
+# the outcome: verified (and over how much), not verified (and why), or failed.
+VBYTES=536870912                      # 512 MiB: the fallback window when the length is unknown
+VERIFIED=1; VWHY=""; VSCOPE=full; VLEN=0; VNOTE=""
+if ! printf 'abc' | head -c 2 >/dev/null 2>&1; then
+  VERIFIED=0; VWHY="this initramfs has no working 'head -c' to bound the read-back"
+else
+  VLEN=${ARCO_IMG_RAW:-0}
+  case "$VLEN" in ''|*[!0-9]*) VLEN=0;; esac
+  if [ "$VLEN" -le 0 ]; then
+    say "no .rawsize beside this image — measuring its length first (decompresses it once more) ..."
+    VLEN=$(img_cat 2>/dev/null | "$GZD" -dc 2>/dev/null | wc -c 2>/dev/null)
+    set -- $VLEN; VLEN=${1:-0}
+    case "$VLEN" in ''|*[!0-9]*) VLEN=0;; esac
+  fi
+  if [ "$VLEN" -le 0 ]; then
+    VSCOPE=window; VLEN=$VBYTES
+    VNOTE=" (the length of the image could not be measured here)"
+  fi
+fi
+if [ "$VSCOPE" = full ]; then
+  VWHAT="all $VLEN bytes of the image"
+else
+  VWHAT="the first $VLEN bytes only"
+fi
+
+DEV_H=""; IMG_H=""
+if [ "$VERIFIED" = 1 ]; then
+  say "verify: reading back $VWHAT and hashing it against the image ..."
+  sync; { echo 3 > /proc/sys/vm/drop_caches; } 2>/dev/null || true
+  del /run/arco-vdev /run/arco-vimg
+  read _ _ VR0 _ < "$STATF" 2>/dev/null || VR0=0
+  # $! of a background pipeline is its LAST process, here sha256sum: what it has read is what is hashed.
+  dd if="$TARGET" bs=4194304 2>/dev/null | head -c "$VLEN" | sha256sum > /run/arco-vdev 2>/dev/null &
+  VP_DEV=$!
+  if [ "$VSCOPE" = full ]; then
+    img_cat 2>/dev/null | "$GZD" -dc 2>/dev/null | sha256sum > /run/arco-vimg 2>/dev/null &
+  else
+    img_cat 2>/dev/null | "$GZD" -dc 2>/dev/null | head -c "$VLEN" | sha256sum > /run/arco-vimg 2>/dev/null &
+  fi
+  VP_IMG=$!
+  tft_bar 0
+  last=-5; ft=0
+  while v_running "$VP_DEV" || v_running "$VP_IMG"; do
+    if v_running "$VP_DEV"; then D=$(v_bytes "$VP_DEV"); else D=$VLEN; fi
+    if v_running "$VP_IMG"; then I=$(v_bytes "$VP_IMG"); else I=$VLEN; fi
+    if [ -n "$D" ] && [ -n "$I" ]; then
+      B=$D; [ "$I" -lt "$B" ] && B=$I
+    else
+      # no per-process counters in this kernel: the eMMC's read-sectors counter, the eMMC side only
+      read _ _ VR _ < "$STATF" 2>/dev/null || VR=$VR0
+      B=$(( (VR - VR0) * 512 ))
+    fi
+    pct=$(( B * 100 / VLEN ))
+    [ "$pct" -gt 99 ] && pct=99; [ "$pct" -lt 0 ] && pct=0
+    bucket=$(( pct / 5 * 5 ))
+    if [ "$bucket" -gt "$last" ]; then last=$bucket; tft_bar "$bucket"; fi
+    if [ $(( ft % 10 )) -eq 0 ]; then
+      msg="verify ${pct}% — eMMC $(( ${D:-0} / 1048576 )) MB, image $(( ${I:-0} / 1048576 )) MB in ${ft}s"
+      echo "[arco-selfflash] $msg"
+      echo "arco-selfflash: $msg" > /dev/kmsg 2>/dev/null || true
+      [ -n "$LOGF" ] && echo "$msg" >> "$LOGF" 2>/dev/null
+    fi
+    ft=$(( ft + 2 ))
+    sleep 2
+  done
+  wait
+  tft_bar 100
+  read DEV_H _ < /run/arco-vdev 2>/dev/null
+  read IMG_H _ < /run/arco-vimg 2>/dev/null
+  del /run/arco-vdev /run/arco-vimg
+  say "verify: dev=[$DEV_H] img=[$IMG_H] over $VWHAT"
+  # The empty-input digest is what a read that produced nothing hashes to. Treat it, and no digest at all,
+  # as a failed verification — a check that cannot run must never report OK.
+  EMPTY_H=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  for h in "$DEV_H" "$IMG_H"; do
+    case "$h" in
+      "$EMPTY_H"|"") tft_nobar
+                     tft_phase "Verify FAILED" "Nothing could be read back" "$C_ERR" \
+                               "Keep the USB stick in, switch off and on once."
+                     panic_shell "post-write verify read NOTHING (empty digest) — the check did not run";;
+    esac
+  done
+  if [ "$DEV_H" != "$IMG_H" ]; then
+    tft_nobar
+    tft_phase "Verify FAILED" "Do not trust this eMMC" "$C_ERR" \
+              "Keep the USB stick in, switch off and on once."
+    panic_shell "post-write verify FAILED ($VWHAT: the eMMC and the image differ) — do not trust this eMMC"
+  fi
+  VLINE="verify OK: $VWHAT read back from the eMMC and matched$VNOTE"
+else
+  # Do NOT strand the owner at a panic shell over a check that cannot run: the write itself is
+  # error-checked and almost certainly fine, and halting here turns a healthy printer into a dead one.
+  # Say it plainly on the screen and in the log, then boot.
+  say "WARNING: cannot verify — $VWHY."
+  tft_nobar
+  tft_phase "Written, not verified" "The image was written OK" "$C_WRN" \
+            "Not checked. If it does not start, write it again."
+  sleep 4
+  VLINE="written, NOT verified: $VWHY"
+fi
+# LEAVE the stick in: the fresh system reads the WiFi seeded onto it at its first boot. (An earlier version
+# told the user to remove it here, which broke the headless onboarding.)
+# Two very different endings. The usual one is the start of an install: the fresh system still has to
+# take its WiFi off the stick and flash the display firmware, so the stick must stay in. But when what was
+# just written is the owner's OWN backup, none of that follows -- that system is finished the
+# moment it boots, and telling them to leave the stick in and wait for "the next step" would be a plain
+# untruth. So the restore gets its own screen.
+# Both say $VLINE, and both still reach the stick's log: it is unmounted only after them.
+# The written image carries no arming, so this run's marker has done its job (FTOK, 2026-12-14).
+[ -n "${FTOK:-}" ] && del "/arco_usb/$FTOK"
+if [ "$RESTORE_JOB" = 1 ]; then
+    say "$VLINE — restored from your own backup. The stick is no longer needed; rebooting."
+    tft_nobar
+    if [ "$VERIFIED" = 1 ]; then
+      tft_phase "Restored from your own backup" "You can take the USB stick out" "$C_ACC" \
+                "Sorry to see you go - your printer is exactly as you left it."
+    else
+      tft_phase "Restored, not verified" "You can take the USB stick out" "$C_WRN" \
+                "Not checked. If it does not start, write it again."
+    fi
+    tft "xstr 0,182,800,44,$F_HINT,$C_TXT,$C_BG,1,1,1,\"Restarting now\""
+else
+    say "$VLINE — rebooting. LEAVE THE USB STICK PLUGGED IN: the fresh system takes its WiFi from it"
+    say "on first boot. Remove it once setup has finished."
+    tft_nobar
+    if [ "$VERIFIED" = 1 ]; then
+      tft_phase "System written   First start is running" "Keep the USB stick in, do not switch off" "$C_ACC" \
+                "Next: display update (10 minutes), then the setup."
+    else
+      tft_phase "Written, not verified   First start is running" "Keep the USB stick in, do not switch off" "$C_WRN" \
+                "Not checked. If it does not start, write it again."
+    fi
+    tft "xstr 0,232,800,48,$F_HINT,$C_TXT,$C_BG,1,1,1,\"The display update starts by itself in about 3 minutes\""
+    tft_selfbar                                  # last: the panel is busy with it from here on
+fi
+sync; umount /arco_usb 2>/dev/null; LOGF=""      # from here the USB is gone; console/kmsg only
+sync; sleep 2
+reboot -f
+# if reboot returns, force it
+echo b > /proc/sysrq-trigger 2>/dev/null
+exit 0

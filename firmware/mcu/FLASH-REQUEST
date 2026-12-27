@@ -1,0 +1,9 @@
+# FLASH-REQUEST -- asks the printers to flash their MCUs after a kit update.
+#
+# When Klipper RUNS with MCUs of an older version, the display never asks on its own -- only when the kit writes a
+# NEW id below (2026-11-14): after a kit update, or after the first-run setup of an image that ships one.
+# Then only on printers whose MCUs really carry another version than Klipper, once per id ("Later" counts as an
+# answer). A Klipper that STOPS on an MCU error is asked about regardless (its trouble dialog).
+#
+# To ask: put one line below that is not a comment, e.g. "2026-12-01 Klipper v0.13.0-900". A new line (another id)
+# asks again; the same id never asks twice. No line = no request.

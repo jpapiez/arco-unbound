@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Flashing the MCUs</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Flashing the MCUs</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="flashing-the-mcus">Flashing the MCUs</h1>
+<p><strong>Only needed once, when you come from stock Buster.</strong>
+Arco Unbound runs Klipper v0.14; the printer’s three microcontrollers
+still carry the old firmware, and Klipper cannot talk to them until they
+are flashed (<code>mcu: Unable to connect</code> /
+<code>Command format mismatch</code>). Coming from Arco Unleashed or an
+older Arco Unbound, the MCUs are already on v0.13 or later, which
+Klipper v0.14 talks to as they are: the printer works, and flashing is
+only recommended (see the rule below).</p>
+<p>Until the MCUs are flashed, the display works but its status bar
+shows a <strong>Klipper hint</strong> pill.</p>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> It is currently no longer
+supported and must not be installed on Arco Unbound: it is incompatible
+with the new scripts and the new software.</p>
+</blockquote>
+<h2 id="which-mcu-version-is-right">Which MCU version is right</h2>
+<p>The display and the SSH menu use the same rule. Both read the
+versions from Moonraker: Klipper’s own version on the host, and the
+version each MCU reports.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>The MCUs carry</th>
+<th>Status</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exactly the host Klipper’s version</td>
+<td><strong>current</strong></td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>another version, but v0.13 or later</td>
+<td><strong>works</strong></td>
+<td>flashing is recommended, not required – a hint, not a fault</td>
+</tr>
+<tr>
+<td>a version older than v0.13</td>
+<td><strong>old</strong></td>
+<td>flash them</td>
+</tr>
+<tr>
+<td>nothing readable (Klipper not up, no answer)</td>
+<td><strong>unknown</strong></td>
+<td>start Klipper, or flash if it cannot reach the MCUs</td>
+</tr>
+</tbody>
+</table>
+<p>A trailing <code>-dirty</code> is ignored on both sides: the kit’s
+Klipper tree is dirty by design (its extras are copies), and firmware
+built from it says so. “Another version” also means another commit of
+the same release.</p>
+<h2 id="from-the-display-display-0.6.2-and-later">From the display
+(display 0.6.2 and later)</h2>
+<p>After the first start (display firmware, then the setup on the
+display) the display sees that Klipper cannot reach the MCUs and asks
+<strong>“MCU firmware does not match – flash it from the display
+now?”</strong>. When Klipper does run but the MCUs carry another version
+from v0.13 on (a Klipper update that kept the protocol), the printer
+works and the display recommends flashing at a quiet moment – but only
+when the kit asks for it: a new id in
+<code>firmware/mcu/FLASH-REQUEST</code>, after a kit update or after the
+first-run setup of an image that ships one. Each id is asked once,
+<strong>Later</strong> counts as an answer. The page is always under
+<strong>More → Power → Flash MCU firmware</strong>.</p>
+<p>The page lists the three MCUs with the version on each and Klipper’s
+own; what does not match is ticked. It shows them as well while Klipper
+does not start because an MCU still runs a version that is too old.
+<strong>Flash</strong> asks once, then flashes them <strong>one after
+the other</strong> (main board, toolhead, host MCU) with the step and a
+progress bar on the display. Everything you do by hand is shown on the
+display too:</p>
+<ul>
+<li><strong>Toolhead without Katapult</strong> (a stock toolhead):
+before anything is written the display says so and lists how to open the
+toolhead (power off, front cover with its fan, back cover with its four
+screws over the purge chute). Switch off right there or tap
+<strong>Later</strong> first, open it, and switch the printer on: the
+flash page opens by itself, tap <strong>Flash</strong> again. Already
+open? <strong>Already open</strong> goes on at once.</li>
+<li><strong>The buttons:</strong> a photo of the toolhead board plays
+the sequence – hold BOOT (right), tap RESET (left), let go of BOOT – and
+<strong>Done</strong> carries on. If the bootloader does not answer, the
+display asks for one tap of RESET without BOOT.</li>
+<li><strong>The power-cycle:</strong> at the end the display asks you to
+switch off for 10 seconds (and to close the toolhead first, if it was
+opened). After the power-on it checks every MCU against Klipper and
+shows the result.</li>
+</ul>
+<p>Nothing is flashed while a print is running or paused: the flasher
+stops Klipper, so it refuses, says so and changes nothing. This holds
+for the display, the SSH menu and a script started by hand. When Klipper
+or Moonraker does not answer, nothing can be printing, and the flasher
+runs. The display uses a small root helper that the kit installs for
+exactly this (<code>/usr/local/sbin/arco-mcuflash</code>: stop/start
+Klipper, install the host MCU), so no password is needed on the panel.
+The log of every run is
+<code>printer_data/logs/arco-mcuflash.log</code>.</p>
+<h2 id="over-ssh">Over SSH</h2>
+<p>The SSH menu stays the other way in, with the same steps at the
+terminal. It waits while the display firmware is still being written
+(about 10 minutes on a fresh install) instead of cutting that upload
+off.</p>
+<h3 id="start-the-flasher">Start the flasher</h3>
+<p>SSH in as <code>mks</code> (<code>ssh mks@unbound.local</code>, or
+the IP the display shows) and open the menu:</p>
+<pre class="bash"><code>unbound</code></pre>
+<p>The menu line of item <code>1</code> already says which of the four
+cases above applies: <em>nothing to do</em> (current), <em>update
+recommended</em> (works), <em>older than v0.13 – flash them!</em> (old)
+or <em>cannot check</em> (unknown).</p>
+<p>That line is the only state the menu shows, and it is one answer for
+all MCUs together. Press <strong><code>1</code></strong> (<em>Flash
+MCUs</em>). The list that opens shows no versions. It offers:</p>
+<pre><code>1)  Main board     STM32F407   (USB-DFU)
+2)  Toolhead MKS_THR STM32F103 (Katapult)
+3)  Linux host MCU             (CPU temp)
+a)  All three
+q)  Cancel</code></pre>
+<p>All three have to end up flashed, in one go (<code>a</code>) or one
+at a time. You can also type several numbers at once, for example
+<code>1 3</code>. The display page (above) shows the version of each
+MCU.</p>
+<ul>
+<li><strong>Main board, STM32F407</strong> — automatic, no buttons. It
+reads the board’s chip id before flashing and writes it into
+<code>printer_MCU.cfg</code> for you.</li>
+<li><strong>Linux host MCU</strong> — automatic, no buttons.</li>
+<li><strong>Toolhead, STM32F103 (MKS_THR)</strong> — two cases, the
+flasher tells them apart by itself:
+<ul>
+<li><strong>Katapult is already on the toolhead</strong> (it was
+installed once before, e.g. under Arco Unleashed): the flasher puts the
+board into Katapult over the serial line and writes Klipper. <strong>No
+covers off, no buttons.</strong></li>
+<li><strong>No Katapult yet</strong> (stock toolhead): it needs the
+<strong>button step</strong> below, once, to install the Katapult
+bootloader. Read that section <strong>before</strong> you pick
+<code>2</code> or <code>a</code>: the toolhead covers have to be off and
+the printer has to be running.</li>
+</ul></li>
+<li><strong>After a Klipper update</strong> the MCUs should run the same
+Klipper version as the host again. As long as they are on v0.13 or later
+the printer works and this is a recommendation; if Klipper reports that
+the MCU firmware does not match, it is required. Either way run
+<code>unbound</code> → <code>1</code> again; with Katapult on the
+toolhead this is a few minutes and no screwdriver.</li>
+</ul>
+<p>Do not pull the power while the script or a DFU write is running.</p>
+<h2 id="the-toolhead-button-step">The toolhead button step</h2>
+<p>The RESET and BOOT buttons sit <strong>inside</strong> the toolhead,
+so two covers come off first. You need a hex key (2.0 mm / 2.5 mm).</p>
+<blockquote>
+<p>⚠️ <strong>Power the printer off and unplug it for the
+teardown.</strong> The flash itself needs the printer running, so you
+switch it back on before you touch a button.</p>
+</blockquote>
+<blockquote>
+<p><strong>PentaShield or other add-on panels fitted?</strong> Remove at
+least the rear panel first: the back cover’s screws are not reachable
+past it, and you need both hands at the toolhead. With the motors off
+you can move the toolhead to a comfortable spot by hand.</p>
+</blockquote>
+<h3 id="front-cover">1. Front cover</h3>
+<p>Take the front cover off. It is still wired: <strong>unplug the
+fan</strong> before you set it aside.</p>
+<p align="center">
+<img src="../assets/manual/toolhead-front-cover.jpg" alt="Remove the extruder's front cover, then disconnect the fan before setting it aside" width="520">
+</p>
+<h3 id="back-cover-four-screws">2. Back cover — four screws</h3>
+<p>Two on top, seen from behind the toolhead:</p>
+<p align="center">
+<img src="../assets/manual/toolhead-back-cover-top-screws.jpg" alt="The two screws on top of the toolhead's back cover" width="520">
+</p>
+<p>…and one low on each side, left and right:</p>
+<p align="center">
+<img src="../assets/manual/toolhead-back-cover-left-screw.jpg" alt="The left screw at the bottom of the back cover" width="400">
+<img src="../assets/manual/toolhead-back-cover-right-screw.jpg" alt="The right screw at the bottom of the back cover" width="400">
+</p>
+<blockquote>
+<p>⚠️ <strong>The two top screws drop backwards</strong> — as the last
+thread lets go they tip straight into the <strong>purge chute</strong>,
+and you will not get them back without taking more of the printer apart.
+Hold a finger behind each one as you loosen it, or lay a rag over the
+chute opening first.</p>
+<p>⚠️ <strong>A microswitch sits behind the left edge.</strong> Press
+the housing slightly sideways as you lift that side off instead of
+pulling the cover straight towards you.</p>
+<p>On the right, a <strong>ribbon cable</strong> is tucked in behind the
+cover. It has plenty of slack; take the cover off gently and let the
+cable follow instead of dragging it.</p>
+</blockquote>
+<h3 id="power-on-and-get-the-script-waiting">3. Power on and get the
+script waiting</h3>
+<p>Plug in, switch on, wait for the boot, SSH in again and run
+<code>unbound</code> → <code>1</code> → <code>2</code> (toolhead) or
+<code>a</code>.</p>
+<p>The script stops Klipper and pauses the display, so nothing homes and
+nothing heats while the toolhead is open; leave the part-cooling fan
+unplugged until the covers are back on. It finds no Katapult on a stock
+toolhead and offers <strong><code>[i]nstall</code></strong> — take it.
+It then builds Katapult (a few minutes) and stops with:</p>
+<pre><code>Put the MKS_THR into the ROM bootloader. The printer stays ON for this.</code></pre>
+<p><strong>That prompt is where the buttons belong.</strong> Before it
+they do nothing.</p>
+<h3 id="reset-and-boot">4. RESET and BOOT</h3>
+<p>On the toolhead board (<em>Phrozen-A V1.5</em>), find the two buttons
+<strong>RESET</strong> (left) and <strong>BOOT</strong> (right):</p>
+<p align="center">
+<img src="../assets/manual/toolhead-f103-buttons.jpg" alt="Phrozen-A V1.5 toolhead board: RESET on the left, BOOT on the right" width="620">
+</p>
+<p align="center">
+<img src="../assets/manual/f103-bootloader-sequence.gif" alt="Animated: hold BOOT, tap RESET, release BOOT, press ENTER — shown on the real toolhead board" width="900">
+</p>
+<ol type="1">
+<li><strong>Press and hold BOOT.</strong></li>
+<li><strong>Tap RESET</strong> (press and release) while BOOT is still
+held.</li>
+<li><strong>Let go of BOOT.</strong></li>
+<li><strong>Press ENTER</strong> at the prompt.</li>
+<li><strong>Wait</strong> while it erases and writes Katapult (about 40
+s at 9600 baud), then the Klipper firmware.</li>
+</ol>
+<p>There is <strong>no countdown</strong>. The chip reads BOOT the
+moment RESET comes back up and then stays in the bootloader until
+something resets it again, so taking your time cannot make you miss
+it.</p>
+<p>If the script then asks you to <strong>tap RESET once, without
+BOOT</strong>, do just that and press ENTER — it is the fallback for
+boards that do not jump into Katapult by themselves.</p>
+<p>After this one-time Katapult install, later toolhead flashes run over
+the serial line with no buttons.</p>
+<h3 id="close-up-and-power-cycle">5. Close up and power-cycle</h3>
+<p>When the script says it is done:</p>
+<ol type="1">
+<li>Power the printer <strong>off and unplug it</strong>.</li>
+<li>Plug the front cover’s <strong>fan back in</strong>.</li>
+<li>Refit the back cover with its four screws (mind the purge chute
+again) and the front cover.</li>
+<li>Power on.</li>
+</ol>
+<h2 id="power-cycle-and-check">Power-cycle and check</h2>
+<p>The flasher leaves Klipper stopped on purpose. Freshly flashed MCUs
+only start their new firmware after a <strong>real power cut</strong> —
+switch off for about 10 s, then on. A reboot is not enough. (If you just
+closed up the toolhead, that power-on already counts.)</p>
+<p>After a flash from the display, the display checks every flashed MCU
+once Klipper is back: written <strong>and</strong> the new version read
+back. Until that check passes it keeps its note (power-cycle, or flash
+again); a reboot of Linux alone does not clear it.</p>
+<p>Then open <strong>http://unbound.local</strong> (or the printer’s
+IP). Mainsail/Fluidd should show Klipper <strong>ready</strong>, with no
+MCU error, and the Klipper hint pill on the display is gone.</p>
+<p><strong>Klipper says <code>mcu: Unable to connect</code>?</strong>
+The F407’s chip id is missing from <code>printer_MCU.cfg</code>. Before
+every klipper start the kit writes it by itself when the configured port
+does not exist and exactly one F407 with Klipper firmware is connected
+(a fresh install, a config from another printer); it changes nothing
+when it finds none or several. So: is the board flashed with Klipper,
+and is only one connected? Then by hand, with the printer running its
+new firmware:</p>
+<pre class="bash"><code>bash ~/arco-unbound/scripts/set-mcu-serial.sh
+sudo systemctl restart klipper</code></pre>
+<h2 id="when-an-mcu-no-longer-answers">When an MCU no longer
+answers</h2>
+<p>A flash that was cut off (power lost, SSH dropped, Ctrl+C) or
+firmware that does not start leaves Klipper without contact to that
+board: <code>mcu: Unable to connect</code>, and the display’s Klipper
+hint pill stays. Both boards have a bootloader built into the chip,
+which no flash writes over. The toolhead board reaches it with its BOOT
+and RESET buttons at any time. The main board has no such buttons: it
+gets there only while its firmware still starts, or while it still waits
+in DFU mode after a write. So after a cut-off main board flash, do
+<strong>not</strong> switch off before reading step 4 below.</p>
+<p>A flasher that was cut off puts back what it stopped: Klipper starts
+again if it was running and nothing was written yet. When an MCU was
+already written, or a write broke off, Klipper stays stopped until the
+power-cycle.</p>
+<p>Do the rescue <strong>over SSH</strong>. There you see the flasher’s
+messages; the display only shows <em>failed</em> and the log
+<code>printer_data/logs/arco-mcuflash.log</code>.</p>
+<h3 id="main-board-stm32f407">Main board (STM32F407)</h3>
+<ol type="1">
+<li><p><strong>Do not switch off yet.</strong> After a write the main
+board waits in its DFU mode until the next power cut. Check it:</p>
+<pre class="bash"><code>lsusb | grep 0483:df11</code></pre>
+<p>A line with <code>0483:df11</code> means the board is in DFU
+mode.</p></li>
+<li><p>Run <code>unbound</code> → <code>1</code> → <code>1</code> (main
+board). A board that is in DFU mode already is written directly:
+<code>[F407] already in DFU (0483:df11) -&gt; flashing directly</code>.</p></li>
+<li><p>The flasher says
+<code>[F407] NOT reachable — neither a Klipper serial nor a DFU device.</code>?
+Then the board answers neither as Klipper nor in its DFU mode right now.
+The main board is put into DFU mode <strong>by software</strong>: the
+flasher asks the running firmware to restart into it. There are no
+buttons to press for this; only the toolhead board has BOOT and RESET
+buttons. So: switch the printer off, wait about 10 s, switch it on, wait
+until it has started, and run <code>unbound</code> → <code>1</code> →
+<code>1</code> again. The firmware on the board starts again after the
+power-cycle and takes the flasher’s request. If the board is still not
+found after that, stop here, keep
+<code>printer_data/logs/arco-mcuflash.log</code>, and ask for help with
+that log. Do not open the electronics bay on a guess.</p></li>
+<li><p><code>[F407] FLASH FAILED — no 'File downloaded successfully' above</code>:
+the firmware may be <strong>partly written</strong>. Do
+<strong>not</strong> switch the printer off: the main board has no boot
+button, and a half-written firmware may not be able to bring it into DFU
+mode again after a power cut. Run the flash again at once, while
+<code>lsusb | grep 0483:df11</code> still shows the board:
+<code>unbound</code> → <code>1</code> → <code>1</code>, or
+<code>bash ~/arco-unbound/scripts/flash_mcus.sh f407</code>. Klipper
+stays stopped after such a run, and the last lines say
+<code>FIRST flash the main board (F407) again (see above), THEN power-cycle the printer.</code></p></li>
+<li><p><code>[F407] firmware WRITTEN OK</code>: power-cycle (off about
+10 s, then on). The message about <code>can't detach</code> is expected
+on this board and harmless.</p></li>
+<li><p>Two main boards connected (a spare on the USB, for example)? The
+flasher writes the one <code>printer_MCU.cfg</code> names. When that one
+is not among them, it stops, writes nothing and changes no
+configuration: unplug the other board, or set the serial by
+hand.</p></li>
+<li><p>A board that was already in DFU mode when the flasher started
+cannot tell its chip id. The flasher then ends with
+<code>printer_MCU.cfg still has the chip-id PLACEHOLDER</code>. After
+the power-cycle the kit writes the id by itself at the next Klipper
+start; if not, run <code>set-mcu-serial.sh</code> as shown
+above.</p></li>
+</ol>
+<h3 id="toolhead-stm32f103">Toolhead (STM32F103)</h3>
+<p>Klipper on the toolhead is written behind the Katapult bootloader,
+not over it. So a toolhead flash that was cut off usually only needs to
+run again — run it before you switch the printer off; until then
+Katapult waits on the toolhead.</p>
+<ol type="1">
+<li><p>Run <code>unbound</code> → <code>1</code> → <code>2</code>
+(toolhead). It asks Katapult for the write by itself.</p></li>
+<li><p>It says
+<code>flash didn't take — tap RESET on the toolhead TWICE, quickly (no BOOT)</code>
+(the kit’s Katapult has double-reset detection; a Katapult built without
+it gets <code>ONCE</code>): do that without BOOT and press ENTER; the
+flasher then asks Katapult again by itself. RESET sits inside the
+toolhead: the covers have to come off for this (<a
+href="#the-toolhead-button-step">the toolhead button step</a>).</p></li>
+<li><p>It ends with
+<code>[F103] FLASH FAILED — Katapult never took the connection, nothing was written</code>:
+Katapult itself is missing or damaged, for example after a Katapult
+install that was cut off. The flasher asks the toolhead every time
+whether Katapult answers; when it does not, it offers the install with
+the button step (BOOT and RESET). To install it in any case:</p>
+<pre class="bash"><code>bash ~/arco-unbound/scripts/flash_mcus.sh --install-katapult f103</code></pre>
+<p>BOOT + RESET put the toolhead into the bootloader built into its
+chip; that works whatever was written before.
+<code>FLASH FAILED — the write began and did not complete</code>: do not
+switch off; run the toolhead flash again right away. Klipper stays
+stopped after such a run, and the last lines say
+<code>FIRST flash the toolhead (F103) again (see above), THEN power-cycle the printer.</code></p></li>
+<li><p>The Katapult install stopped <strong>after the toolhead was
+erased</strong> (the installer says so: “A power-cycle does NOT help”)?
+Then the toolhead holds no firmware at all. Run the toolhead flash
+again, with the button step; it writes Katapult and then Klipper. The
+display offers this by itself (“Toolhead is empty”, <strong>Flash
+toolhead</strong>) until both are written.</p></li>
+<li><p>At the end: power-cycle, as after every flash.</p></li>
+</ol>
+<p>More: <a href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="FAQ.html">FAQ</a> · <a href="QUICKSTART.html">Quickstart</a></p>
+</body>
+</html>

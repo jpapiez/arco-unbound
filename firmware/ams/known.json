@@ -1,0 +1,7 @@
+{
+  "_comment": "Checksums of AMS firmware files the display's AMS update accepts. Only checksums: the kit ships no AMS firmware, the user brings the file from the printer maker's own release. A file whose checksum is not listed here is refused. hw / image: the ids the AMS reports in its version line (V-H<hw>-I<image>-F<version>); the update is refused on an AMS of another model.",
+  "firmware": [
+    {"version": "25328", "hw": 18, "image": 18, "file": "FW_Arco-AMS_H1I1_V25328.bin", "size": 148644,
+     "sha256": "12c3032777366a498b5b3083268868cca6f3d576a13495112ef2726dc139119c"}
+  ]
+}

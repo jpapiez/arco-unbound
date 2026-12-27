@@ -1,0 +1,1690 @@
+
+# Arco Unbound - AddOn.cfg
+# Optional features. Toggle individual ones via the setup menu (`unbound` -> "AddOn features"),
+# which comments/uncomments the #@FEAT ... #@ENDFEAT blocks below. The core sections [respond],
+# [exclude_object], [save_variables] and [arco_mcu_timing] live in the kit's unbound_macro.cfg since
+# 2026-12-14, so switching this whole file off no longer takes them along. A copy of them in an older
+# AddOn.cfg does no harm: Klipper merges sections of the same name, and a value set here wins.
+#
+# This file belongs to the owner and is never regenerated, with one exception during the beta (2026-11-27):
+# a few pieces are the kit's, and every klipper start replaces them by this template's version when they
+# differ, the toggle kept, edits inside them lost (KIT_OWNED in scripts/addon_merge.py). They are the
+# update-console block (between its >>> and <<< markers) and the feature blocks support_bundle,
+# z_offset_test, filament and fila_empty_action. Make changes outside them. Your own M600
+# values and your own empty-toolhead action go into the feature block filament_own, which the kit adds once
+# and never changes. New features and corrections reach the file through scripts/addon_merge.py (guard 24),
+# which understands the markers in this template:
+#   #@FEAT id | text ... #@ENDFEAT   a feature block (switched off = every body line starts with #:off:)
+#   #@REVISE id | why                bring an existing block up to the version below, toggle kept
+#   #@RETIRE id | why                take a withdrawn block out of an existing AddOn.cfg
+#   #@REMOVE section | why           take a withdrawn LOOSE section out (no replacement)
+#   #@DROP section | why             replace a loose section by a #@FEAT block that carries it
+
+#@FEAT beeper | Piezo beeper (PB2) + short startup chime
+; Must be [pwm_cycle_time], NOT [output_pin]: only this section's SET_PIN accepts a runtime
+; CYCLE_TIME parameter (klippy/extras/pwm_cycle_time.py = "pwm output pins with variable
+; frequency"). On [output_pin] the CYCLE_TIME is silently dropped, so no gating control at
+; all is possible. Do NOT add hardware_pwm — that module never reads it, and hardware PWM
+; cannot vary the cycle time per command.
+;
+; HARDWARE (tested on the printer): the Arco's buzzer is ACTIVE — holding the pin high with
+; VALUE=1.0 produces a continuous tone, which a passive piezo physically cannot do. It runs
+; its own oscillator at a fixed resonant pitch, so:
+;   VALUE      -> loudness
+;   CYCLE_TIME -> gating rate (e.g. 0.2 = 5 Hz stutter); audible only at slow rates
+;   pitch      -> NOT controllable. M300-style melodies are impossible on this hardware.
+; Don't re-litigate pitch or hardware_pwm — it is the buzzer type.
+[pwm_cycle_time beeper]
+pin: PB2
+value: 0
+shutdown_value: 0
+cycle_time: 0.001 ; default tone period; 1 / 0.001 = 1000 Hz
+
+[gcode_macro _ARCO_STARTUP_BEEP]
+description: internal - the start-up chime; the display plays it when its loading screen is full
+; The beep says "the printer is usable". The display (arcoscreen) calls this the moment its loading bar
+; reaches 100 % and leaves for home -- a fixed delay after Klipper's ready drifted against the screen by
+; several seconds from boot to boot. Sounds once per Klipper start, whoever asks first.
+variable_done: 0
+gcode:
+  {% if printer["gcode_macro _ARCO_STARTUP_BEEP"].done|int == 0 %}
+    SET_GCODE_VARIABLE MACRO=_ARCO_STARTUP_BEEP VARIABLE=done VALUE=1
+    SET_PIN PIN=beeper VALUE=0.2
+    G4 P25
+    SET_PIN PIN=beeper VALUE=0
+    G4 P100
+    SET_PIN PIN=beeper VALUE=0.1
+    G4 P50
+    SET_PIN PIN=beeper VALUE=0
+  {% endif %}
+
+[delayed_gcode startup_beep]
+; Only the fallback: a display that never reached the end of its loading screen (or a Klipper restart,
+; which shows no loading screen) still gets the chime, late. 45 s is well past the screen's 100 %.
+initial_duration: 45
+gcode:
+  _ARCO_STARTUP_BEEP
+#@ENDFEAT
+
+#@FEAT banner | Console banner at startup ("printer is ready")
+# ITS OWN FEATURE, and its own delayed_gcode, rather than four more lines inside startup_beep, so it
+# can be switched off without losing the chime. Deliberately the same initial_duration as the chime: the
+# beep announces "the printer is usable" and this says it in words.
+[delayed_gcode arco_banner]
+initial_duration: 8
+gcode:
+  # RESPOND PREFIX= rather than M118: M118 puts "echo: " in front of every line, which would leave the
+  # rule above the name two characters out of line with the one below it.
+  #
+  # The rule is 46 characters and the inner lines are centred on it by hand -- 80-column terminals like
+  # PuTTY's default must not wrap this, and in a fixed-width console being two characters off is visible.
+  # The dots are U+00B7, the same separator the login banner uses.
+  #
+  # 🔴 THE ORDER BELOW IS DELIBERATELY UPSIDE DOWN. Do not "fix" it. The web consoles print newest
+  # first, and all four lines land in the same second, so the block renders bottom-up: the line sent
+  # LAST appears at the TOP. Reversed here, it reads correctly on screen:
+  #
+  #     · ·· ···  Printer is ready  ··· ·· ·
+  #     ──────────────────────────────────────────────
+  #     A R C O   U N B O U N D
+  #     ──────────────────────────────────────────────
+  RESPOND PREFIX= MSG="──────────────────────────────────────────────"
+  RESPOND PREFIX= MSG="           A R C O   U N B O U N D"
+  RESPOND PREFIX= MSG="──────────────────────────────────────────────"
+  RESPOND PREFIX= MSG="     · ·· ···  Printer is ready  ··· ·· ·"
+#@ENDFEAT
+
+#@FEAT welcome | One-time welcome dialog after the first successful start
+# WHEN. Klipper only reaches "ready" once the MCUs answer with matching firmware, so the FIRST ready a
+# printer ever sees is the one after the MCU flash. That makes the trigger simply "the first time". 10 s
+# rather than the beep's 8 so the chime comes first and the dialog second.
+#
+# 🔴 THE FLAG IS SET BY THE BUTTON, NOT BY SHOWING IT. Prompts are client-side: whoever has no browser
+# open at that moment never sees this one. Marking it shown when it is SENT would burn it on exactly the
+# owner who most needs it -- the one who walked away while the printer booted. Set on OK instead, so an
+# unseen dialog simply returns at the next start.
+[delayed_gcode arco_welcome]
+initial_duration: 10
+gcode:
+  {% if printer.save_variables.variables.welcome_seen|default(0)|int != 1 %}
+    _ARCO_WELCOME
+  {% endif %}
+
+[gcode_macro _ARCO_WELCOME]
+description: internal - the one-time welcome dialog
+gcode:
+    RESPOND TYPE=command MSG="action:prompt_begin Welcome to Arco Unbound"
+    RESPOND TYPE=command MSG="action:prompt_text Your printer now runs Arco Unbound - Bookworm Edition."
+    RESPOND TYPE=command MSG="action:prompt_text Before the first print, in this order:"
+    RESPOND TYPE=command MSG="action:prompt_text 1 — Frame: set both sides of the gantry to the same height with the two calibration blocks."
+    RESPOND TYPE=command MSG="action:prompt_text 2 — Bed screws: on the display, page Calibrate."
+    RESPOND TYPE=command MSG="action:prompt_text 3 — Level Z: on the same page."
+    RESPOND TYPE=command MSG="action:prompt_text 4 — Input shaper: on the same page, if not done yet. It is required."
+    RESPOND TYPE=command MSG="action:prompt_text 5 — OrcaSlicer: set up the Arco Unbound printer profile."
+    RESPOND TYPE=command MSG="action:prompt_text The manual shows how: steps 8 and 9."
+    RESPOND TYPE=command MSG="action:prompt_text Happy printing."
+    RESPOND TYPE=command MSG="action:prompt_footer_button OK|_ARCO_WELCOME_SEEN|primary"
+    RESPOND TYPE=command MSG="action:prompt_show"
+
+[gcode_macro _ARCO_WELCOME_SEEN]
+description: internal - remember the welcome dialog was acknowledged, and close it
+gcode:
+    SAVE_VARIABLE VARIABLE=welcome_seen VALUE=1
+    RESPOND TYPE=command MSG="action:prompt_end"
+#@ENDFEAT
+
+#@FEAT board_fan | Board fan (PA2), PID-controlled
+# When this feature is OFF the menu re-enables the commented [output_pin board_fan] in printer.cfg
+# so the fan still runs (uncontrolled on/off); when ON, that output_pin stays commented (pin clash).
+# Every Klipper start checks the pair once more (addon_features.py --sync): the plain fan is on exactly
+# when nothing else drives PA2 -- this block counts only while AddOn.cfg is included.
+[temperature_fan board_fan]
+pin: PA2
+sensor_type: temperature_host
+min_temp: 0
+max_temp: 100
+target_temp: 50.0
+max_speed: 1.0
+min_speed: 0.4
+control: pid
+pid_kp: 1.0
+pid_ki: 0.5
+pid_kd: 2.0
+gcode_id: PI
+#@ENDFEAT
+
+#@FEAT shaper130 | Input-shaper calibration up to 130 Hz (CALIBRATE_SHAPER_NEW)
+# 130, NOT a typo for 150. SHAPER_CALIBRATE (unbound_macro.cfg) sweeps 30-150; on this machine nothing
+# above 130 adds anything worth having, so the extra range is only time on the accelerometer. The other
+# difference is the G28: calibrating from wherever the toolhead happens to be measures the wrong thing.
+[gcode_macro CALIBRATE_SHAPER_NEW]
+description: Run Input Shaper calibration up to 130Hz
+gcode:
+    _UNBOUND_NOT_IN_PRINT NAME=CALIBRATE_SHAPER_NEW   ; it homes and shakes the toolhead over the bed
+    UNBOUND_HOME_IF_NEEDED           ; homes only what is not homed yet: one homing per routine (2026-11-13)
+    RESHAPER_CALIBRATE FREQ_START=30 FREQ_END=130
+#@ENDFEAT
+
+#@FEAT pid_tune | PID tuning macros (PID_BED, PID_NOZZLE)
+[gcode_macro PID_BED]
+description: PID calibration for bed
+gcode:
+    _UNBOUND_NOT_IN_PRINT NAME=PID_BED   ; its end switches the bed off, under a paused print too
+    ; no homing: a heater PID moves nothing (one homing per routine, 2026-11-13)
+    {% set btemp = params.TEMP|default(60)|int %}
+    RESPOND PREFIX="PID:" MSG="Start PID bed calibration - PLEASE WAIT..."
+    PID_CALIBRATE HEATER=heater_bed TARGET={btemp}
+    RESPOND PREFIX="PID:" MSG="PID bed calibration finished - Please perform save_config to save the new values"
+
+[gcode_macro PID_NOZZLE]
+description: PID calibration for hotend
+gcode:
+    _UNBOUND_NOT_IN_PRINT NAME=PID_NOZZLE   ; it moves the head and switches the heaters off
+    {% set ntemp = params.TEMP|default(220)|int %}
+    RESPOND PREFIX="PID:" MSG="Start nozzle PID calibration - PLEASE WAIT..."
+    UNBOUND_HOME_IF_NEEDED           ; homes only what is not homed yet: one homing per routine (2026-11-13)
+    # Park 10 mm over the bed centre: the nozzle stood wherever the last move left it, close over the bed or
+    # in a corner (2026-11-18). Over the centre it sees the air of a print, and nothing is in reach.
+    {% set th = printer.toolhead %}
+    G90
+    G1 Z10 F900
+    G1 X{(th.axis_minimum.x + th.axis_maximum.x) / 2} Y{(th.axis_minimum.y + th.axis_maximum.y) / 2} F6000
+    M140 S60                      ; heat the bed in parallel (print-realistic thermal env; non-blocking)
+    M106 S102                     ; part fan on (realistic hotend load)
+    PID_CALIBRATE HEATER=extruder TARGET={ntemp}
+    M106 S0                       ; fan off
+    M140 S0                       ; bed off
+    RESPOND PREFIX="PID:" MSG="PID nozzle calibration finished - Please perform save_config to save the new values"
+#@ENDFEAT
+
+#@FEAT belt_warmup | Belt / stepper warm-up (BELT_WARMUP)
+[gcode_macro BELT_WARMUP]
+description: Warm up (belts and steppers)
+gcode:
+    # This macro used to inherit the machine's absolute ceiling -- max_accel 40000 -- and then drive
+    # to within 20 mm of the frame, ten times over, under exactly the conditions it exists to fix:
+    # cold, stiff, possibly slack belts. That is the worst moment to be running at full acceleration
+    # with the least clearance, and an owner reported it touching the frame on every cycle.
+    #
+    # So it now bounds its own acceleration and keeps its distance, both adjustable:
+    #   BELT_WARMUP ACCEL=5000 MARGIN=40 SPEED=200 CYCLES=10
+    # The previous limits are restored at the end -- a warm-up must not quietly leave the printer
+    # slower than it found it.
+    {% set cycles = params.CYCLES|default(10)|int %}
+    {% set speed = params.SPEED|default(300)|int * 60 %}
+    {% set accel = params.ACCEL|default(5000)|int %}
+    {% set m = params.MARGIN|default(40)|float %}
+    {% set sx = printer.configfile.settings.stepper_x %}
+    {% set sy = printer.configfile.settings.stepper_y %}
+    # The two ends are NOT symmetric, and treating them as one margin is a trap I walked into while
+    # writing this: deriving the top from position_max (330) puts Y at 290, and the purge/wipe unit
+    # lives at Y295-322 (g_bottom_print_y 295, g_bottom_y 322) with the filament cutter out at X~319.
+    # Five millimetres from the purge unit is worse than the 15 the old hard-coded 280 happened to
+    # leave. So:
+    #   LOW end  -- limited by the frame, measured up from the endstop, and that is what MARGIN sets.
+    #   HIGH end -- limited by the service hardware, so it is pinned to the bed mesh's own upper
+    #               bound, which is the area the machine already treats as safe to traverse.
+    {% set mesh = printer.configfile.settings.bed_mesh %}
+    {% set xlo = (sx.position_endstop + m)|round(1) %}
+    {% set ylo = (sy.position_endstop + m)|round(1) %}
+    # mesh_max itself is NOT a safe traverse bound: it is 290 and the purge row is 295, so probing
+    # passes 5 mm away -- at probing speed, deliberately. This macro arrives there at 300 mm/s, so it
+    # keeps a further 10 mm. On the shipped machine that lands on 280, which is exactly the value the
+    # old hard-coded line used and which has run many times without touching anything; the difference
+    # is that it is now derived, so a different bed does not silently inherit a number chosen for this
+    # one.
+    {% set xhi = ([mesh.mesh_max[0] - 10, sx.position_max - m]|min)|round(1) %}
+    {% set yhi = ([mesh.mesh_max[1] - 10, sy.position_max - m]|min)|round(1) %}
+    {% set xmid = ((xlo + xhi) / 2)|round(1) %}
+    {% set ymid = ((ylo + yhi) / 2)|round(1) %}
+    {% set prev_accel = printer.toolhead.max_accel|int %}
+    _UNBOUND_NOT_IN_PRINT NAME=BELT_WARMUP   ; it ends with X/Y unhomed: RESUME could not go back
+    UNBOUND_HOME_IF_NEEDED           ; homes only what is not homed yet: one homing per routine (2026-11-13)
+    SET_VELOCITY_LIMIT ACCEL={accel}
+    RESPOND MSG="Belt warmup: accel {accel} (was {prev_accel}), staying {m} mm off the limits"
+    RESPOND MSG="Belt warmup: {cycles} cycles over X{xlo}-{xhi} Y{ylo}-{yhi}"
+    G90                           ; absolute coordinates
+    G1 Z20 F1200                  ; lift nozzle
+    {% for i in range(cycles) %}
+    RESPOND MSG="Belt warmup: cycle {i + 1}/{cycles}"   ; the display's progress bar counts these
+    G1 X{xlo} Y{ylo} F{speed}     ; front left
+    G1 X{xhi} Y{yhi} F{speed}     ; back right (diagonal)
+    G1 X{xhi} Y{ylo} F{speed}     ; front right
+    G1 X{xlo} Y{yhi} F{speed}     ; back left (opposite diagonal)
+    G1 X{xmid} Y{ymid} F{speed}   ; mid
+    G1 X{xlo} Y{ymid} F{speed}    ; left
+    G1 X{xhi} Y{ymid} F{speed}    ; right
+    G1 X{xmid} Y{ylo} F{speed}    ; front
+    G1 X{xmid} Y{yhi} F{speed}    ; back
+    {% endfor %}
+    G1 X{xmid} Y{ymid} F{speed}   ; middle park
+    SET_VELOCITY_LIMIT ACCEL={prev_accel}
+    # Do not trust the count: if the belts DID lose steps -- which is precisely what a cold-belt warm-up
+    # at speed can provoke -- the position is wrong. X/Y are marked unhomed instead of homing again
+    # (one homing per routine, 2026-11-13): whatever moves next homes them (UNBOUND_HOME_IF_NEEDED), a print
+    # homes anyway.
+    ; a re-home only when something needs X/Y next (it homes them, UNBOUND_HOME_IF_NEEDED)
+    SET_KINEMATIC_POSITION CLEAR_HOMED=XY
+    RESPOND MSG="warmup done - X/Y marked unhomed, accel back to {prev_accel}"
+#@ENDFEAT
+
+#@FEAT belt_tension | Belt tension tuning position (BELT_TENSION)
+[gcode_macro BELT_TENSION]
+description: Home, then park where both belt spans are equal, for tensioning
+gcode:
+    # Belt tension is read by plucking the free span between the toolhead and the IDLER, so the
+    # position that makes both spans equal is the middle of that span -- which is not the middle of
+    # the bed, and not the middle of the travel either.
+    #
+    # Not the bed: travel is -10..330 while the mesh is 10..290, so parking at the familiar X150 Y150
+    # already leaves one span 10 mm longer than the other. A longer span sounds flatter, so two
+    # perfectly matched belts read as mismatched and the owner "corrects" a measurement error into a
+    # real one.
+    #
+    # Not the travel either, on Y: the belt does not stop where the carriage does. Behind the Y rail
+    # there is a further stretch to the idler pulley -- measured at 60 mm on this machine -- and the
+    # span runs to the idler. So the middle of the SPAN is (min + max + 60)/2 = 190, where the middle
+    # of the travel would have been 160. Measured on the hardware, not derived from the config, which
+    # is why it is a named constant here rather than arithmetic hidden in the expression.
+    #
+    # X keeps a 0 offset because nobody has measured an equivalent for it. If you do, put it in
+    # x_idler_extra rather than adjusting the result by hand.
+    {% set sx = printer.configfile.settings.stepper_x %}
+    {% set sy = printer.configfile.settings.stepper_y %}
+    {% set x_idler_extra = 0 %}         # mm of belt beyond position_max, X
+    {% set y_idler_extra = 60 %}        # mm of belt beyond position_max, Y -- measured
+    {% set cx = ((sx.position_min + sx.position_max + x_idler_extra) / 2.0)|round(1) %}
+    {% set cy = ((sy.position_min + sy.position_max + y_idler_extra) / 2.0)|round(1) %}
+    {% set z  = params.Z|default(100)|float %}
+    _UNBOUND_NOT_IN_PRINT NAME=BELT_TENSION   ; it drives the head to Z100 over the part
+    UNBOUND_HOME_IF_NEEDED          ; homes only what is not homed yet: one homing per routine (2026-11-13)
+    G90
+    G1 Z{z} F1200                 ; Z is the nozzle-to-bed GAP, so this frees both hands either way
+    G1 X{cx} Y{cy} F6000
+    M400                          ; the report must not print until the toolhead has arrived
+    _BELT_TENSION_REPORT
+
+
+[gcode_macro _BELT_TENSION_REPORT]
+description: internal - states the parked position once the move has actually finished
+gcode:
+    # Reported from printer.toolhead AFTER M400, not computed alongside the move: Klipper renders a
+    # macro's entire template before running a single line of its gcode, so a message written next
+    # to the G1 above would faithfully report where the toolhead was before it set off.
+    {% set p = printer.toolhead.position %}
+    RESPOND PREFIX="BELT:" MSG="parked at X{p.x|round(1)} Y{p.y|round(1)} - middle of the belt SPAN, not of the bed"
+    RESPOND PREFIX="BELT:" MSG="Y allows 60 mm for the stretch behind the rail to the idler"
+    RESPOND PREFIX="BELT:" MSG="leave the steppers ENERGIZED - M84 lets the belts go slack and the reading is void"
+    RESPOND PREFIX="BELT:" MSG="pluck each belt between toolhead and idler: aim for both PITCHES EQUAL"
+    RESPOND PREFIX="BELT:" MSG="equal matters more than any absolute Hz - the figure depends on span length"
+#@ENDFEAT
+
+#@FEAT clean_idlers | Idler cleaning helper (CLEAN_IDLERS, with a Mainsail dialog)
+# Deposits build up on the idler pulleys, and reaching them with a cotton bud means turning them a
+# controlled amount rather than shoving the gantry about by hand.
+#
+# THE ARITHMETIC. On a toothed idler one turn is TEETH x PITCH of belt, so a 20-tooth GT2 pulley is
+# 40 mm per turn and the default 1.5 turns is 60 mm of belt. On CoreXY both belts move for a move on
+# either axis, so that is also 60 mm of carriage travel -- there is no ratio to correct for.
+#
+# WHY THIS IS NOT ONE MACRO WITH A LOOP. Klipper renders a macro's entire Jinja template before it
+# executes a single line, so a {% for %} loop is fully expanded up front: nothing inside it can look at
+# a variable that changes while it runs, and a STOP button would do nothing until the last pass had
+# finished. So one pass lives in a delayed_gcode that re-arms itself while a flag is set, and STOP
+# clears the flag. That is also what makes the dialog's Stop button honest.
+[gcode_macro CLEAN_IDLERS]
+description: Turn the idlers so a cotton bud held against them wipes them clean
+variable_running: 0
+variable_side: 'left'
+variable_pass: 0
+variable_y0: 0.0
+variable_y1: 0.0
+variable_x: 0.0
+variable_speed: 45
+variable_dwell: 3
+variable_dwell_turn: 1
+variable_prev_accel: 0
+# Stops by itself after this many passes. One pass at the defaults: 3 s pause, 60 mm out at 45 mm/s, 1 s,
+# 60 mm back, then the next one is armed 1 s later -- 7 to 8 s, so 75 passes take a little under 10 minutes.
+variable_max_passes: 75
+gcode:
+    # No arguments: open the dialog. With SIDE=, start straight away -- which is what the dialog's own
+    # buttons call, and what anyone scripting this would want.
+    {% if params.SIDE is defined %}
+      _CLEAN_IDLERS_START SIDE={params.SIDE} TURNS={params.TURNS|default(1.5)} TEETH={params.TEETH|default(20)} PITCH={params.PITCH|default(2)} SPEED={params.SPEED|default(45)} PAUSE={params.PAUSE|default(3)} PAUSE_TURN={params.PAUSE_TURN|default(1)} MARGIN={params.MARGIN|default(40)}
+    {% else %}
+      _CLEAN_IDLERS_DIALOG
+    {% endif %}
+
+[gcode_macro _CLEAN_IDLERS_DIALOG]
+description: internal - the Mainsail / Fluidd dialog
+gcode:
+    RESPOND TYPE=command MSG="action:prompt_begin Clean the idler pulleys"
+    RESPOND TYPE=command MSG="action:prompt_text The gantry will move slowly, 1.5 turns of the pulley at a time, pausing between passes. Hold a cotton bud against the pulley while it TURNS; turn the bud or take a new one in the pause. Keep your fingers away from the belt."
+    RESPOND TYPE=command MSG="action:prompt_text Pick the side you want to reach: the toolhead parks at the opposite end, out of the way of your hand."
+    RESPOND TYPE=command MSG="action:prompt_button_group_start"
+    RESPOND TYPE=command MSG="action:prompt_button Left pulleys|CLEAN_IDLERS SIDE=left|primary"
+    RESPOND TYPE=command MSG="action:prompt_button Right pulleys|CLEAN_IDLERS SIDE=right|primary"
+    RESPOND TYPE=command MSG="action:prompt_button_group_end"
+    RESPOND TYPE=command MSG="action:prompt_footer_button Stop|CLEAN_IDLERS_STOP|error"
+    RESPOND TYPE=command MSG="action:prompt_footer_button Close|RESPOND TYPE=command MSG=action:prompt_end|secondary"
+    RESPOND TYPE=command MSG="action:prompt_show"
+
+[gcode_macro _CLEAN_IDLERS_START]
+description: internal - work out the geometry, park, and arm the stepper
+gcode:
+    {% set turns = params.TURNS|default(1.5)|float %}
+    {% set teeth = params.TEETH|default(20)|int %}
+    {% set pitch = params.PITCH|default(2)|float %}
+    {% set m = params.MARGIN|default(40)|float %}
+    {% set travel = (turns * teeth * pitch)|round(1) %}
+    {% set sx = printer.configfile.settings.stepper_x %}
+    {% set sy = printer.configfile.settings.stepper_y %}
+    {% set mesh = printer.configfile.settings.bed_mesh %}
+    # Park at the END AWAY from the side being cleaned, so the toolhead is not travelling past the hand
+    # holding the cotton bud.
+    {% set xlo = (sx.position_endstop + m)|round(1) %}
+    {% set xhi = ([mesh.mesh_max[0] - 10, sx.position_max - m]|min)|round(1) %}
+    {% set x = xhi if params.SIDE|default('left')|lower == 'left' else xlo %}
+    {% set y0 = (sy.position_endstop + m)|round(1) %}
+    {% set y1 = (y0 + travel)|round(1) %}
+    # Same upper bound as BELT_WARMUP, and for the same reason: the purge/wipe unit sits just past the
+    # mesh's top edge, so the mesh bound less a further 10 mm is the last Y that is safe at speed.
+    {% set ycap = ([mesh.mesh_max[1] - 10, sy.position_max - m]|min)|round(1) %}
+    {% if printer.print_stats.state in ['printing', 'paused'] %}
+      { action_raise_error("CLEAN_IDLERS: a print is %s -- not moving the gantry." % printer.print_stats.state) }
+    {% elif y1 > ycap %}
+      { action_raise_error("CLEAN_IDLERS: %s turns needs %s mm and would reach Y%s, past the safe limit Y%s. Use fewer TURNS." % (turns, travel, y1, ycap)) }
+    {% endif %}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=side VALUE="'{params.SIDE|default('left')|lower}'"
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=x VALUE={x}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=y0 VALUE={y0}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=y1 VALUE={y1}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=speed VALUE={params.SPEED|default(45)|int}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=dwell VALUE={params.PAUSE|default(3)|int}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=dwell_turn VALUE={params.PAUSE_TURN|default(1)|int}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=prev_accel VALUE={printer.toolhead.max_accel|int}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=pass VALUE=0
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=running VALUE=1
+    UNBOUND_HOME_IF_NEEDED           ; homes only what is not homed yet: one homing per routine (2026-11-13)
+    # Slow on purpose, and the acceleration with it: this is used with fingers near a moving belt, and
+    # a brisk approach to the turnaround is the part a hand cannot follow. Restored by STOP.
+    SET_VELOCITY_LIMIT ACCEL=500
+    G90
+    G1 Z50 F1200
+    G1 X{x} Y{y0} F3000
+    M400
+    _CLEAN_IDLERS_ANNOUNCE TURNS={turns} TRAVEL={travel} SIDE={params.SIDE|default('left')|lower}
+    UPDATE_DELAYED_GCODE ID=_clean_idlers_step DURATION=1
+
+[gcode_macro _CLEAN_IDLERS_ANNOUNCE]
+description: internal - says what is happening, after the toolhead has actually parked
+gcode:
+    # After M400 and in its own macro: Klipper renders the whole template before running any of it, so a
+    # message written next to the moves above would print while the toolhead was still elsewhere.
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND TYPE=command MSG="action:prompt_begin Cleaning the {params.SIDE} idlers"
+    RESPOND TYPE=command MSG="action:prompt_text {params.TURNS} turns = {params.TRAVEL} mm of belt per pass. Hold the cotton bud against the turning pulley, turn the bud in the pause. Fingers away from the belt."
+    RESPOND TYPE=command MSG="action:prompt_footer_button Stop|CLEAN_IDLERS_STOP|error"
+    RESPOND TYPE=command MSG="action:prompt_show"
+    RESPOND PREFIX="IDLER:" MSG="running - CLEAN_IDLERS_STOP (or the Stop button) ends it after the current pass; it stops by itself after {printer['gcode_macro CLEAN_IDLERS'].max_passes} passes"
+
+[delayed_gcode _clean_idlers_step]
+# One pass, then re-arm. This is the only shape that can be stopped mid-run: a {% for %} loop inside a
+# macro is expanded before the first move happens, so nothing in it could ever see the flag change.
+gcode:
+    {% set s = printer["gcode_macro CLEAN_IDLERS"] %}
+    # A print started while it runs (the start refuses only at the start): stop, or the passes would move the
+    # gantry between the print's own moves.
+    {% if s.running == 1 and printer.print_stats.state in ['printing', 'paused'] %}
+      CLEAN_IDLERS_STOP
+    {% elif s.running == 1 and s.pass >= s.max_passes %}
+      RESPOND PREFIX="IDLER:" MSG="limit of {s.max_passes} passes reached - stopping by itself"
+      CLEAN_IDLERS_STOP
+    {% elif s.running == 1 %}
+      G4 P{s.dwell * 1000}
+      G1 Y{s.y1} F{s.speed * 60}
+      G4 P{s.dwell_turn * 1000}
+      G1 Y{s.y0} F{s.speed * 60}
+      SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=pass VALUE={s.pass + 1}
+      UPDATE_DELAYED_GCODE ID=_clean_idlers_step DURATION=1
+    {% endif %}
+
+[gcode_macro CLEAN_IDLERS_STOP]
+description: Stop the idler cleaning after the current pass and restore the limits
+gcode:
+    {% set s = printer["gcode_macro CLEAN_IDLERS"] %}
+    SET_GCODE_VARIABLE MACRO=CLEAN_IDLERS VARIABLE=running VALUE=0
+    UPDATE_DELAYED_GCODE ID=_clean_idlers_step DURATION=0
+    {% if s.prev_accel > 0 %}
+      SET_VELOCITY_LIMIT ACCEL={s.prev_accel}
+    {% endif %}
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND PREFIX="IDLER:" MSG="stopped after {s.pass} passes - acceleration back to {s.prev_accel}"
+#@ENDFEAT
+
+#@FEAT screws_tilt | Manual screw bed leveling (SCREWS_TILT_CALCULATE)
+[screws_tilt_adjust]
+screw1:
+    30, 30
+screw1_name:
+  bottom_left
+screw2:
+    270, 30
+screw2_name:
+  bottom_right
+screw3:
+  270, 270
+screw3_name:
+  top_right
+screw4:
+  30, 270
+screw4_name:
+  top_left
+speed: 50
+horizontal_move_z: 20
+screw_thread: CCW-M4
+
+# Wrap SCREWS_TILT_CALCULATE to home first
+[gcode_macro SCREWS_TILT_CALCULATE]
+rename_existing: _SCREWS_TILT_CALCULATE
+gcode:
+    _UNBOUND_NOT_IN_PRINT NAME=SCREWS_TILT_CALCULATE   ; it probes the bed, through the part
+    UNBOUND_HOME_IF_NEEDED          ; homes only what is not homed yet: one homing per routine (2026-11-13)
+  _SCREWS_TILT_CALCULATE
+
+# Alias with a visible button: Mainsail hides every macro that carries rename_existing (the wrapper above
+# is one), so without this the screw leveling has no button there. Kept inside the screws_tilt feature so
+# the alias and its target toggle together.
+[gcode_macro bed_screw_adjust]
+description: Screws Tilt Calculate Wrapper
+gcode:
+    SCREWS_TILT_CALCULATE
+#@ENDFEAT
+
+#@FEAT z_tilt | Z-Tilt: dual-Z alignment (Z_TILT_ADJUST, homes first)
+[z_tilt]
+z_positions:
+  365, 150
+  -45, 150
+points:
+  270, 150
+  30, 150
+speed: 100
+horizontal_move_z: 30
+retries: 3
+retry_tolerance: 0.01
+
+# Wrap Z_TILT_ADJUST to home first
+[gcode_macro Z_TILT_ADJUST]
+rename_existing: _Z_TILT_ADJUST
+gcode:
+    _UNBOUND_NOT_WHEN_PAUSED NAME=Z_TILT_ADJUST   ; a start G-code may call it while printing, a pause may not
+    UNBOUND_HOME_IF_NEEDED           ; homes only what is not homed yet: one homing per routine (2026-11-13)
+  _Z_TILT_ADJUST
+#@ENDFEAT
+
+#@FEAT z_tilt_button | A Z-tilt button Mainsail will actually show (Z_TILT_LEVEL)
+# WHY AN ALIAS AND NOT JUST THE WRAPPER. Mainsail hides every gcode_macro carrying rename_existing --
+# literally `if ("rename_existing" in f) return` in its getMacros. Z_TILT_ADJUST is such a wrapper, so
+# it has a button in Fluidd and none in Mainsail; ours showed up under Settings as "Deleted macro"
+# with no group control, which is how this was found. bed_screw_adjust plays exactly this role for the
+# bed screws -- this is the counterpart for the gantry. Name-based on purpose: it reaches whatever
+# Z_TILT_ADJUST is defined.
+[gcode_macro Z_TILT_LEVEL]
+description: Level the gantry with both Z motors (homes first)
+gcode:
+    _UNBOUND_NOT_WHEN_PAUSED NAME=Z_TILT_LEVEL   ; also when it reaches Klipper's own Z_TILT_ADJUST, without the wrapper
+    Z_TILT_ADJUST
+#@ENDFEAT
+
+# Earlier G30 blocks, withdrawn: `g30` loaded a mesh silently, `g30_meshdone` loaded for every caller so
+# prints on the non-adaptive preset never measured. Both are replaced by g30_measure.
+#@RETIRE g30 | the silent profile load left the display waiting for ever — replaced by g30_meshdone
+#@RETIRE g30_meshdone | it loaded for every caller, so prints on the non-adaptive preset never measured — replaced by g30_measure
+
+#@FEAT g30_measure | G30 = measure during a print, load the saved mesh outside one
+# ───── Bed mesh: everything on the profile `default` ─────
+# Every full mesh on this printer is saved and loaded as `default`: this G30, the display's mesh calibration,
+# START_PRINT / PRINT_END / G31 in unbound_macro.cfg. One name, so a calibration always reaches the next print.
+# The adaptive Orca profiles measure only the print's area and keep it as `adaptive` (2026-12-14): under
+# `default` that part mesh replaced the full one, and the next SAVE_CONFIG wrote it into printer.cfg.
+#
+# ONE COMMAND, TWO SITUATIONS:
+#   * From a print file's start G-code: MEASURE. This is the only mesh instruction the non-adaptive
+#     Orca profile carries, so loading here would mean the bed is never probed again after the first
+#     calibration.
+#   * Outside a print (by hand): LOAD the saved mesh when there is one, measure when there is none.
+#
+# THE TEST BETWEEN THEM is print_stats: virtual_sdcard's work_handler calls print_stats.note_start()
+# BEFORE it feeds the first line of the file, so the state is already "printing" while the start
+# G-code runs.
+#
+# NO SAVE_CONFIG HERE, on purpose: it restarts Klipper, and this runs inside a print. Calibrating with
+# PROFILE=default does leave Klipper's "configuration has been updated" flag set -- persisting the
+# fresh mesh is then one click, AFTER the print. Do not press it while printing.
+#
+# Override mechanism: Klipper has no G30 of its own on this printer; this section defines it. NOT
+# rename_existing: that needs an original to rename ("Existing command 'G30' not found").
+[gcode_macro G30]
+description: Bed mesh - measure during a print, load the saved one (profile default) outside
+gcode:
+    # In a pause, neither: measuring probes through the part, and loading swaps the mesh the paused print runs on.
+    _UNBOUND_NOT_WHEN_PAUSED NAME=G30
+    {% if printer.print_stats.state == 'printing' or 'default' not in printer.bed_mesh.profiles %}
+        UNBOUND_HOME_IF_NEEDED       ; outside a print the axes may not be homed (2026-11-18)
+        BED_MESH_CALIBRATE PROFILE=default
+    {% else %}
+        BED_MESH_PROFILE LOAD=default
+        RESPOND MSG="G30: loaded the saved bed mesh (profile default)"
+    {% endif %}
+#@ENDFEAT
+
+#@FEAT light | Chamber light toggle (TOGGLE_LIGHT)
+# The light is a real pin owned by Klipper ([output_pin chamber_light] in printer.cfg, host MCU), so
+# Mainsail and Fluidd already show it as a switch and the display switches the same pin. This button only
+# flips whatever state the pin has right now -- there is no second copy of the state to drift.
+[gcode_macro TOGGLE_LIGHT]
+description: Chamber light on/off
+gcode:
+    {% set lit = printer['output_pin chamber_light'].value|float > 0 %}
+    SET_PIN PIN=chamber_light VALUE={0 if lit else 1}
+#@ENDFEAT
+
+#@FEAT filament | Filament change M600 (two-stage pause) + RESUME
+# === Filament change (two pauses) ===
+#   M600            pause (the print position is kept), lift, park at the back row, unload -> PAUSED
+#   RESUME (1st)    heat back, load and prime into the chute -> PAUSED again, so you can check it
+#   RESUME (2nd)    wipe, and the print continues from where it stopped
+# PAUSE comes FIRST, before any move: Klipper's pause saves the print position right then, and RESUME
+# returns there. Parking first would make the back row the "print position".
+# THE KIT'S BLOCK during the beta: every Klipper start puts it back to the kit's version, edits inside it
+# included (KIT_OWNED in scripts/addon_merge.py). The lengths and speeds below are the kit's defaults; your own
+# go into _UNBOUND_M600_OWN (feature filament_own), which M600, RESUME and _ARCO_M600_PURGE read first.
+[gcode_macro M600]
+description: Filament change with retract -> pause, then load -> pause, then wipe & resume
+variable_filament_change: 0        # 0 = idle, 1 = in M600 flow
+variable_stage: 0                  # 0 = waiting to load, 1 = loaded & waiting second RESUME
+variable_unload_length: 45         # mm retract to unload (kit default; yours: _UNBOUND_M600_OWN)
+variable_unload_speed: 600         # mm/min
+variable_load_length: 50           # mm load after first RESUME
+variable_load_speed: 300           # mm/min
+variable_antiooze: 2.0             # mm to retract
+variable_antiooze_speed: 600       # mm/min
+gcode:
+    # While arco_ams feeds the print (work mode 1 = multi-colour, 2 = single colour with refill) a manual
+    # M600 would fight the AMS: the colour changes go through T<n> there. Standalone (mode 3) or no job
+    # running (mode 0): the full manual flow.
+    # Only in a print (2026-12-14): outside one, its PAUSE set Klipper's pause flag with nothing printing, the unload
+    # ran anyway, and the idle timeout then kept the bed on for good. Without print_stats the old rule stays.
+    {% set mode = printer.arco_ams.filament_watch.mode|default(0)|int if printer.arco_ams is defined else 0 %}
+    {% if printer.print_stats is defined and printer.print_stats.state not in ('printing', 'paused') %}
+        RESPOND TYPE=error MSG="M600: no print is running - nothing to pause. Outside a print use UNLOAD_FILAMENT and LOAD_FILAMENT (or the filament page of the display)."
+    {% elif mode in (1, 2) %}
+        RESPOND MSG="M600 skipped - the AMS feeds this print (changes go through T<n>)"
+    {% elif printer.pause_resume.is_paused %}
+        RESPOND MSG="M600 skipped - already paused"
+    {% else %}
+        # TOOL=<n> (0-based, from UNBOUND_SPOOLCHANGE): which filament of the slice comes next -- said in the
+        # console and on the display's pause question ("insert filament n+1")
+        {% set tool = params.TOOL|default(-1)|int %}
+        {% if tool >= 0 %}
+            RESPOND PREFIX=arcoscreen-manual MSG="change {tool + 1}"
+        {% endif %}
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=filament_change VALUE=1
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=stage VALUE=0
+        SAVE_GCODE_STATE NAME=M600_state
+        PAUSE
+        _UNBOUND_REMEMBER_TEMP
+        _UNBOUND_LIFT DZ=5
+        {% if 'x' in printer.toolhead.homed_axes and 'y' in printer.toolhead.homed_axes %}
+            _UNBOUND_TO_BACK_ROW
+        {% endif %}
+        {% if tool >= 0 %}
+            RESPOND PREFIX="M600" MSG="Retracting… insert filament {tool + 1}, then press RESUME to load."
+        {% else %}
+            RESPOND PREFIX="M600" MSG="Retracting… swap filament, then press RESUME to load."
+        {% endif %}
+        M83
+        # shape the tip first, as UNLOAD_FILAMENT does: a slow pull alone left a thick, stringy end in the hot
+        # end that would not come out by hand (2026-11-18)
+        G1 E5 F300
+        G1 E-5 F1800
+        {% set own = printer['gcode_macro _UNBOUND_M600_OWN'] if printer['gcode_macro _UNBOUND_M600_OWN'] is defined else {} %}
+        G1 E-{own.unload_length|default(unload_length)} F{own.unload_speed|default(unload_speed)}
+        RESTORE_GCODE_STATE NAME=M600_state MOVE=0
+    {% endif %}
+
+
+# === RESUME: handle the M600 stages, otherwise behave normally ===
+[gcode_macro RESUME]
+rename_existing: BASE_RESUMEPRINT
+description: Resume the print (and the two steps of an M600 filament change)
+gcode:
+    # The two M600 stages only in a pause: a flag left over from a change that never finished must not make a
+    # RESUME outside a pause heat and push filament.
+    {% set changing = printer["gcode_macro M600"].filament_change|int if printer.pause_resume.is_paused else 0 %}
+    {% set stage    = printer["gcode_macro M600"].stage|int %}
+    {% set M = printer["gcode_macro M600"] %}
+    # the owner's own lengths and speeds first (feature filament_own), the kit's defaults of M600 otherwise
+    {% set own = printer['gcode_macro _UNBOUND_M600_OWN'] if printer['gcode_macro _UNBOUND_M600_OWN'] is defined else {} %}
+    # (2026-12-14) a pause flag with no print (a PAUSE outside a print) is cleared without a move -- Klipper's resume
+    # would drive the head back to where that pause was -- and the M600 steps are not run for it
+    {% set no_print = printer.print_stats is defined and printer.print_stats.state not in ('printing', 'paused') %}
+
+    {% if printer.pause_resume.is_paused and no_print %}
+        CLEAR_PAUSE
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=filament_change VALUE=0
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=stage VALUE=0
+        RESPOND MSG="RESUME: no print was paused - the pause flag left without a print is cleared, nothing moves"
+
+    {% elif changing == 1 and stage == 0 %}
+        # First RESUME after M600: heat, load and retract, then stay paused once more
+        RESPOND PREFIX="M600" MSG="Heating and loading… press RESUME again to continue."
+        SAVE_GCODE_STATE NAME=M600_load
+        _UNBOUND_REHEAT
+        M83
+        G1 E{own.load_length|default(M.load_length)} F{own.load_speed|default(M.load_speed)}
+        G1 E-{own.antiooze|default(M.antiooze)} F{own.antiooze_speed|default(M.antiooze_speed)}
+        RESTORE_GCODE_STATE NAME=M600_load MOVE=0
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=stage VALUE=1
+        # still paused: do NOT fall through to BASE_RESUMEPRINT
+
+    {% elif changing == 1 and stage == 1 %}
+        # Second RESUME: wipe, clear the flags, and continue -- BASE_RESUMEPRINT moves back to the
+        # position the print was paused at.
+        RESPOND PREFIX="M600" MSG="Wiping and resuming…"
+        _UNBOUND_WIPE
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=filament_change VALUE=0
+        SET_GCODE_VARIABLE MACRO=M600 VARIABLE=stage VALUE=0
+        BASE_RESUMEPRINT
+
+    {% else %}
+        # a resume settles the start question of a multicolour print without AMS (unbound_macro.cfg, 2026-12-14)
+        _ARCO_MANUAL_MULTI_CLOSE
+        BASE_RESUMEPRINT
+    {% endif %}
+
+# During an M600 change, after the load (still paused): purge more of the new colour into the chute, when the
+# old one still shows. The display offers it as "Purge more"; LENGTH in mm, default 30.
+[gcode_macro _ARCO_M600_PURGE]
+description: M600 after loading - purge more of the new colour (LENGTH, default 30 mm)
+gcode:
+    {% set M = printer["gcode_macro M600"] %}
+    {% set own = printer['gcode_macro _UNBOUND_M600_OWN'] if printer['gcode_macro _UNBOUND_M600_OWN'] is defined else {} %}
+    {% if M.filament_change|int == 1 and M.stage|int == 1 %}
+        SAVE_GCODE_STATE NAME=M600_purge
+        M83
+        G1 E{params.LENGTH|default(30)|float} F{own.load_speed|default(M.load_speed)}
+        G1 E-{own.antiooze|default(M.antiooze)} F{own.antiooze_speed|default(M.antiooze_speed)}
+        RESTORE_GCODE_STATE NAME=M600_purge MOVE=0
+    {% else %}
+        RESPOND MSG="_ARCO_M600_PURGE: only after the load of an M600 change"
+    {% endif %}
+#@ENDFEAT
+
+# -----------------------------------------------------------------------------
+# Arco Unbound: M601 pause alias
+# OrcaSlicer's machine_pause_gcode (the kit's Orca profiles carry it) is `M601`, but M601 is not a
+# Klipper built-in -> an Orca-triggered pause (pause-at-layer/height) would be only an "Unknown command"
+# line, and the print would go on without the pause (Klipper does not stop on an unknown command). Map it
+# to Klipper's PAUSE (the same macro the display / Mainsail pause uses). Works with and without the AMS.
+# Plain macro (not a toggleable feature) so a pause always works. PAUSE refuses outside a print (2026-12-14).
+# -----------------------------------------------------------------------------
+[gcode_macro M601]
+description: Pause alias for OrcaSlicer machine_pause_gcode (M601 -> Klipper PAUSE)
+gcode:
+    PAUSE
+
+#@FEAT filament_loadunload | LOAD_FILAMENT / UNLOAD_FILAMENT for Mainsail / Fluidd (through the AMS when one is connected)
+# The Load / Unload buttons of Mainsail and Fluidd call these two macros.
+# With the AMS connected they run the same load as the display (arco_ams P1): heat to 10 C above the
+# processing temperature, feed, purge at the chute, and leave the AMS at rest -- pushing the extruder alone
+# would leave the AMS blinking and then turn the slot red.
+#   LOAD_FILAMENT SLOT=<n> [TEMP=<C>]      without TEMP: the temperature last used for that slot
+#   UNLOAD_FILAMENT [SLOT=<n>] [TEMP=<C>]  default: the slot that is loaded
+# TEMP is the load temperature itself: 230 PLA, 250 PETG, 270 ABS / ASA / PA (the display's buttons). TPU, also
+# 230, only without the AMS: it is too soft to feed through it.
+# Without the AMS: pure extruder moves in place (no homing), so position the toolhead or catch the purge first.
+# The nozzle is always brought to TEMP (default 230, or the current target if higher) -- a warm nozzle below the
+# material's temperature is not enough. Tune LENGTH to your extruder->nozzle path. Params: TEMP, LENGTH, PURGE.
+[gcode_macro LOAD_FILAMENT]
+description: Load filament - with the AMS: SLOT=1-4 [TEMP] (same load as the display); without: TEMP, LENGTH, PURGE
+gcode:
+    {% set ams = printer.arco_ams is defined and printer.arco_ams.connected and printer.arco_ams.responsive %}
+    {% if ams %}
+        {% if params.SLOT is not defined %}
+            RESPOND TYPE=error MSG="LOAD_FILAMENT: which AMS slot? LOAD_FILAMENT SLOT=1-4 TEMP=230|250|270"
+        {% else %}
+            P1 T{params.SLOT|int}{% if params.TEMP is defined %} S{params.TEMP|int}{% endif %}
+        {% endif %}
+    {% else %}
+        _ARCO_LOAD_DIRECT{% for k, v in params.items() %} {k}={v}{% endfor %}
+    {% endif %}
+
+[gcode_macro UNLOAD_FILAMENT]
+description: Unload filament - with the AMS: the loaded slot (or SLOT) [TEMP]; without: TEMP, LENGTH
+gcode:
+    {% set ams = printer.arco_ams is defined and printer.arco_ams.connected and printer.arco_ams.responsive %}
+    {% if ams %}
+        {% set slot = params.SLOT|default(printer.arco_ams.loaded or 0)|int %}
+        {% if slot < 1 %}
+            RESPOND TYPE=error MSG="UNLOAD_FILAMENT: no AMS slot is loaded - UNLOAD_FILAMENT SLOT=1-4"
+        {% else %}
+            P1 B{slot}{% if params.TEMP is defined %} S{params.TEMP|int}{% endif %}
+        {% endif %}
+    {% else %}
+        _ARCO_UNLOAD_DIRECT{% for k, v in params.items() %} {k}={v}{% endfor %}
+    {% endif %}
+
+[gcode_macro _ARCO_LOAD_DIRECT]
+description: Load without the AMS - heat to TEMP, feed and prime in place
+gcode:
+    {% set temp  = params.TEMP|default([230, printer.extruder.target|int]|max)|int %}
+    {% set feed  = params.LENGTH|default(80)|int %}
+    {% set purge = params.PURGE|default(50)|int %}
+    RESPOND MSG="LOAD: heating nozzle to {temp} C..."
+    M109 S{temp}
+    SAVE_GCODE_STATE NAME=_arco_load
+    M83
+    RESPOND MSG="LOAD: feeding {feed} mm..."
+    G1 E{feed} F300
+    RESPOND MSG="LOAD: priming {purge} mm..."
+    G1 E{purge} F150
+    G1 E-2 F1800
+    RESTORE_GCODE_STATE NAME=_arco_load
+    RESPOND MSG="LOAD: done."
+
+[gcode_macro _ARCO_UNLOAD_DIRECT]
+description: Unload without the AMS - heat to TEMP, tip-form and retract out
+gcode:
+    {% set temp = params.TEMP|default([230, printer.extruder.target|int]|max)|int %}
+    {% set pull = params.LENGTH|default(90)|int %}
+    RESPOND MSG="UNLOAD: heating nozzle to {temp} C..."
+    M109 S{temp}
+    SAVE_GCODE_STATE NAME=_arco_unload
+    M83
+    RESPOND MSG="UNLOAD: tip forming..."
+    G1 E5 F300
+    G1 E-5 F1800
+    RESPOND MSG="UNLOAD: retracting {pull} mm out..."
+    G1 E-{pull} F1200
+    RESTORE_GCODE_STATE NAME=_arco_unload
+    RESPOND MSG="UNLOAD: done - pull the filament out."
+#@ENDFEAT
+
+# -----------------------------------------------------------------------------
+# WITHDRAWN FEATURES. Each line takes the block out of an AddOn.cfg that still carries it (a printer
+# that came over from Arco Unleashed, or an older Arco Unbound one).
+# -----------------------------------------------------------------------------
+#@RETIRE ams | AMS on/off switch - the AMS is detected now, so there is nothing to declare
+#@RETIRE auto_mode2 | folded back into auto_mode, which went into the kit's unbound_macro.cfg in turn (2026-12-14)
+# The print start of the kit's slicer profiles (UNBOUND_PRINT_START, UNBOUND_SPOOLCHANGE and their old names)
+# is fixed in config/unbound_macro.cfg since 2026-12-14: switched off here, every print sliced with those
+# profiles got only an "Unknown command" line after the mesh and printed on without its start (no AMS work
+# mode, no load; Klipper does not stop on an unknown command). The block goes whether it was on or off: a copy left
+# in this file is read after unbound_macro.cfg and would win over it.
+#@RETIRE auto_mode | the print start macros are a fixed part of the kit now (config/unbound_macro.cfg)
+#@RETIRE ams_setup | the dialog could not read the first and last slot — replaced by ams_setup2
+#@RETIRE p114_gate | arco_ams answers P114 itself and polls the AMS on its own; there is no cloud to gate for
+#@RETIRE ams_setup2 | arco_ams maps tools to slots itself (ARCO_AMS_MAP, the display's job page); auto-refill is the switch in `switches`
+#@RETIRE ams_slots | AMS_SLOTS / AMS_REFEED drove the earlier AMS module; arco_ams has ARCO_AMS_MAP and ARCO_AMS_REFILL
+#@RETIRE cal_z_offset | the sheet of paper cannot measure this Z offset (the nozzle is the probe); set it on the display, page Calibrate
+#@RETIRE colour_purge | written for the earlier AMS module; arco_ams purges once per colour change itself (not part of the alpha)
+
+# Loose sections of extras Arco Unbound no longer ships. Their sections would stop klippy at start-up
+# once the extra is gone, so they are taken out (with their comment headers) of an existing AddOn.cfg.
+#@REMOVE arco_tool_gate | read the earlier AMS module's T0-T15; arco_ams registers its own tools
+#@REMOVE arco_sdcard_select | SDCARD_SELECT_FILE was for the previous display program only
+#@REMOVE arco_fila_status | read the earlier AMS module's sensor; arco_ams watches the sensor itself (runout, empty start)
+#@REMOVE delayed_gcode arco_ams_init | seeded the 'ams' flag that arco_tool_gate kept; the AMS state is read from arco_ams now
+#@REMOVE gcode_macro P114 | the very first, loose P114 gate; arco_ams answers P114 itself
+
+# -----------------------------------------------------------------------------
+# MCU host timing — the "Timer too close" widening, applied WITHOUT touching Klipper
+# -----------------------------------------------------------------------------
+# The UART toolhead MCU (MKS_THR / STM32F103) is sensitive to host-scheduling jitter;
+# Klipper's stock timeouts can trip "MCU shutdown: Timer too close" while homing or
+# probing under load. The widened values below avoid that.
+#
+# Editing klippy/mcu.py would leave Klipper's tracked tree dirty, and Moonraker refuses
+# to update a dirty repo. The extra klippy/extras/arco_mcu_timing.py sets the same three
+# values at runtime instead, so Klipper's tree stays pristine and its update button works.
+#
+# If a future Klipper renames these internals, the extra changes nothing and Klipper
+# starts with its own timings -- with a warning in klippy.log and in the console, so a
+# later "Timer too close" during homing has a visible cause. (It refused the start until
+# review 1.0.12; the section is in the kit's unbound_macro.cfg too, where it cannot be
+# switched off.) Check what is live with: ARCO_MCU_TIMING
+# The extra is installed/self-healed by scripts/apply-arco-extras.sh (ExecStartPre).
+# The kit's unbound_macro.cfg declares [arco_mcu_timing] as well (2026-12-14), so the widening stays on
+# with this whole file switched off. This copy is the place for values of your own: it is read later and
+# wins.
+# -----------------------------------------------------------------------------
+[arco_mcu_timing]
+#timeout_time: 10.0    # mcu.RetryAsyncCommand.TIMEOUT_TIME  (Klipper stock 5.0)
+#retry_time: 1.0       # mcu.RetryAsyncCommand.RETRY_TIME    (Klipper stock 0.500)
+#trsync_timeout: 0.1   # mcu.TRSYNC_TIMEOUT                  (Klipper stock 0.025)
+
+#@FEAT switches | A real toggle switch for the AMS auto-refill (ARCO_AMS_REFILL)
+# -----------------------------------------------------------------------------
+# A SWITCH, NOT A BUTTON
+# -----------------------------------------------------------------------------
+# Mainsail draws an [output_pin] as a switch and a [gcode_macro] as a button, and the difference
+# matters: a switch shows its state, a button only offers an action. The AMS auto-refill is a stored
+# setting of arco_ams (ARCO_AMS_REFILL ENABLE=0|1, kept in save_variables) -- it has no GPIO to point
+# [output_pin] at. [arco_virtual_pins] registers a pin chip whose pins do nothing electrical:
+# "arco:AMS_Refill" is a valid pin as far as Klipper is concerned, so the interface gets its switch, and
+# the flip arrives in the macro _ARCO_PIN_AMS_Refill instead of at a GPIO.
+#
+# Auto-refill: in a print with the AMS that uses one colour, arco_ams changes to the next slot that fits when
+# the loaded spool runs out at the AMS entry (docs/FAQ.md). Off by default; not yet proven on the printer.
+# The display's AMS page switches the same setting, and this switch follows it.
+#
+# The chamber light needs no virtual pin any more: it is a real [output_pin chamber_light] in printer.cfg.
+# mirror_led_pin is left empty so the extra does not watch for the old display's light command.
+#
+# 🔴 ORDER MATTERS. [arco_virtual_pins] must be parsed BEFORE any [output_pin] that names arco:,
+# because that is when the chip is registered. Keep it at the top of this block.
+[arco_virtual_pins]
+mirror_led_pin:
+
+[output_pin AMS_Refill]
+pin: arco:AMS_Refill
+value: 0
+
+[gcode_macro _ARCO_PIN_AMS_Refill]
+description: internal - the AMS auto-refill switch
+gcode:
+    ARCO_AMS_REFILL ENABLE={params.VALUE}
+
+# The switch resynced from what arco_ams actually has (it reads its saved setting at ready).
+[delayed_gcode arco_switch_sync]
+initial_duration: 5
+gcode:
+    {% if printer.arco_ams is defined and printer.arco_ams.refill %}
+        SET_PIN PIN=AMS_Refill VALUE=1
+    {% endif %}
+#@ENDFEAT
+
+#@FEAT fila_empty_action | What happens when a print runs with an empty toolhead (UNBOUND_FILA_EMPTY)
+# -----------------------------------------------------------------------------
+# WHAT TO DO ABOUT AN EMPTY TOOLHEAD
+# -----------------------------------------------------------------------------
+# arco_ams watches the toolhead filament sensor during a print (runout, and a job that started with
+# nothing loaded). It measures and reports; it does not decide. It calls this macro with MODE=<work mode>,
+# and this macro is where the answer lives; nothing in the driver needs touching. Without this macro arco_ams
+# simply pauses.
+#
+# THE KIT'S BLOCK during the beta: every Klipper start puts it back to the kit's version, edits inside it
+# included (KIT_OWNED in scripts/addon_merge.py). Your own answer goes into _UNBOUND_FILA_EMPTY_OWN (feature
+# filament_own): when that macro exists, this one calls it with MODE=<work mode> instead of the answers below.
+# The refusal outside a print stays the kit's.
+#
+# The default answer differs by work mode, because the two cases have different
+# culprits and different remedies:
+#
+#   standalone (mode 3)  M600. The toolhead is where the filament should have been,
+#                        so the fix is at the toolhead: M600 parks, waits for you to
+#                        load, purges and resumes. Its opening 45 mm retract spins an
+#                        empty drive -- harmless, no load on the gears.
+#
+#   AMS (modes 1 and 2)  PAUSE. The AMS owns the feed here, so a manual load flow
+#                        would work against it. Nothing reaching the toolhead means
+#                        the slot for this print is empty; put a new spool into that
+#                        slot and RESUME: arco_ams feeds it to the head, purges and
+#                        wipes before the print goes on (since 2026-11-25).
+#
+# The cold-nozzle branch is not a nicety: Klipper refuses to extrude below
+# min_extrude_temp (170 in printer.cfg), so calling M600 before the hotend is up
+# aborts the macro with an error instead of pausing the print. The empty-start check
+# fires 90 s into a job, which on a cold start can still be inside the heat-up.
+[gcode_macro UNBOUND_FILA_EMPTY]
+description: Action taken when a print is found running with an empty toolhead
+gcode:
+    # MODE comes from the caller (arco_ams), so this macro also works when called by hand.
+    {% set mode = params.MODE|default(0)|int %}
+    {% set hot = printer[printer.toolhead.extruder].temperature >= printer.configfile.settings.extruder.min_extrude_temp %}
+    # Only in a print (2026-12-14): outside one, its PAUSE or M600 left Klipper's pause flag set with nothing printing.
+    {% if printer.print_stats is defined and printer.print_stats.state not in ('printing', 'paused') %}
+        RESPOND TYPE=error MSG="UNBOUND_FILA_EMPTY: no print is running - nothing to pause. It is the runout action of a print."
+    {% elif printer['gcode_macro _UNBOUND_FILA_EMPTY_OWN'] is defined %}
+        # the owner's own answer (feature filament_own)
+        _UNBOUND_FILA_EMPTY_OWN MODE={mode}
+    {% elif mode in (1, 2) %}
+        RESPOND MSG="The toolhead has no filament and the AMS feeds this print - put a new spool into slot {printer.arco_ams.loaded if printer.arco_ams is defined else '?'}, then RESUME: the AMS feeds it, purges and the print goes on."
+        PAUSE
+    {% elif hot %}
+        RESPOND MSG="No filament in the toolhead - starting a filament change. Load filament, then RESUME."
+        M600
+    {% else %}
+        RESPOND MSG="No filament in the toolhead, and the hotend is still below min_extrude_temp - pausing instead of a filament change. Load filament, then RESUME."
+        PAUSE
+    {% endif %}
+#@ENDFEAT
+
+#@FEAT filament_own | Your own M600 values and empty-toolhead action (never changed by the kit)
+# -----------------------------------------------------------------------------
+# YOURS, NOT THE KIT'S
+# -----------------------------------------------------------------------------
+# The blocks filament (M600 / RESUME) and fila_empty_action (UNBOUND_FILA_EMPTY) are the kit's during the beta:
+# every Klipper start puts them back to the kit's version, edits inside them included. Your own settings for
+# them live here. The kit adds this block once and never changes it afterwards.
+#
+# M600 values: remove the '#' in front of a variable line and set your value. A line left commented keeps the
+# kit's value (unload 45 mm at 600 mm/min, load 50 mm at 300 mm/min, anti-ooze 2 mm at 600 mm/min).
+[gcode_macro _UNBOUND_M600_OWN]
+description: internal - your own values for the M600 filament change (read by M600, RESUME and _ARCO_M600_PURGE)
+#variable_unload_length: 45         # mm retract to unload
+#variable_unload_speed: 600         # mm/min
+#variable_load_length: 50           # mm load after the first RESUME
+#variable_load_speed: 300           # mm/min
+#variable_antiooze: 2.0             # mm to retract after the load
+#variable_antiooze_speed: 600       # mm/min
+gcode:
+    RESPOND MSG="_UNBOUND_M600_OWN only holds your own M600 values - nothing to run."
+
+# Your own empty-toolhead action: remove the '#' in front of the four lines below and write what should happen.
+# UNBOUND_FILA_EMPTY then calls it with MODE=<work mode> (1 and 2: the AMS feeds the print, 3: standalone)
+# instead of its own answer, in a print only. Left commented, the kit's answer stays (see fila_empty_action).
+#[gcode_macro _UNBOUND_FILA_EMPTY_OWN]
+#description: internal - your own action for a print running with an empty toolhead
+#gcode:
+#    PAUSE
+#@ENDFEAT
+
+#@FEAT presence | "Is it plugged in?" indicators for the AMS and a USB stick (display only)
+# -----------------------------------------------------------------------------
+# TWO INDICATORS THAT ARE READ, NOT OPERATED
+# -----------------------------------------------------------------------------
+# Mainsail and Fluidd never showed whether the AMS or a USB stick was connected.
+# M117 / SET_DISPLAY_TEXT is the wrong place for that -- it is one shared line and
+# the macros in this very file overwrite it -- and a permanent widget would mean
+# forking Mainsail, which every Mainsail update then deletes.
+#
+# Both interfaces do render one thing permanently and by name: a filament sensor,
+# with a coloured state. arco_presence_sensor publishes these two as exactly
+# that, so they appear under Miscellaneous with no fork and no patch.
+#
+# They are DISPLAY ONLY. Neither has a runout script, neither can pause a print,
+# and neither can be switched off from the interface -- the extra answers the
+# toggle politely and stays on, so a click cannot grey out the light.
+#
+# The AMS state is NOT measured here: arco_ams owns that question (its port is open
+# = the unit is plugged in), and this only shows its answer, so the indicator and the
+# driver can never disagree.
+# -----------------------------------------------------------------------------
+[arco_presence_sensor AMS]
+printer_object: arco_ams
+status_field: connected
+
+# Where our own udev automount puts a stick (system/arco-usb-mount). Checked as a MOUNT, not
+# as a path: the directory is created once and stays behind when the stick is pulled.
+[arco_presence_sensor USB_Stick]
+mount_point: /home/mks/printer_data/gcodes/USB
+#@ENDFEAT
+
+#@FEAT z_offset_test | Z offset from a printed test: a row of fields at different offsets, pick the best one (UNBOUND_Z_OFFSET_TEST)
+# ───── The Z offset from what it is for: the first layer ─────
+# WHY NOT WITH A SHEET UNDER THE NOZZLE (CAL_Z_OFFSET, taken out on 2026-12-26). On this printer the nozzle is the
+# probe, so the Z offset is only the small amount the nozzle travels on after touching until the load cells report,
+# a window of a few hundredths. A sheet can only add a mistake: stopping before it truly grips gives a value several
+# times too large. And it measures at one nozzle temperature, while a print probes at 140 C and prints hotter -- the
+# hot end grows by a few hundredths in between, which the sheet never sees.
+#
+# WHAT THIS DOES INSTEAD. It runs the start of a real print (nozzle 140 C, bed at temperature, home, mesh, heat
+# up, tell the AMS) and prints FIELDS single-layer fields in a row at the front of the bed, each STEP mm further
+# from the bed than its left neighbour, the middle one at the offset the printer runs on. Then it asks which
+# field looks best and turns that into [probe] z_offset. No tool, no feel, and no way to land far outside the
+# window: the answer is one of the fields (or the middle between two of them).
+#
+# WHY THE MIDDLE OF THE BED. The mesh under the fields is what carries the offset (z_offset acts only through
+# the mesh on this printer), so the fields belong where prints are laid. The row stood at the front edge at
+# first, and the value picked there (-0.14) left a print in the middle of the bed in the air, where -0.03 was
+# right (2026-11-27). The row starts 15 mm behind the centre, so the spot where Z homes stays free of it.
+#
+# WHY A LEAD-IN LINE BEFORE EVERY FIELD. Only field 1 had a line in front of it; the others began right after
+# the travel from their neighbour, with whatever the nozzle had lost or picked up on the way -- thin first
+# lines in one field, a dragged blob in another, and neither says anything about the offset (2026-11-28). Now
+# every field starts with LEAD mm of line 2.5 mm in front of it that runs into its first corner without a
+# stop: the field begins from a full nozzle, and what the nozzle carried stays in the line.
+#
+# WHY THE MESH IS TOUCHED THREE TIMES, AT THE PRINT'S SPEED. A single touch at 5 mm/s comes in levels about 0.026
+# mm apart -- more than the step between two fields -- so each point is touched MESH_SAMPLES times and the median
+# counts. The speed is the one every other probing uses (5 mm/s, 2026-12-02): the offset found here is applied to
+# prints whose mesh is probed at 5 mm/s, and a piezo probe triggers a little differently at another speed. It
+# was 2 mm/s until then (steadier by itself: two passes 0.004 to 0.006 mm rms apart against 0.009 to 0.015 at
+# 5 mm/s, 2026-11-28); MESH_SPEED=2 still gives that. It costs about two minutes.
+#
+# WHY FLOW 0.95. At FLOW=1 a field gets exactly height x spacing of plastic per mm. Most filaments are printed
+# with a flow ratio a little under 1, and a field that is too full looks "too close" at the right height: the
+# answer then lands too far from the bed, by about 0.025 mm for every 10 % at this layer height. FLOW= takes
+# the filament's own flow ratio when it is known.
+#
+# WHY A MESH PROFILE OF ITS OWN. The fields need a mesh measured now, with the current z_offset. Measuring into
+# `default` would leave a narrow strip as the printer's saved mesh once the result is saved. So the strip goes
+# into `z_offset_test`, which is removed again before the question is asked; saving then writes z_offset and
+# nothing else. Side effect: Klipper's "configuration has been updated" flag is set from then on even when the
+# answer is "later" -- there is nothing behind it to save.
+#
+# WHY THE THICK LAYER. 0.25 mm keeps the closest field 0.19 mm off the bed by command, so a printer still on
+# z_offset 0 does not drag the nozzle over the plate. The offset is a shift, it is the same for any layer height.
+#
+# WHY ARCO_AMS_FEED AND NOT THE PRINT START. This is no print job: nothing sends a tool change, and the work mode
+# alone does not make the AMS feed -- the extruder then pulls against a standing AMS as soon as the slack is gone.
+# ARCO_AMS_FEED ENABLE=1 names the slot in the head and opens the feeding, ENABLE=0 puts the AMS back to rest. If
+# the macro stops with an error in between, arco_ams ends the feeding by itself. Without an AMS neither is sent.
+#
+# WHERE THE TEMPERATURES COME FROM, AND WHY IT NEVER GUESSES. A field that does not stick says nothing about the
+# offset: with PLA temperatures on PETG only the closest field stays on the bed and there is nothing to choose
+# from. So the temperatures come from, in this order: TEMP and BED as given; MATERIAL= looked up in
+# _UNBOUND_Z_OFFSET_MATERIALS (the display's presets); the AMS slot in the head, whose saved load temperature is
+# the filament's processing temperature + 10. When none of these says it, the macro asks for the material and
+# prints nothing. Every refusal that does not depend on the temperature comes before that question, so nobody
+# answers it only to be turned away.
+#
+# WHY THE DISPLAY LINES. The touch display cannot show Klipper's prompts; it listens for
+# `RESPOND PREFIX=arcoscreen-zoffset` lines and draws its own pages: `material NAME:nozzle:bed ...` (question
+# open), `start nozzle bed` (the run begins), `phase warm|home|mesh|heat|field n fields|finish` (where it
+# stands), `pick fields base step center` (row printed, pick open),
+# `chosen field z_offset` (applied, save open), `same field z_offset` (the field the printer already runs on:
+# nothing to save, `end` follows), `end` (closed without more). Every Later / Cancel goes through
+# _UNBOUND_Z_OFFSET_CLOSE, so both closes happen together.
+#
+#   UNBOUND_Z_OFFSET_TEST [TEMP=<C> BED=<C> | MATERIAL=PLA|PETG|ABS] [STEP=0.02] [CENTER=0] [FIELDS=7]
+#     TEMP     first-layer nozzle temperature of the filament that is loaded (PLA about 220, PETG about 240)
+#     BED      its bed temperature (PLA about 60, PETG about 80); TEMP and BED go together
+#     MATERIAL instead of TEMP and BED: the temperatures of _UNBOUND_Z_OFFSET_MATERIALS; with an AMS it is
+#              also saved as the loaded slot's material (arco_ams_temp<n>), so the question comes once per slot
+#     STEP     distance between neighbouring fields; 0.01 for a second, finer run
+#     CENTER   shift of the whole row, + is further from the bed (the dialog sets it for a repeat)
+#     FLOW     flow ratio of the filament, 0.8 to 1.2 (0.95; the value its slicer profile uses, when known)
+#     Y        front edge of the row (165: just behind the middle of the bed)
+#     LEAD     length of the lead-in line in front of every field, 0 to 20 mm (12; 0 = none)
+#     MESH_SPEED   speed of the touches of this run's mesh, 1 to 5 mm/s (5, the speed of every other probing)
+#     MESH_SAMPLES touches per mesh point, 1 to 5, the median counts (3)
+#     SOAK     minutes at the print temperature before the first field, 0 to 10 (0); with an AMS over the chute
+#     PURGE    with an AMS: mm purged into the chute after heating, before the prime line (30; ARCO_AMS_PURGE)
+#   UNBOUND_Z_OFFSET_PICK FIELD=<n>   the answer, for the console when the dialog is gone; 4.5 = between 4 and 5
+[gcode_macro _UNBOUND_Z_OFFSET_MATERIALS]
+description: internal - the materials the Z offset test offers, with nozzle and bed temperature
+# The display's load buttons (230 / 250 / 270 C = processing temperature + 10) minus 10, so a test answered in
+# Mainsail prints like one answered on the display. The question, its buttons, the display line and the
+# MATERIAL= lookup all read this one table; the bed follows the same classes as for a saved AMS slot.
+variable_table: {'PLA': [220, 60], 'PETG': [240, 80], 'ABS': [260, 100]}
+gcode:
+    {% set table = printer['gcode_macro _UNBOUND_Z_OFFSET_MATERIALS'].table %}
+    RESPOND PREFIX="Z-OFFSET:" MSG="materials for UNBOUND_Z_OFFSET_TEST MATERIAL=:{% for name, tb in table.items() %} {name} {tb[0]}/{tb[1]}{% endfor %}"
+
+[gcode_macro UNBOUND_Z_OFFSET_TEST]
+description: Print a row of first-layer fields at different Z offsets, then ask which one is best
+variable_done: 0
+variable_running: 0
+variable_base: 0.0
+variable_step: 0.0
+variable_center: 0.0
+variable_fields: 0
+variable_temp: 0
+variable_bed: 0
+variable_flow: 0.95
+variable_y: 165.0
+variable_h: 0.25
+gcode:
+    {% set step   = params.STEP|default(0.02)|float %}
+    {% set center = params.CENTER|default(0)|float %}
+    {% set fields = params.FIELDS|default(7)|int %}
+    {% set size   = params.SIZE|default(22)|float %}
+    {% set gap    = params.GAP|default(5)|float %}
+    {% set h      = params.H|default(0.25)|float %}
+    {% set s      = params.SPACING|default(0.45)|float %}
+    {% set flow   = params.FLOW|default(0.95)|float %}
+    {% set fr     = (params.SPEED|default(25)|float * 60)|int %}
+    {% set purge  = params.PURGE|default(30)|float %}
+    {% set lead   = [[params.LEAD|default(12)|float, 0]|max, [20, size - 2]|min]|min %}
+    {% set mspeed = [[params.MESH_SPEED|default(5)|float, 1]|max, 5]|min %}
+    {% set msamp  = [[params.MESH_SAMPLES|default(3)|int, 1]|max, 5]|min %}
+    {% set soak   = [[params.SOAK|default(0)|float, 0]|max, 10]|min %}
+    # A slicer prints its first layer gently; a macro inherits the machine limit (40000 mm/s^2 on the Arco), and
+    # every line of a field ends in a hard reversal. So the fields get a first-layer acceleration of their own
+    # and the limit comes back afterwards.
+    {% set accel  = params.ACCEL|default(500)|float %}
+    {% set accel_was = printer.toolhead.max_accel %}
+    {% set cx     = params.X|default(150)|float %}
+    {% set y0     = params.Y|default(165)|float %}
+    {% set G      = printer['gcode_macro GLOBAL_PARAM'] %}
+    {% set old    = printer.configfile.settings.probe.z_offset|float %}
+    {% set mid    = (fields - 1) / 2.0 %}
+    {% set lowest = center - mid * step %}
+    {% set highest = center + mid * step %}
+    {% set x0     = cx - (fields * size + (fields - 1) * gap) / 2 %}
+    {% set x1     = x0 + fields * size + (fields - 1) * gap %}
+    {% set y1     = y0 + size %}
+    {% set n      = (size / s)|int %}
+    # filament per mm of line: a solid layer needs height x spacing of plastic per mm
+    {% set epmm   = h * s * flow / (3.14159265 * 0.875 * 0.875) %}
+
+    {% if printer.print_stats.state in ('printing', 'paused') %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: not while a print is running or paused")}
+    {% endif %}
+    {% if fields < 3 or fields > 9 or fields % 2 == 0 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: FIELDS must be 3, 5, 7 or 9")}
+    {% endif %}
+    {% if step < 0.005 or step > 0.03 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: STEP must be 0.005 to 0.03 mm")}
+    {% endif %}
+    {% if h < 0.2 or h > 0.3 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: H must be 0.2 to 0.3 mm")}
+    {% endif %}
+    {% if flow < 0.7999 or flow > 1.2001 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: FLOW must be 0.8 to 1.2 (the filament's flow ratio in the slicer, 0.95 when unknown)")}
+    {% endif %}
+    # Each field stands for one z_offset (the current one minus its shift), and how close the nozzle really comes
+    # depends on that value alone, not on where the row started. Closer than +0.06 is refused: on a printer whose
+    # true offset is 0 that field still prints 0.19 mm off the bed, and no Arco measured so far needs a positive one.
+    {% if old - highest < -0.2001 or old - lowest > 0.0601 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: this row would cover a z_offset of %.3f to %.3f mm, allowed is -0.20 to 0.06 - nothing started" % (old - highest, old - lowest))}
+    {% endif %}
+    {% if x0 < 12 or x1 > printer.toolhead.axis_maximum.x - 12 or y0 < 18 or y1 > printer.toolhead.axis_maximum.y - 40 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: the row does not fit on the bed with these values")}
+    {% endif %}
+    # with an AMS: everything ARCO_AMS_FEED would refuse later is refused here, before anything heats up. The
+    # driver check comes first: loading filament would not get past it.
+    {% set ams = printer.arco_ams is defined and printer.arco_ams.connected and printer.arco_ams.responsive %}
+    {% if ams and printer.arco_ams.feeding is not defined %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: this AMS driver cannot feed for a macro yet (no ARCO_AMS_FEED) - update the kit")}
+    {% endif %}
+    # No filament: the refusal says how to load it. With an AMS the run feeds from the loaded slot, so a slot must
+    # be loaded (not only filament in the head); without one LOAD_FILAMENT takes no SLOT.
+    {% if ams and (not printer.arco_ams.filament_present or not printer.arco_ams.loaded) %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: no filament loaded - load an AMS slot first (AMS page on the display, or LOAD_FILAMENT SLOT=<n>)")}
+    {% endif %}
+    {% if not ams and printer.arco_ams is defined and not printer.arco_ams.filament_present %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: no filament loaded - load filament first (Filament page on the display, or LOAD_FILAMENT)")}
+    {% endif %}
+
+    # the temperatures: given, by material, from the AMS slot, or not known (then the question below)
+    {% set table = printer['gcode_macro _UNBOUND_Z_OFFSET_MATERIALS'].table %}
+    {% set temp = 0 %}
+    {% set bed = -1 %}
+    {% set src = '' %}
+    {% if params.TEMP is defined and params.BED is defined %}
+        {% set temp = params.TEMP|int %}
+        {% set bed = params.BED|int %}
+        {% set src = 'given' %}
+    {% elif params.TEMP is defined or params.BED is defined %}
+        {action_raise_error("UNBOUND_Z_OFFSET_TEST: TEMP and BED go together, for example TEMP=220 BED=60 for PLA - or give MATERIAL=PLA, PETG or ABS")}
+    {% elif params.MATERIAL is defined %}
+        {% set mat = params.MATERIAL|upper %}
+        {% if mat not in table %}
+            {action_raise_error("UNBOUND_Z_OFFSET_TEST: MATERIAL must be one of %s" % table.keys()|join(', '))}
+        {% endif %}
+        {% set temp = table[mat][0]|int %}
+        {% set bed = table[mat][1]|int %}
+        {% set src = 'material' %}
+    {% elif ams and printer.save_variables is defined %}
+        # The slot's saved load temperature is the processing temperature + 10; the bed follows the nozzle in
+        # the classes of the material table (PLA under 230, PETG under 250, hotter than that ABS).
+        {% set slot = printer.arco_ams.loaded|int %}
+        {% set saved = printer.save_variables.variables['arco_ams_temp%d' % slot]|default(0)|float %}
+        {% set nozzle = (saved - 10)|int %}
+        {% if nozzle >= 180 and nozzle <= 300 %}
+            {% set temp = nozzle %}
+            {% set bed = 60 if nozzle < 230 else (80 if nozzle < 250 else 100) %}
+            {% set src = 'ams' %}
+        {% endif %}
+    {% endif %}
+
+    {% if src == '' %}
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND TYPE=command MSG="action:prompt_begin Z offset test: material"
+    RESPOND TYPE=command MSG="action:prompt_text Which filament is loaded? The fields are printed at its temperatures."
+    RESPOND TYPE=command MSG="action:prompt_text Flow {'%.2f' % flow}. When the slicer profile of this filament uses another flow ratio, start the test with it: UNBOUND_Z_OFFSET_TEST FLOW=<ratio>."
+    RESPOND TYPE=command MSG="action:prompt_button_group_start"
+        {% for name, tb in table.items() %}
+    RESPOND TYPE=command MSG="action:prompt_button {name} {tb[0]}/{tb[1]}|UNBOUND_Z_OFFSET_TEST MATERIAL={name}{% for k, v in params|dictsort if k not in ('TEMP', 'BED', 'MATERIAL') %} {k}={v}{% endfor %}|primary"
+        {% endfor %}
+    RESPOND TYPE=command MSG="action:prompt_button_group_end"
+    RESPOND TYPE=command MSG="action:prompt_footer_button Cancel|_UNBOUND_Z_OFFSET_CLOSE|secondary"
+    RESPOND TYPE=command MSG="action:prompt_show"
+    RESPOND PREFIX=arcoscreen-zoffset MSG="material{% for name, tb in table.items() %} {name}:{tb[0]}:{tb[1]}{% endfor %}"
+    RESPOND PREFIX="Z-OFFSET:" MSG="which filament is loaded? Answer in the dialog, or run UNBOUND_Z_OFFSET_TEST MATERIAL={table.keys()|join('|')} (or TEMP= BED=). Nothing started."
+    {% else %}
+        {% if temp < 180 or temp > 300 or bed < 0 or bed > 110 %}
+            {action_raise_error("UNBOUND_Z_OFFSET_TEST: TEMP must be 180 to 300, BED 0 to 110")}
+        {% endif %}
+
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=done VALUE=0
+    # A macro stops at the first command that fails, and everything after it -- heaters off, the AMS feed off,
+    # the offset and the mesh back -- did not happen (2026-11-30). The guard is armed now; its timer waits for
+    # the G-code lock, so it runs the moment this macro is over, and cleans up when `running` is still set.
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=running VALUE=1
+    UPDATE_DELAYED_GCODE ID=_UNBOUND_Z_OFFSET_GUARD DURATION=1
+        # (2026-12-14) This is one macro of 10 to 20 minutes and no print job: a CANCEL_PRINT or PAUSE sent meanwhile
+        # waited until it was over, and ended at most the heat soak. unbound_soak's stop watch notes such a request,
+        # and _UNBOUND_Z_OFFSET_STOP_CHECK between the steps below stops the test there (the guard then cleans up).
+        {% if printer.unbound_soak is defined %}
+    _UNBOUND_STOP_WATCH ENABLE=1
+        {% endif %}
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND PREFIX=arcoscreen-zoffset MSG="start {temp} {bed}"
+        # The answer to the question is the slot's material from now on: saved as a load by hand saves it (load
+        # temperature = processing + 10), so the next test, an unload and the display know it without asking.
+        {% if src == 'material' and ams and printer.save_variables is defined %}
+    SAVE_VARIABLE VARIABLE=arco_ams_temp{printer.arco_ams.loaded|int} VALUE={temp + 10}
+    RESPOND PREFIX="Z-OFFSET:" MSG="saved for AMS slot {printer.arco_ams.loaded|int}: {params.MATERIAL|upper}, load temperature {temp + 10} C"
+        {% endif %}
+        {% if src == 'ams' %}
+    RESPOND PREFIX="Z-OFFSET:" MSG="AMS slot {slot} is loaded at {saved|int} C: the test prints at nozzle {temp} C, bed {bed} C."
+        {% endif %}
+    RESPOND PREFIX="Z-OFFSET:" MSG="test print: {fields} fields, {'%.3f' % step} mm apart, for a z_offset of {'%.3f' % (old - lowest)} (left) to {'%.3f' % (old - highest)} (right). The printer runs on {'%.3f' % old}. About {(10 + soak)|int} minutes once it is warm."
+    RESPOND PREFIX="Z-OFFSET:" MSG="the fields are printed at flow {'%.2f' % flow}. The right value is the flow ratio this filament has in your slicer profile (FLOW=, 0.8 to 1.2)."
+        {% if printer.unbound_soak is defined %}
+    RESPOND PREFIX="Z-OFFSET:" MSG="to stop the test: CANCEL_PRINT in the console - it stops after the step that runs (heating, homing, the mesh, a field)."
+        {% endif %}
+
+    # the start of a real print, step for step (the Orca profiles' start G-code). The `phase` lines tell the
+    # display where the run stands (its progress page); each goes out when the macro reaches it, so one that
+    # follows a waiting command (M109, M190, G28, the mesh) comes when that command is done.
+    SET_GCODE_OFFSET Z=0
+    M107
+    G90
+    RESPOND PREFIX=arcoscreen-zoffset MSG="phase warm"
+    M104 S140
+    M140 S{bed}
+    M109 S140
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    M190 S{bed}
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    RESPOND PREFIX=arcoscreen-zoffset MSG="phase home"
+    G28
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    M106 S255
+    RESPOND PREFIX=arcoscreen-zoffset MSG="phase mesh"
+    BED_MESH_CALIBRATE PROFILE=z_offset_test MESH_MIN={(x0 - 2)|round(1)},{(y0 - 7)|round(1)} MESH_MAX={(x1 + 2)|round(1)},{(y1 + 2)|round(1)} PROBE_COUNT={[fields, 4]|max},4 PROBE_SPEED={mspeed} SAMPLES={msamp} SAMPLES_RESULT=median
+    M106 S0
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    G21
+    M83
+    G1 Z5 F600
+    RESPOND PREFIX=arcoscreen-zoffset MSG="phase heat"
+    M104 S{temp}
+        {% if ams %}
+    # with the AMS: heat up over the chute and purge there, wipe, then the prime line (2026-11-23) --
+    # what oozes while the nozzle heats falls into the chute, and the line starts from a full, clean nozzle.
+    # The purge ends with 2 mm pulled back, which the shorter push before the line gives back.
+    # TEMP= on the feed: the nozzle is waited for at the chute BEFORE the AMS is told to feed. Told first, it
+    # waited 20 s for filament to be drawn, reported +PAUSE:c and stopped feeding (2026-11-27).
+            {% if soak > 0 %}
+    # SOAK: the mesh is touched at 140 C and the nozzle grows by about 0.05 mm on its way to the print
+    # temperature. A row printed at once may drift closer from field to field while the head keeps warming
+    # (2026-11-28: the smoothest field was the last one in every row). The wait is over the chute, so what oozes
+    # falls there; the purge after it gives a clean nozzle as always.
+    _UNBOUND_TO_CHUTE
+    M109 S{temp}
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    RESPOND PREFIX="Z-OFFSET:" MSG="waiting {'%g' % soak} min at {temp} C before the first field (SOAK)"
+    # a wait that gives way to a cancel (2026-12-14; a plain G4 held everything for up to 10 minutes)
+    {'_UNBOUND_STOPPABLE_WAIT SECONDS=%d' % (soak * 60)|int if printer.unbound_soak is defined else 'G4 P%d' % (soak * 60000)|int}
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+            {% endif %}
+    ARCO_AMS_FEED ENABLE=1 TEMP={temp}
+    ARCO_AMS_PURGE LENGTH={purge} TEMP={temp}
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    G90
+    G1 Z5 F600
+        {% else %}
+    # without the AMS: heat up over the start of the prime line, so what oozes meanwhile lands where it begins
+    G1 X{x0|round(3)} Y{(y0 - 5)|round(3)} F6000
+    M109 S{temp}
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+            {% if soak > 0 %}
+    RESPOND PREFIX="Z-OFFSET:" MSG="waiting {'%g' % soak} min at {temp} C before the first field (SOAK)"
+    {'_UNBOUND_STOPPABLE_WAIT SECONDS=%d' % (soak * 60)|int if printer.unbound_soak is defined else 'G4 P%d' % (soak * 60000)|int}
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+            {% endif %}
+        {% endif %}
+
+    SET_VELOCITY_LIMIT ACCEL={[accel_was, accel]|min}
+    # prime line in front of field 1 -- it is also what marks field 1
+    G90
+    G1 X{x0|round(3)} Y{(y0 - 5)|round(3)} F6000
+    G1 Z{h} F600
+    G1 E{2.5 if ams else 4} F300
+    G1 X{(x0 + 40)|round(3)} E{(40 * epmm * 1.5)|round(5)} F{fr}
+    G1 E-0.8 F2400
+
+        {% for i in range(fields) %}
+            {% set d  = center + (i - mid) * step %}
+            {% set fx = x0 + i * (size + gap) %}
+    # sent when the field's moves are queued, a second or two before the nozzle gets there (no M400: a stop
+    # between fields would leave a blob)
+    _UNBOUND_Z_OFFSET_STOP_CHECK
+    RESPOND PREFIX=arcoscreen-zoffset MSG="phase field {i + 1} {fields}"
+    G1 Z{h + 1} F600
+    SET_GCODE_OFFSET Z={d|round(4)} MOVE=0
+            {% if lead > 0 %}
+    # the lead-in: towards the field's first corner, then into the field without a stop
+    G1 X{(fx + lead)|round(3)} Y{(y0 - 2.5)|round(3)} F6000
+    G1 Z{h} F600
+    G1 E0.8 F2400
+    G1 X{fx|round(3)} E{(lead * epmm)|round(5)} F{fr}
+    G1 Y{y0|round(3)} E{(2.5 * epmm)|round(5)} F{fr}
+            {% else %}
+    G1 X{fx|round(3)} Y{y0|round(3)} F6000
+    G1 Z{h} F600
+    G1 E0.8 F2400
+            {% endif %}
+            {% for j in range(n) %}
+    G1 Y{(y1 if j % 2 == 0 else y0)|round(3)} E{(size * epmm)|round(5)} F{fr}
+                {% if j < n - 1 %}
+    G1 X{(fx + (j + 1) * s)|round(3)} E{(s * epmm)|round(5)} F{fr}
+                {% endif %}
+            {% endfor %}
+    G1 E-0.8 F2400
+        {% endfor %}
+
+    SET_VELOCITY_LIMIT ACCEL={accel_was}
+    # away from the fields, everything off, the saved mesh back
+    G1 Z{h + 1} F600
+    SET_GCODE_OFFSET Z=0 MOVE=0
+    _UNBOUND_LIFT DZ=15
+    G1 X{G.g_wait_pause_x} Y{G.g_bottom_print_y} F3000
+    M400
+    RESPOND PREFIX=arcoscreen-zoffset MSG="phase finish"
+        {% if ams %}
+    ARCO_AMS_FEED ENABLE=0
+        {% endif %}
+    TURN_OFF_HEATERS
+    M107
+    BED_MESH_PROFILE REMOVE=z_offset_test
+    _UNBOUND_LOAD_MESH
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=base VALUE={old}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=step VALUE={step}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=center VALUE={center}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=fields VALUE={fields}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=temp VALUE={temp}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=bed VALUE={bed}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=flow VALUE={flow}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=y VALUE={y0}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=h VALUE={h}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=done VALUE=1
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=running VALUE=0
+        {% if printer.unbound_soak is defined %}
+    _UNBOUND_STOP_WATCH ENABLE=0
+        {% endif %}
+    _UNBOUND_Z_OFFSET_DIALOG
+    {% endif %}
+
+# (2026-12-14) Between the steps of UNBOUND_Z_OFFSET_TEST: a CANCEL_PRINT or PAUSE sent while it runs (noted by
+# unbound_soak's stop watch, printer.unbound_soak.stop_requested) stops the test here. Off the fields first, then
+# the error of _UNBOUND_Z_OFFSET_STOPPED ends the test macro (a raise in the template would come before the lift:
+# the whole template is rendered before its first command), and _UNBOUND_Z_OFFSET_GUARD_CHECK cleans up.
+[gcode_macro _UNBOUND_Z_OFFSET_STOP_CHECK]
+description: internal - stops the Z offset test when a cancel or pause was sent while it runs
+gcode:
+    {% if printer.unbound_soak is defined and printer.unbound_soak.stop_requested|default('') %}
+    _UNBOUND_LIFT DZ=10
+    _UNBOUND_Z_OFFSET_STOPPED
+    {% endif %}
+
+[gcode_macro _UNBOUND_Z_OFFSET_STOPPED]
+description: internal - ends the Z offset test after a cancel or pause
+gcode:
+    {% set word = printer.unbound_soak.stop_requested|default('') if printer.unbound_soak is defined else '' %}
+    {action_raise_error("UNBOUND_Z_OFFSET_TEST stopped: %s was sent while it ran. Heaters off, nothing saved." % (word or 'a cancel'))}
+
+[delayed_gcode _UNBOUND_Z_OFFSET_GUARD]
+# armed by UNBOUND_Z_OFFSET_TEST; the check is a macro of its own so it reads `running` when it runs (after the
+# test), not when the timer fired (during it)
+gcode:
+    _UNBOUND_Z_OFFSET_GUARD_CHECK
+
+[gcode_macro _UNBOUND_Z_OFFSET_GUARD_CHECK]
+description: internal - cleans up after a Z offset test that stopped on an error
+gcode:
+    {% if printer['gcode_macro UNBOUND_Z_OFFSET_TEST'].running|int == 1 %}
+    SET_GCODE_VARIABLE MACRO=UNBOUND_Z_OFFSET_TEST VARIABLE=running VALUE=0
+    TURN_OFF_HEATERS
+    M107
+    SET_GCODE_OFFSET Z=0 MOVE=0
+        {% set pc = printer.configfile.settings.printer if printer.configfile is defined else {} %}
+        {% if pc.max_accel is defined %}
+    SET_VELOCITY_LIMIT ACCEL={pc.max_accel}
+        {% endif %}
+        {% if 'z_offset_test' in printer.bed_mesh.profiles %}
+    BED_MESH_PROFILE REMOVE=z_offset_test
+        {% endif %}
+        # the saved mesh back only on a homed Z (2026-12-14): a CANCEL_PRINT that stopped the test may have run first,
+        # its M84 forgot the home, and a mesh active on an unhomed Z refuses every X/Y move ("Must home axis first")
+        {% set th = printer.toolhead if printer.toolhead is defined else {} %}
+        {% if 'z' in th.homed_axes|default('xyz') %}
+    _UNBOUND_LOAD_MESH
+        {% else %}
+    BED_MESH_CLEAR
+        {% endif %}
+    _UNBOUND_Z_OFFSET_CLOSE
+        {% set stopped = printer.unbound_soak.stop_requested|default('') if printer.unbound_soak is defined else '' %}
+        {% if stopped %}
+    RESPOND MSG="Z offset test stopped ({stopped}): heaters off, nothing changed."
+        {% else %}
+    RESPOND TYPE=error MSG="Z offset test stopped by an error: heaters off, nothing changed. The message above says why."
+        {% endif %}
+        {% if printer.unbound_soak is defined %}
+    _UNBOUND_STOP_WATCH ENABLE=0
+        {% endif %}
+        {% if printer.arco_ams is defined %}
+    ARCO_AMS_FEED ENABLE=0
+        {% endif %}
+    {% endif %}
+
+[gcode_macro _UNBOUND_Z_OFFSET_DIALOG]
+description: internal - asks which field of the Z offset test is the best
+# The two repeat buttons move the whole row by all but one field, so the old edge field shows up again at the
+# other edge and the two prints can be compared. They carry the finished run's temperatures and field count, so
+# the repeat prints the same filament the same way. A repeat the test would refuse (outside -0.20 to 0.06) gets
+# no button.
+gcode:
+    {% set m = printer['gcode_macro UNBOUND_Z_OFFSET_TEST'] %}
+    {% set shift = (m.fields|int - 1) * m.step|float %}
+    {% set half = (m.fields|int - 1) / 2.0 * m.step|float %}
+    {% set far_ok = m.base|float - (m.center|float + shift + half) >= -0.2001 %}
+    {% set near_ok = m.base|float - (m.center|float - shift - half) <= 0.0601 %}
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND TYPE=command MSG="action:prompt_begin Z offset test"
+    RESPOND TYPE=command MSG="action:prompt_text Pick the smoothest field: no gaps between the lines and no ridges."
+    RESPOND TYPE=command MSG="action:prompt_text Ridges or a see-through field: the nozzle is too close. Separate round lines: too far."
+    RESPOND TYPE=command MSG="action:prompt_text Field 1 (left, behind the single line) is z_offset {'%.3f' % (m.base|float - m.center|float + half)} mm, field {m.fields|int} (right) is {'%.3f' % (m.base|float - m.center|float - half)} mm, each {'%.3f' % m.step|float} mm further from the bed than its left neighbour."
+    RESPOND TYPE=command MSG="action:prompt_button_group_start"
+    {% for i in range(m.fields|int) %}
+    RESPOND TYPE=command MSG="action:prompt_button {i + 1}|UNBOUND_Z_OFFSET_PICK FIELD={i + 1}|primary"
+    {% endfor %}
+    RESPOND TYPE=command MSG="action:prompt_button_group_end"
+    {% if far_ok %}
+    RESPOND TYPE=command MSG="action:prompt_button All too close - print a row further away|UNBOUND_Z_OFFSET_TEST TEMP={m.temp|int} BED={m.bed|int} CENTER={'%.4f' % (m.center|float + shift)} STEP={m.step} FIELDS={m.fields|int} Y={m.y|float} FLOW={m.flow|float} H={m.h|float}|secondary"
+    {% endif %}
+    {% if near_ok %}
+    RESPOND TYPE=command MSG="action:prompt_button All too far - print a row closer|UNBOUND_Z_OFFSET_TEST TEMP={m.temp|int} BED={m.bed|int} CENTER={'%.4f' % (m.center|float - shift)} STEP={m.step} FIELDS={m.fields|int} Y={m.y|float} FLOW={m.flow|float} H={m.h|float}|secondary"
+    {% endif %}
+    RESPOND TYPE=command MSG="action:prompt_footer_button Later|_UNBOUND_Z_OFFSET_CLOSE|secondary"
+    RESPOND TYPE=command MSG="action:prompt_show"
+    RESPOND PREFIX=arcoscreen-zoffset MSG="pick {m.fields|int} {'%.3f' % m.base|float} {m.step|float} {m.center|float}"
+    RESPOND PREFIX="Z-OFFSET:" MSG="pick a field in the dialog, or UNBOUND_Z_OFFSET_PICK FIELD=<n> - FIELD=4.5 is the value between fields 4 and 5."
+
+[gcode_macro UNBOUND_Z_OFFSET_PICK]
+description: Answer the Z offset test - FIELD=<n>, counted from the left; 4.5 = between fields 4 and 5
+# Z_OFFSET_APPLY_PROBE is Klipper's own way from "the nozzle should be this much higher" to [probe] z_offset:
+# new = old - gcode offset. Raising the nozzle makes z_offset more negative, which on this printer means further
+# from the bed. The value is only pending afterwards; the dialog that follows offers the save. Picking again
+# before saving is fine: the pending value is replaced. A half field is the middle between two neighbours, for
+# when one looks a little too close and the next a little too far; the same formula gives it.
+gcode:
+    {% set m = printer['gcode_macro UNBOUND_Z_OFFSET_TEST'] %}
+    {% set old = printer.configfile.settings.probe.z_offset|float %}
+    {% set field = params.FIELD|default(0)|float %}
+    {% set name = '%g' % field %}
+    {% if m.done|int != 1 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_PICK: no finished test to answer - run UNBOUND_Z_OFFSET_TEST (a Klipper restart forgets the last one)")}
+    {% endif %}
+    # a dialog left open answered during a print set the print's own G-code offset to 0 (2026-11-30)
+    {% if printer.print_stats.state|default('') in ('printing', 'paused') %}
+        {action_raise_error("UNBOUND_Z_OFFSET_PICK: not while a print is running or paused - answer after it")}
+    {% endif %}
+    {% if field < 1 or field > m.fields|int or (field * 2 - (field * 2)|round)|abs > 0.001 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_PICK: FIELD must be 1 to %d in steps of 0.5 (4.5 = between fields 4 and 5)" % m.fields|int)}
+    {% endif %}
+    {% if (old - m.base|float)|abs > 0.0001 %}
+        {action_raise_error("UNBOUND_Z_OFFSET_PICK: z_offset has changed since the test was printed - print it again")}
+    {% endif %}
+    {% set d = m.center|float + (field - 1 - (m.fields|int - 1) / 2.0) * m.step|float %}
+    {% set new = old - d %}
+    RESPOND TYPE=command MSG="action:prompt_end"
+    {% if d|abs < 0.0005 %}
+        RESPOND PREFIX="Z-OFFSET:" MSG="field {name} is the offset the printer already runs on ({'%.3f' % old} mm). Nothing to change."
+        # the display says it too, instead of closing without a word (2026-11-23)
+        RESPOND PREFIX=arcoscreen-zoffset MSG="same {name} {'%.3f' % old}"
+        _UNBOUND_Z_OFFSET_CLOSE
+    {% else %}
+        SET_GCODE_OFFSET Z={d|round(4)} MOVE=0
+        Z_OFFSET_APPLY_PROBE
+        SET_GCODE_OFFSET Z=0 MOVE=0
+        RESPOND TYPE=command MSG="action:prompt_begin Z offset chosen"
+        RESPOND TYPE=command MSG="action:prompt_text Field {name}: {'%.3f' % new} mm. Running on {'%.3f' % old} mm right now."
+        RESPOND TYPE=command MSG="action:prompt_text Saving writes the value into printer.cfg and restarts Klipper. Measure a fresh bed mesh afterwards: the stored one was measured with the old value and still carries it. A print measures its own."
+        {% if field == 1 or field == m.fields|int %}
+        RESPOND TYPE=command MSG="action:prompt_text This was a field at the edge of the row. Save, then run the test once more - the best one may lie beyond it."
+        {% endif %}
+        RESPOND TYPE=command MSG="action:prompt_button_group_start"
+        RESPOND TYPE=command MSG="action:prompt_button Save and restart|_UNBOUND_Z_OFFSET_SAVE|primary"
+        RESPOND TYPE=command MSG="action:prompt_button_group_end"
+        RESPOND TYPE=command MSG="action:prompt_footer_button Later|_UNBOUND_Z_OFFSET_CLOSE|secondary"
+        RESPOND TYPE=command MSG="action:prompt_show"
+        RESPOND PREFIX=arcoscreen-zoffset MSG="chosen {name} {'%.3f' % new}"
+    {% endif %}
+
+[gcode_macro _UNBOUND_Z_OFFSET_CLOSE]
+description: internal - closes the Z offset test dialog in Mainsail and on the display
+# Mainsail and the display each draw their own dialog; one Later or Cancel has to close both, or the other one
+# keeps offering a step that is no longer open.
+gcode:
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND PREFIX=arcoscreen-zoffset MSG=end
+
+[gcode_macro _UNBOUND_Z_OFFSET_SAVE]
+description: internal - closes the dialog, then saves and restarts
+# prompt_end first: a Klipper restart does not close a Mainsail dialog, only prompt_end does. The display needs
+# no end line here: the restart takes its connection down and it starts over. Never during a print: the restart
+# would end it (2026-11-30); the dialog stays open, so it can be answered afterwards.
+gcode:
+    {% if printer.print_stats.state|default('') in ('printing', 'paused') %}
+        {action_raise_error("Z offset: not saved while a print is running or paused - save after it")}
+    {% endif %}
+    RESPOND TYPE=command MSG="action:prompt_end"
+    SAVE_CONFIG
+#@ENDFEAT
+
+# >>> arco-update-console >>>
+# -----------------------------------------------------------------------------
+# UPDATE THE KIT FROM THE CONSOLE
+# -----------------------------------------------------------------------------
+# The kit can be updated from a shell (the `unbound` menu, selfupdate.sh, or a tarball through
+# update-from-usb.sh) -- and from here, without leaving the interface you are already in.
+#
+# UNBOUND_UPDATE_CHECK reports and changes nothing.
+# UNBOUND_UPDATE applies. It runs selfupdate.sh's `console` mode, which adopts first
+#   when this kit is still the image's flat copy and then updates, in ONE run --
+#   adoption keeps every file untouched, it only teaches git where they came from.
+#   One run rather than two calls because Klipper's macro layer never sees an exit
+#   code: a failed adopt followed by a separate update explained the same problem
+#   twice in different words, which reads like two unrelated errors. Against a
+#   private or unreachable repository it fails fast and says so, instead of waiting
+#   on a password prompt nobody can see.
+#
+# `auto on|off` is deliberately NOT exposed here: it writes systemd units and needs
+# root, which a console command does not have. That one stays an SSH decision.
+#
+# Appended when missing by scripts/apply-arco-extras.sh (ExecStartPre); kept at the kit's version
+# by scripts/addon_merge.py at every klipper start -- edits inside this block do not stay (beta).
+# -----------------------------------------------------------------------------
+[gcode_shell_command arco_selfupdate]
+command: /home/mks/arco-unbound/scripts/selfupdate.sh
+timeout: 300.0
+verbose: True
+
+[gcode_macro UNBOUND_UPDATE_CHECK]
+description: Is a newer Arco Unbound kit available? Reports only, changes nothing (idle printer only)
+gcode:
+    # Reports only, and still refuses in a print (2026-11-27): RUN_SHELL_COMMAND holds Klipper's G-code
+    # lock until the child ends -- up to the 300 s timeout on a slow network. No line of the print file is
+    # read in that time, the motion queue runs dry and the part gets a blob where the head stood.
+    {% set st = printer.print_stats.state|default('standby') %}
+    {% if st in ['printing', 'paused'] %}
+        { action_raise_error(
+            "UNBOUND_UPDATE_CHECK: refusing while a print is %s. Run it from an idle printer." % st) }
+    {% endif %}
+    RESPOND PREFIX=ARCO MSG="checking for a newer kit - needs network access"
+    RUN_SHELL_COMMAND CMD=arco_selfupdate PARAMS="check"
+
+[gcode_macro UNBOUND_UPDATE]
+description: Update the Arco Unbound kit itself (idle printer only)
+gcode:
+    {% set st = printer.print_stats.state|default('standby') %}
+    {% if st in ['printing', 'paused'] %}
+        { action_raise_error(
+            "UNBOUND_UPDATE: refusing while a print is %s. Run it from an idle printer." % st) }
+    {% endif %}
+    RESPOND PREFIX=ARCO MSG="updating the kit - needs network access"
+    # No closing RESPOND. selfupdate.sh says what lands and when -- and says it better, because it
+    # knows whether a print is running and can name what actually arrives. A macro cannot be corrected
+    # on a printer that already has one, so the sentence belongs in the script, which every update
+    # replaces.
+    RUN_SHELL_COMMAND CMD=arco_selfupdate PARAMS="console"
+# <<< arco-update-console <<<
+
+#@FEAT support_bundle | One file with everything a bug report needs: log tail, config, versions (UNBOUND_SUPPORT)
+# ───── Everything a bug report needs, in one file ─────
+# WHY THIS EXISTS. A report starts the same way every time: which channel, which commit, which guards,
+# which features are on, and a log. The log is the part that does not work. klippy.log passes 50 MB on
+# a machine that has been printing for a few weeks -- over the attachment limit anywhere it would be
+# posted, and most of it is weeks nobody will read. Mainsail's own download hands over the whole file
+# or nothing, so the first exchange in every report is spent asking for smaller pieces of it.
+#
+# This collects the tail of the logs together with the answers to the questions that get asked anyway,
+# and writes ONE file into the CONFIG folder rather than the log folder. That is the list owners
+# already know how to use, and Moonraker serves any file from it, not only .cfg -- tested.
+#
+# WHAT IT LEAVES BEHIND. Only printer.cfg, AddOn.cfg and moonraker.conf travel with their contents.
+# Anything that reads like a key or a password is blanked out of the staged copies before packing, and
+# the count goes in the README.
+#
+# WHY IT REFUSES DURING A PRINT. Packing 20 MB is real work on two cores, and heavy load on this host
+# is what produced "Timer too close" during auto-calibration. The log does not go anywhere; it can be
+# collected once the print is done. A pause counts as a print (2026-11-27): the heaters still run, and
+# RUN_SHELL_COMMAND holds Klipper's G-code lock until packing ends, so RESUME and CANCEL_PRINT would wait.
+[gcode_shell_command arco_support]
+command: /home/mks/arco-unbound/scripts/support-bundle.sh
+timeout: 300.0
+verbose: True
+
+[gcode_macro UNBOUND_SUPPORT]
+description: Collect logs, config and versions into one file for a bug report
+gcode:
+    {% set st = printer.print_stats.state|default('standby') %}
+    {% if st in ['printing', 'paused'] %}
+        { action_raise_error(
+            "UNBOUND_SUPPORT: refusing while a print is %s - packing the log would disturb it."
+            " Run it from an idle printer." % st) }
+    {% endif %}
+    RESPOND PREFIX=ARCO MSG="collecting - a few seconds, the log is the slow part"
+    RUN_SHELL_COMMAND CMD=arco_support
+    _ARCO_SUPPORT_DIALOG
+
+[gcode_macro _ARCO_SUPPORT_DIALOG]
+description: internal - says where the bundle went
+gcode:
+    RESPOND TYPE=command MSG="action:prompt_end"
+    RESPOND TYPE=command MSG="action:prompt_begin Support bundle ready"
+    RESPOND TYPE=command MSG="action:prompt_text arco-support.tar.gz now sits next to printer.cfg. Open Machine in the sidebar, find it in the file list, and use the download button."
+    RESPOND TYPE=command MSG="action:prompt_text Inside: the tail of the logs, printer.cfg, AddOn.cfg, moonraker.conf, the kit version and the guard status. Anything that read like a key or a password was blanked out, and README.txt says how many lines that was. NOT blanked: the name of your Wi-Fi network, the host name of this printer and its local IP addresses. It is plain text - read it first, and remove those if you would rather not post them."
+    RESPOND TYPE=command MSG="action:prompt_footer_button Close|RESPOND TYPE=command MSG=action:prompt_end|secondary"
+    RESPOND TYPE=command MSG="action:prompt_show"
+#@ENDFEAT

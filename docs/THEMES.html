@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Themes: the display in your own colours</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Themes: the display in your own
+colours</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="the-displays-themes-and-your-own-colours">The display’s themes
+and your own colours</h1>
+<p>The display has three themes: <strong>Unbound</strong>,
+<strong>Graphite</strong> and <strong>Flexit</strong>. Each has its own
+layout, and in all three you can change the colours: areas, texts,
+symbols and every single menu key. The <strong>Theme Painter</strong>
+does it with a few clicks in the browser. New colours are there within
+seconds; the display is not flashed for it.</p>
+<p><strong>Contents:</strong> <a href="#themes">The three themes</a> ·
+<a href="#on">Switch the theme</a> · <a href="#page">The Theme
+Painter</a> · <a href="#sets">Ready colour sets</a> · <a
+href="#flexit">Only in Flexit: text size and temperature bars</a> · <a
+href="#file">By hand: the colour files</a> · <a href="#texts">Your own
+words on the display</a> · <a href="#help">When something does not
+work</a></p>
+<blockquote>
+<p>The pictures show the pages of the Arco Unbound display, drawn on a
+PC, with example values. They are not photos of a printer.</p>
+</blockquote>
+<p><strong>You need</strong> display firmware <strong>0.7.5</strong> or
+newer; Unbound looks as shown here from <strong>0.7.9</strong> on,
+Flexit from <strong>0.7.8</strong>. Kit 1.2.9 brings both. The version
+is on the display under <strong>Settings → System</strong>. With
+firmware 0.7.0 to 0.7.4 only Flexit can be coloured.</p>
+<p><a id="themes"></a></p>
+<h2 id="the-three-themes">The three themes</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Theme</th>
+<th>What it looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Unbound</strong></td>
+<td>shows the printer: spools, tube, print head and bed on the home
+page, the print bed with the model while it prints. Dark blue, one
+bright key for what matters most</td>
+</tr>
+<tr>
+<td><strong>Graphite</strong></td>
+<td>dark, rounded keys with a border and a coloured line, a symbol
+colour for every key, orange for the main key</td>
+</tr>
+<tr>
+<td><strong>Flexit</strong></td>
+<td>large figures you can read from across the room: every temperature
+is a field that fills up, below it the four spools. While it prints, a
+wall grows layer by layer with the progress. Black, square keys, lime
+green for what matters. Three sizes for the text on the keys</td>
+</tr>
+</tbody>
+</table>
+<p>
+<img src="../assets/themes/unbound-blue.png" alt="Home page of the theme Unbound: four spools, tube, print head and bed, the menu keys below" width="260">
+<img src="../assets/themes/graphite-colourful.png" alt="Home page of the theme Graphite: temperatures on the left, six rounded keys in different colours" width="260">
+<img src="../assets/themes/flexit-lime.png" alt="Home page of the theme Flexit: large temperatures on fields that fill up, four spools with the loaded one in lime green, six keys below" width="260">
+</p>
+<p><a id="on"></a></p>
+<h2 id="switch-the-theme">Switch the theme</h2>
+<p>On the display: <strong>Settings → Theme</strong>, tap a card: the
+page changes to the new look and the tick is on your choice. Then
+<strong>Next</strong>. In the first-run setup the same page comes by
+itself. The colours of the other themes are kept.</p>
+<p align="center">
+<img src="../assets/manual/setup-theme.png" alt="The page Theme with a card for each of the three themes; the tick is on Unbound" width="520">
+</p>
+<p><a id="page"></a></p>
+<h2 id="the-theme-painter">The Theme Painter</h2>
+<p>The easy way. It works on a PC, a tablet and a phone, in the same
+network as the printer.</p>
+<ol type="1">
+<li><strong>Open it:</strong> in Mainsail or Fluidd click the macro
+<strong><code>UNBOUND_THEME_PAINTER</code></strong> (group <em>Kit &amp;
+Updates</em>). It opens as a popup. Or open
+<strong>http://unbound.local/server/theme-painter/</strong> directly,
+for example on a phone.</li>
+<li><strong>Choose the theme</strong> at the top.</li>
+<li><strong>Click what you want to change</strong> in the picture of the
+display. The buttons above it show other pages: Home, Printing,
+Temperatures, AMS, More, Settings, System, Calibrate.</li>
+<li><strong>Choose the colour</strong> on the right, or type its value,
+for example <code>#2450d6</code>.</li>
+<li><strong>Save to the printer.</strong> When this theme is on, the
+display shows the colours within a few seconds. <strong>Show this theme
+on the display</strong> switches to it.</li>
+</ol>
+<p align="center">
+<img src="../assets/themes/page.png" alt="Theme Painter: at the top the three themes, on the left the picture of the display, on the right the colours of what was clicked" width="760">
+</p>
+<ul>
+<li><strong>The language</strong> is the one Mainsail or Fluidd is set
+to: German, English, French, Spanish, Simplified or Traditional Chinese.
+With any other language it is English.</li>
+<li><strong>Every menu key can have colours of its own</strong>: one for
+the key and one for its text, in Unbound and Graphite also one for its
+symbol. A key without them takes the common colours. Take the tick at
+<em>its own colours</em> away to go back to that.</li>
+<li><strong>In Unbound</strong> the spools, the tube, the print head and
+the <strong>print bed</strong> have colours too: bed, lines, edge, and
+the colour for what is heated.</li>
+<li>The display has fewer shades than your screen, so a colour can look
+a little different there.</li>
+<li><strong>Is a text hard to read</strong> on its new colour, the page
+says so and offers a colour that fits. The printer does not take a file
+with a text that cannot be read.</li>
+<li><strong>The emergency stop and Stop are always red</strong>, in
+every theme. The coloured line at the top of Graphite stays as
+well.</li>
+<li><strong>The model on the print page</strong> has the colours of the
+filaments in your slicer, not of the theme.</li>
+<li><strong>Save as file</strong> keeps your colours on your PC,
+<strong>Open file</strong> brings them back. That is also the way to
+pass them on.</li>
+</ul>
+<p><strong>No popup?</strong> It appears only in a browser tab that is
+already open. After the update to kit 1.2.6, reload that tab once.</p>
+<p><a id="sets"></a></p>
+<h2 id="ready-colour-sets">Ready colour sets</h2>
+<p>Start from one of these and change what you like. In the Theme
+Painter: <em>Start from</em>. Or as a command in the console:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Theme</th>
+<th>Set</th>
+<th>Look</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unbound</td>
+<td><strong>Blue</strong></td>
+<td>as delivered</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=unbound SET=blue</code></td>
+</tr>
+<tr>
+<td>Unbound</td>
+<td><strong>Petrol</strong></td>
+<td>dark green-blue</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=unbound SET=petrol</code></td>
+</tr>
+<tr>
+<td>Unbound</td>
+<td><strong>Grey</strong></td>
+<td>neutral grey, blue main key</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=unbound SET=grey</code></td>
+</tr>
+<tr>
+<td>Graphite</td>
+<td><strong>Colourful</strong></td>
+<td>as delivered, every key in its own colour</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=graphite SET=colourful</code></td>
+</tr>
+<tr>
+<td>Graphite</td>
+<td><strong>Plain</strong></td>
+<td>grey keys, orange main key</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=graphite SET=plain</code></td>
+</tr>
+<tr>
+<td>Graphite</td>
+<td><strong>Blue</strong></td>
+<td>grey keys with light blue symbols, blue main key</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=graphite SET=blue</code></td>
+</tr>
+<tr>
+<td>Flexit</td>
+<td><strong>Lime</strong></td>
+<td>as delivered: black, lime green main key</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=flexit SET=lime</code></td>
+</tr>
+<tr>
+<td>Flexit</td>
+<td><strong>Bright</strong></td>
+<td>light pages and white keys, lime green main key</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=flexit SET=bright</code></td>
+</tr>
+<tr>
+<td>Flexit</td>
+<td><strong>Steel</strong></td>
+<td>steel grey, light keys, blue main key</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=flexit SET=steel</code></td>
+</tr>
+<tr>
+<td>Flexit</td>
+<td><strong>Plain</strong></td>
+<td>like Steel, without coloured fields</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=flexit SET=plain</code></td>
+</tr>
+<tr>
+<td>Flexit</td>
+<td><strong>Blue</strong></td>
+<td>dark blue, only the main key is bright</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=flexit SET=blue</code></td>
+</tr>
+<tr>
+<td>Flexit</td>
+<td><strong>Graphite</strong></td>
+<td>dark, every key in its own colour</td>
+<td><code>UNBOUND_THEME_PAINTER THEME=flexit SET=graphite</code></td>
+</tr>
+</tbody>
+</table>
+<p>
+<img src="../assets/themes/unbound-petrol.png" alt="Unbound with the set Petrol" width="260">
+<img src="../assets/themes/unbound-grey.png" alt="Unbound with the set Grey" width="260">
+<img src="../assets/themes/graphite-plain.png" alt="Graphite with the set Plain" width="260">
+<img src="../assets/themes/graphite-blue.png" alt="Graphite with the set Blue" width="260">
+<img src="../assets/themes/flexit-bright.png" alt="Flexit with the set Bright" width="260">
+<img src="../assets/themes/flexit-steel.png" alt="Flexit with the set Steel" width="260">
+<img src="../assets/themes/flexit-plain.png" alt="Flexit with the set Plain, without coloured fields" width="260">
+<img src="../assets/themes/flexit-blue.png" alt="Flexit with the set Blue" width="260">
+<img src="../assets/themes/flexit-graphite.png" alt="Flexit with the set Graphite" width="260">
+</p>
+<ul>
+<li><code>SHOW=1</code> behind the command also switches the display to
+that theme.</li>
+<li>The command replaces the theme’s colour file. The one before it
+stays beside it as <code>arcoscreen_flexit.old1.cfg</code>,
+<code>old2</code> and so on.</li>
+</ul>
+<p><a id="flexit"></a></p>
+<h2 id="only-in-flexit-text-size-and-temperature-bars">Only in Flexit:
+text size and temperature bars</h2>
+<p>
+<img src="../assets/themes/flexit-lime.png" alt="Home page of Flexit: nozzle, bed and chamber, spools 1 to 4" width="380">
+<img src="../assets/themes/flexit-printing.png" alt="Print page of Flexit: a wall of layers with the nozzle on top, the percentage in front of it, the model, time left, nozzle and bed" width="380">
+</p>
+<p><strong>The spools</strong> on the home page: a full reel is ready, a
+bare one is empty, the one on the green field is loaded. A tap on them
+opens the AMS page. Without an AMS there is a single spool. If you told
+the display the material of a slot, it stands beside the number.</p>
+<p><strong>Text on the keys: small, normal or large</strong>, in the
+Theme Painter under <em>Look</em>, or in the file as
+<code>button_text</code>. The reading texts keep their size. A key does
+not grow with its text: a text too long for its key is shown smaller,
+also when you chose <em>large</em>.</p>
+<p><strong>Temperature bars:</strong> the fields of nozzle, bed and
+chamber fill with colour as they get warm; a white line shows the
+target. Switch the colours off with the tick <em>temperature bars on the
+home page</em>, or with <code>show = no</code> in the file: then there
+are no fields at all, only the figures on the ground of the page. Every
+bar has its own colour.</p>
+<p><a id="file"></a></p>
+<h2 id="by-hand-the-colour-files">By hand: the colour files</h2>
+<p>Every theme has a file:
+<strong><code>arcoscreen_unbound.cfg</code></strong>,
+<strong><code>arcoscreen_graphite.cfg</code></strong> and
+<strong><code>arcoscreen_flexit.cfg</code></strong>. You find them in
+Mainsail and Fluidd among the configuration files
+(<strong>Machine</strong>, or <strong>Configuration</strong>). The
+display writes a theme’s file when you choose the theme there the first
+time. Change a value and save; no restart.</p>
+<pre class="ini"><code>[areas]
+background   = #0b1638                      ; behind everything
+main_action  = #3a5fe6                      ; Print, Next, Yes
+[tiles]
+move         = #0f766e, #ffffff, #bff5ec    ; key, text, symbol
+fans         = #7a2fb8                      ; only the key</code></pre>
+<p><strong>Unbound and Graphite</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Section</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[areas]</code></td>
+<td><code>background</code>, <code>bar</code>, <code>card</code>,
+<code>line</code>, <code>key</code>, <code>main_action</code>,
+<code>pressed</code>, <code>inactive</code></td>
+</tr>
+<tr>
+<td><code>[text]</code></td>
+<td><code>normal</code>, <code>muted</code>, <code>symbol</code>,
+<code>on_main_action</code></td>
+</tr>
+<tr>
+<td><code>[printer]</code>, only Unbound</td>
+<td><code>spool</code>, <code>spool_in_use</code>, <code>tube</code>,
+<code>tube_in_use</code>, <code>head</code>, <code>head_idle</code>,
+<code>fan</code>, <code>nozzle</code>, <code>hot</code>,
+<code>bed</code>, <code>bed_grid</code>, <code>bed_edge</code>,
+<code>frame</code></td>
+</tr>
+<tr>
+<td><code>[temperatures]</code>, only Graphite</td>
+<td><code>nozzle</code>, <code>bed</code>, <code>chamber</code></td>
+</tr>
+<tr>
+<td><code>[tiles]</code></td>
+<td>one line per menu key with up to three colours: key, text,
+symbol</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Flexit</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Section</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[look]</code></td>
+<td><code>button_text</code></td>
+</tr>
+<tr>
+<td><code>[areas]</code></td>
+<td><code>left</code>, <code>right</code>, <code>card</code>,
+<code>tile</code>, <code>main_action</code>, <code>pressed</code></td>
+</tr>
+<tr>
+<td><code>[text]</code></td>
+<td><code>left</code>, <code>left_muted</code>, <code>right</code>,
+<code>tile</code>, <code>main_action</code>, <code>pressed</code></td>
+</tr>
+<tr>
+<td><code>[bars]</code></td>
+<td><code>show</code>, <code>nozzle</code>, <code>bed</code>,
+<code>chamber</code>, <code>target_mark</code></td>
+</tr>
+<tr>
+<td><code>[print_page]</code></td>
+<td><code>button</code>, <code>button_text</code></td>
+</tr>
+<tr>
+<td><code>[tiles]</code></td>
+<td>one line per menu key with up to two colours: key, then text and
+symbol</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>In Unbound the menu keys lie on a shared card with fine lines
+between them. They have the colour of <code>card</code>; a key with a
+ground of its own in <code>[tiles]</code> becomes a filled key, and the
+lines beside it disappear. <code>key</code> is the ground of the keys
+and key strips that lie on a card, for example on the page Fans.</li>
+<li>In Flexit <code>left</code> is the ground of the home page, the
+print page and the strip with the side keys, <code>right</code> that of
+the other pages, <code>card</code> that of the fields. The wall on the
+print page takes its colour from <code>main_action</code>.</li>
+<li>The menu keys are <code>move</code>, <code>fans</code>,
+<code>filament</code>, <code>calibrate</code>, <code>more</code>,
+<code>print</code> and so on; the file lists them all.</li>
+<li>A line you delete goes back to its built-in value. Delete the whole
+file and choose a set to start again.</li>
+<li>In the file as it comes, the lines of <code>[tiles]</code> begin
+with <code>#</code>, so they do nothing. Take the <code>#</code> in
+front away to use one.</li>
+<li><strong>A mistake in the file</strong> (a wrong name, a wrong
+colour, a text that cannot be read): the display shows its built-in
+colours, and the console says which line it was. Nothing is broken;
+correct the line and save again.</li>
+</ul>
+<p><a id="texts"></a></p>
+<h2 id="your-own-words-on-the-display">Your own words on the
+display</h2>
+<p>Works in all three themes and is a file of its own,
+<code>arcoscreen_texts.cfg</code>.</p>
+<ol type="1">
+<li>Click the macro <strong><code>UNBOUND_SCREEN_TEXTS</code></strong>,
+then <strong>Write template</strong>. The file appears among the
+configuration files.</li>
+<li>Change the text after the <code>=</code> in the section of your
+language, for example under <code>[en]</code>. Save.</li>
+<li>The display takes it within a few seconds.</li>
+</ol>
+<blockquote>
+<p>⚠️ <strong>Keep texts for keys short</strong>, about as long as the
+original. A key does not grow with its text: a longer one is shown
+smaller where that is possible, and what still does not fit is
+<strong>cut off</strong>. Look at the page on the display afterwards, in
+Flexit also with the text size you chose.</p>
+</blockquote>
+<ul>
+<li>Keep placeholders such as <code>%s</code>, <code>%d</code> or
+<code>%.1f</code>, in the same order: the display puts names and numbers
+there.</li>
+<li><code>\n</code> is a line break. A line you delete brings the
+original back.</li>
+<li>Some labels are part of the display firmware and are not in the
+file, for example those on the menu keys.</li>
+</ul>
+<p><a id="help"></a></p>
+<h2 id="when-something-does-not-work">When something does not work</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The macro runs, but no popup opens</td>
+<td>Reload the browser tab once. Or open
+<code>http://unbound.local/server/theme-painter/</code></td>
+</tr>
+<tr>
+<td>“the printer asks for a login” when saving</td>
+<td>Your Mainsail or Fluidd has a password. Use <strong>Save as
+file</strong> and upload the file, for example
+<code>arcoscreen_unbound.cfg</code>, among the configuration files</td>
+</tr>
+<tr>
+<td>The display does not change</td>
+<td>Is the theme you changed the one chosen under <strong>Settings →
+Theme</strong>? Every theme has its own colours. Unbound and Graphite
+need display firmware 0.7.5</td>
+</tr>
+<tr>
+<td>Built-in colours instead of yours</td>
+<td>There is a mistake in the file. Look into the console, or open and
+save the colours in the Theme Painter</td>
+</tr>
+<tr>
+<td>Unbound or Graphite keeps its colours</td>
+<td>The display firmware is older than 0.7.5. SSH: <code>unbound</code>
+→ <code>d</code></td>
+</tr>
+<tr>
+<td>Page not found</td>
+<td>The Theme Painter came with kit 1.2.6. Is the kit up to date? SSH:
+<code>unbound</code> → <code>6</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><em>Arco Unbound is an independent community project, not developed,
+supported or endorsed by Phrozen Tech Co., Ltd. “Phrozen” and “Arco” are
+trademarks of their owner, used only to say which printer this kit is
+for. At your own risk, without any warranty; replacing the factory
+system will very likely void the manufacturer’s warranty.</em></p>
+<p>More: <a href="FEATURES.html">Feature guide</a> · <a
+href="MACROS.html">Macro and function guide</a> · <a
+href="MANUAL.html">Manual</a> · <a href="QUICKSTART.html">Quickstart</a> ·
+<a href="FAQ.html">FAQ</a> · <a
+href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="DISPLAY-API.html">Display interface</a> · <a
+href="../README.html">README</a></p>
+</body>
+</html>

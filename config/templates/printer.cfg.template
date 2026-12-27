@@ -1,0 +1,364 @@
+# printer.cfg -- Arco Unbound (Phrozen Arco on Armbian Bookworm, mainline Klipper)
+#
+# This file belongs to the owner: the kit writes it once (image / first install) and otherwise never patches
+# it. Everything the kit keeps up to date lives in the includes below -- the kit-owned ones by absolute
+# path into the kit clone, so an update reaches them without touching this file.
+# THE ONE EXCEPTION: scripts/migrate-printer-cfg.py, once per printer (marker ~/.arco-unbound/
+# printer-cfg-safety-migrated), sets the safety values of [idle_timeout], [extruder] / [heater_bed] min_temp
+# and [verify_heater extruder] to the ones below -- only where a line still holds the old template value,
+# never inside the SAVE_CONFIG block, with a backup printer.cfg.pre-safety.bak.
+#
+# INCLUDE ORDER MATTERS. Klipper merges sections with the same name, and the one read LAST wins:
+#   * unbound_macro.cfg comes before AddOn.cfg: AddOn.cfg re-declares G30, RESUME and M600 and must win.
+#   * arco_ams_macros.cfg comes after AddOn.cfg (the cutter move arco_ams calls).
+#   * unbound-homing.cfg is the last include: it owns [homing_override], M84 and the boot-time
+#     [delayed_gcode KINEMATIC_POSITION] (honest homing: nothing claims a home that did not happen).
+#     This file therefore has NO [homing_override] of its own.
+#
+# There is no SAVE_CONFIG block in the template on purpose: calibration belongs to one machine. The values
+# below are starting values for this printer model; PID_NOZZLE / PID_BED, CALIBRATE_SHAPER_NEW and
+# the Z offset card of the display write the machine's own results into a SAVE_CONFIG block at the end of this file, and
+# Klipper then comments out the starting values it overrides.
+
+[include printer_MCU.cfg]
+[include /home/mks/arco-unbound/config/unbound_macro.cfg]
+[include AddOn.cfg]
+[include unbound-theme-macros.cfg]
+[include /home/mks/arco-unbound/config/arco_ams_macros.cfg]
+
+## machine
+[printer]
+kinematics: corexy
+max_velocity: 1000
+max_accel: 40000
+minimum_cruise_ratio: 0.0
+max_z_velocity: 10
+max_z_accel: 150
+square_corner_velocity: 8
+
+[stepper_x]
+step_pin: PC14
+dir_pin: !PC13
+enable_pin: !PC15
+microsteps: 16
+rotation_distance: 39.94
+full_steps_per_rotation: 200
+#endstop_pin: tmc5160_stepper_x:virtual_endstop
+endstop_pin: !MKS_THR:PB12
+position_min: -10
+position_endstop: 0
+position_max: 330
+homing_speed: 30
+homing_retract_dist: 0
+
+[stepper_y]
+step_pin: PE5
+dir_pin: !PE4
+enable_pin: !PD14
+microsteps: 16
+rotation_distance: 39.94
+full_steps_per_rotation: 200
+#endstop_pin: tmc5160_stepper_y:virtual_endstop
+endstop_pin: !PB8
+position_min: -10
+position_endstop: 0
+position_max: 330
+homing_speed: 50
+homing_retract_dist: 0
+
+# Z homes on the raw probe pin !PB9 (NOT probe:z_virtual_endstop). The probe only has power after probe_up,
+# which unbound-homing.cfg sends right before the Z home -- see the warning there.
+[stepper_z]
+step_pin: PE1
+dir_pin: PE0
+enable_pin: !PE2
+microsteps: 16
+rotation_distance: 2.674
+full_steps_per_rotation: 200
+endstop_pin: !PB9
+position_endstop: 0.00
+position_max: 303
+# -2, not -5 (2026-12-14): a probe that does not trigger (sensor not armed, a cable, a point off the bed) drives the
+# hot nozzle down to position_min before Klipper stops with "No trigger on probe". Every real touch on this bed
+# lies far above -2 mm (the z_offset window is -0.20 to +0.06), so -2 costs nothing and keeps 3 mm of a crash away.
+position_min: -2.0
+homing_speed: 5
+homing_retract_dist: 5
+second_homing_speed: 3
+homing_positive_dir: false
+step_pulse_duration: 0.0000001
+
+[stepper_z1]
+step_pin: PB5
+dir_pin: PB4
+enable_pin: !PB6
+microsteps: 16
+rotation_distance: 2.674
+endstop_pin: !PB9
+full_steps_per_rotation: 200
+step_pulse_duration: 0.0000001
+
+[extruder]
+step_pin: MKS_THR:PB9
+dir_pin: MKS_THR:PB8
+enable_pin: !MKS_THR:PC15
+microsteps: 16
+#rotation_distance: 53.7
+rotation_distance: 49.7
+gear_ratio: 1517:170
+full_steps_per_rotation: 200
+nozzle_diameter: 0.400
+filament_diameter: 1.750
+# -20, not lower: an open or unplugged thermistor reads far below that on this input, and only a reading below
+# min_temp stops the heater at once ("ADC out of range"). With -100 a broken sensor still counted as a valid
+# temperature and the heater ran at full power until verify_heater noticed.
+min_temp: -20
+max_temp: 350
+heater_pin: MKS_THR:PB3
+sensor_type: NTC 100K MGB18-104F39050L32
+sensor_pin: MKS_THR:PA1
+max_power: 1.0
+min_extrude_temp: 170
+smooth_time: 0.000001
+pressure_advance: 0.032
+pressure_advance_smooth_time: 0.03
+max_extrude_cross_section: 200
+instantaneous_corner_velocity: 10
+max_extrude_only_distance: 3000
+max_extrude_only_velocity: 5000
+max_extrude_only_accel: 2000
+step_pulse_duration: 0.000002
+# Starting PID for this hotend (Klipper refuses to start without one). PID_NOZZLE + SAVE_CONFIG measure
+# this machine's own values.
+control: pid
+pid_Kp: 28.485
+pid_Ki: 3.274
+pid_Kd: 61.956
+
+# The hot end gains more than 50 K in 20 s at full power (measured on a printer, 2026-11-26), so 2 K in 20 s is
+# far below anything a working heater does -- and a sensor that has come out of the heater block is noticed
+# after 20 s of heating instead of 100.
+# max_error and hysteresis are Klipper's own (120 and 5) since 2026-12-14; the factory file had 200 and 10, with no
+# measurement behind them. With them a hot end that could not hold its target counted nothing until it was 10 K
+# short, and then took longer than Klipper's default to be switched off.
+[verify_heater extruder]
+check_gain_time: 20
+heating_gain: 2
+
+[heater_bed]
+heater_pin: PD12
+sensor_type: NTC 100K MGB18-104F39050L32
+sensor_pin: PC0
+max_power: 1.0
+# -20 for the same reason as at the hot end: an open sensor must read below min_temp
+min_temp: -20
+max_temp: 140
+# Starting PID for this bed. PID_BED + SAVE_CONFIG measure this machine's own values.
+control: pid
+pid_Kp: 57.401
+pid_Ki: 0.365
+pid_Kd: 2253.699
+
+[heater_fan Fan0]
+pin: MKS_THR:PB4
+shutdown_speed: 1
+
+[fan_generic cooling_fan]
+pin: MKS_THR:PB5
+max_power: 1.0
+shutdown_speed: 0
+cycle_time: 0.0100
+hardware_pwm: false
+kick_start_time: 0.100
+off_below: 0.0
+
+[fan_generic Chamber_fan]
+pin: PA1
+max_power: 1.0
+shutdown_speed: 0
+cycle_time: 0.0100
+hardware_pwm: false
+kick_start_time: 0.100
+off_below: 0.0
+
+[output_pin fan_assist]
+pin: MKS_THR:PB6
+pwm: True
+cycle_time: 0.0100
+hardware_pwm: false
+value: 0.00
+scale: 255
+shutdown_value: 0.0
+
+# The board fan. Commented while something else drives PA2 (the AddOn feature `board_fan` while AddOn.cfg is
+# included); every Klipper start switches it on or off to match (addon_features.py --sync), so the fan still
+# runs (plain on/off). Keep the block in exactly this shape -- the menu and the start check look for it.
+#[output_pin board_fan]
+#pin:PA2
+#value:1
+
+# The chamber light. Klipper owns the line through the host MCU ([mcu rpi] in printer_MCU.cfg): Mainsail and
+# Fluidd show it as a switch, the display (arcoscreen) and the macros switch it with
+# SET_PIN PIN=chamber_light VALUE=0|1.
+[output_pin chamber_light]
+pin: rpi:gpiochip2/gpio15
+value: 0
+shutdown_value: 0
+
+# After an hour in which nothing happened: heaters and motors off. A print that is paused keeps the bed and the
+# motors; only the nozzle goes off, and RESUME heats it again (_UNBOUND_IDLE_TIMEOUT in the kit's
+# unbound_macro.cfg decides). The value here used to be 3600000 s, about 41 days: a heater left on stayed on.
+[idle_timeout]
+timeout: 3600
+gcode:
+    _UNBOUND_IDLE_TIMEOUT
+
+[probe]
+pin: !PB9
+x_offset: 0
+y_offset: 0
+# A starting value, not a measurement. The nozzle is the probe: it is probed at 140 C and grows by about
+# 0.04 mm until it prints (21 mm of brass, measured 2026-11-28), so a small negative value, which raises the
+# nozzle, suits most machines. Change it on the display, page Calibrate, card Z offset; the experimental
+# UNBOUND_Z_OFFSET_TEST prints a row of test fields to pick from and offers to save the result.
+#   more negative (-0.05) = nozzle higher      more positive (-0.01) = nozzle lower
+# Once saved, the value stands in the SAVE_CONFIG block at the end of this file; change it there.
+z_offset: -0.03
+speed: 5
+samples: 2
+samples_result: median
+sample_retract_dist: 2
+samples_tolerance: 0.02
+samples_tolerance_retries: 5
+activate_gcode: probe_up
+deactivate_gcode: probe_off
+
+# Every full mesh on this printer is saved as the profile `default` (G30, the display). The adaptive Orca profiles
+# keep their mesh of the print's area as `adaptive`, so it never replaces the full one (2026-12-14).
+[bed_mesh]
+speed: 300
+horizontal_move_z: 2
+mesh_min: 10, 10
+mesh_max: 290, 290
+probe_count: 6, 6
+mesh_pps: 8, 8
+algorithm: bicubic
+bicubic_tension: 0.2
+
+# Declared empty, so SET_INPUT_SHAPER exists from the first start. Off (no frequency) until
+# CALIBRATE_SHAPER_NEW + SAVE_CONFIG store this machine's values.
+[input_shaper]
+
+[tmc5160 stepper_x]
+cs_pin: PE6
+spi_software_sclk_pin: PE12
+spi_software_mosi_pin: PE14
+spi_software_miso_pin: PE13
+spi_speed: 200000
+run_current: 1.2
+sense_resistor: 0.12
+stealthchop_threshold: 0
+diag1_pin: ^!PA14
+driver_SGT: 1
+driver_TBL: 2
+driver_TOFF: 3
+driver_HEND: 2
+driver_HSTRT: 4
+
+[tmc5160 stepper_y]
+cs_pin: PE3
+spi_software_sclk_pin: PE12
+spi_software_mosi_pin: PE14
+spi_software_miso_pin: PE13
+spi_speed: 200000
+run_current: 1.2
+sense_resistor: 0.12
+stealthchop_threshold: 0
+diag1_pin: ^!PA15
+driver_SGT: 1
+driver_TBL: 2
+driver_TOFF: 3
+driver_HEND: 2
+driver_HSTRT: 4
+
+[tmc2209 stepper_z]
+uart_pin: PB7
+interpolate: true
+run_current: 0.9
+sense_resistor: 0.110
+stealthchop_threshold: 0
+
+[tmc2209 stepper_z1]
+uart_pin: PB3
+interpolate: true
+run_current: 0.9
+sense_resistor: 0.110
+stealthchop_threshold: 0
+
+[tmc2209 extruder]
+uart_pin: MKS_THR:PC13
+interpolate: true
+run_current: 0.707
+sense_resistor: 0.110
+stealthchop_threshold: 0
+
+# PB9 is both the Z endstop and the probe pin.
+[duplicate_pin_override]
+pins: PB9
+
+[gcode_arcs]
+resolution: 0.5
+
+# The kit's unbound_macro.cfg adds on_error_gcode to this section (the clean-up after a print stopped on an
+# error); an on_error_gcode written here replaces it.
+[virtual_sdcard]
+path: /home/mks/printer_data/gcodes
+
+[pause_resume]
+
+[display_status]
+
+# The accelerometer sits on the toolhead MCU (STM32F103) at PA4..PA7, which are its SPI1 pins, so it runs on
+# HARDWARE SPI instead of bit-banged software SPI and spares the slow 72 MHz F103. rate: 800 instead of the
+# ADXL default 3200 Hz still covers the shaper range (to ~400 Hz) with a quarter of the data over the UART.
+# Both together keep "MCU shutdown: Timer too close" away from the resonance sweep.
+[adxl345]
+spi_bus: spi1
+rate: 800
+cs_pin: MKS_THR:PA4
+axes_map: -x, z, -y
+
+[temperature_sensor host]
+sensor_type: temperature_host
+min_temp: 0
+max_temp: 95
+
+[resonance_tester]
+accel_chip: adxl345
+probe_points:
+    150, 150, 20
+
+# The AMS (Chroma Kit) and the toolhead filament sensor: Arco Unbound's own driver (klippy-extras/arco_ams).
+# The keys from fila_cut_x_pos to switch_fila_zup_by_gcode are the machine values of the Arco.
+#   stage: motion        filament moves (P0/P1/P2/P10/P11, T0..T15); "status" would only read the AMS
+#   auto_connect: true   open the AMS port at start-up -- nothing else sends P28 any more
+#   status_interval: 5   ask the AMS for a status frame every 5 s (it sends nothing unprompted at idle)
+# Without an AMS the section stays: the toolhead filament sensor and the runout watch still need it.
+[arco_ams]
+stage: motion
+dev_port: /dev/ttyACM1
+auto_connect: true
+status_interval: 5
+fila_cut_x_pos: 319
+fila_cut_x_pos_up: 1
+fila_cut_y_pos: 260
+fila_exist_value: 0.476252
+fila_empty_value: 0.249695
+fila_sensor_pin: MKS_THR:PA2
+wait_max_velocity: 180
+wait_line_width: 0.5
+wait_timeout: 60
+switch_fila_zup_by_gcode: 0
+
+# Honest homing -- keep this the LAST include (see the top of this file).
+[include /home/mks/arco-unbound/config/unbound-homing.cfg]

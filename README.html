@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — README</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — README</h1>
+</header>
+<p align="center">
+<img src="assets/logo.png" alt="Arco Unbound — Bookworm Edition" width="680">
+</p>
+<p align="center">
+<img alt="Klipper v0.14" src="https://img.shields.io/badge/Klipper-v0.14-2f52d6">
+<img alt="Debian Bookworm, kernel 6.18" src="https://img.shields.io/badge/Debian-Bookworm%20%C2%B7%20kernel%206.18-a81d33">
+<a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-2f52d6"></a>
+</p>
+<h1 id="arco-unbound-bookworm-edition">Arco Unbound — Bookworm
+Edition</h1>
+<p>A complete, self-contained system for the <strong>Phrozen
+Arco</strong>: Debian Bookworm (kernel 6.18), mainline <strong>Klipper
+v0.14</strong> and <strong>Moonraker</strong>, Mainsail and Fluidd — and
+<strong>no vendor software at all</strong>. Everything the printer needs
+runs on open code from this repository:</p>
+<ul>
+<li><strong>Own display firmware + <code>arcoscreen</code>.</strong> The
+touch panel runs the Arco Unbound display firmware; the host side
+(<code>arcoscreen</code>) drives it over the serial line: home, print,
+files, filament/AMS, Wi-Fi, settings, boot progress, Klipper state in
+the status bar. Three themes, all of them in your own colours if you
+like (<a href="docs/THEMES.html">Themes</a>). The firmware is installed
+automatically on the first boot.</li>
+<li><strong><code>arco_ams</code></strong> — a Klipper extra that drives
+the Arco AMS directly: status polling, tool changes with one purge,
+cutter/chute/wipe positions, auto-refill for single-colour prints (off
+by default).</li>
+<li><strong>Self-healing guards</strong> — small systemd drop-ins that
+keep the kit’s extras, macros and update entries in place after a
+Klipper/Moonraker update. Each has an off switch
+(<code>*.conf.disabled</code>, never delete those).</li>
+<li><strong>AddOn layer</strong> (<code>AddOn.cfg</code>) — optional
+macros you switch on and off from the menu: belt warm-up, Z-tilt, screws
+tilt, PID tune, input-shaper helpers, filament load/unload, M600,
+support bundle and more, and the print start macros the kit’s slicer
+profiles call.</li>
+<li><strong>Mainsail/Fluidd theme</strong>, macro groups, an OrcaSlicer
+printer profile, <code>unbound.local</code> via mDNS.</li>
+</ul>
+<p>Nothing is downloaded during installation and nothing has to be
+supplied besides the USB stick.</p>
+<p>Every feature with pictures, and what is different from the factory
+system: <strong><a
+href="docs/FEATURES.html">docs/FEATURES.md</a></strong>. Every macro and
+switch, what it is for and where to start it: <strong><a
+href="docs/MACROS.html">docs/MACROS.md</a></strong>.</p>
+<h2 id="install">Install</h2>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> It is currently no longer
+supported and must not be installed on Arco Unbound: it is incompatible
+with the new scripts and the new software.</p>
+</blockquote>
+<p>The supported way is the <strong>USB self-flash</strong>: the running
+printer (stock Buster, Arco Unleashed or Arco Unbound) writes the image
+onto its own eMMC — no opening the printer, no PC flashing.</p>
+<ol type="1">
+<li>Download <code>Arco-Unbound-USB.zip</code> and extract it to the top
+level of a FAT32 stick.</li>
+<li>Plug it in, log in via SSH as <code>mks</code> (password
+<code>makerbase</code> unless you changed it; change it afterwards with
+<code>passwd</code>), run
+<code>cd ~/printer_data/gcodes/USB &amp;&amp; sudo sh install-unbound.sh</code>.</li>
+<li><em>Optional, recommended:</em> pick <strong>back up</strong> first.
+Then <strong>install</strong>.</li>
+</ol>
+<p>The complete way with pictures: <strong><a
+href="docs/MANUAL.html">docs/MANUAL.md</a></strong> · in short: <strong><a
+href="docs/QUICKSTART.html">docs/QUICKSTART.md</a></strong> · the flow as
+diagrams: <strong><a
+href="docs/INSTALL-FLOW.md">docs/INSTALL-FLOW.md</a></strong> · the
+flasher itself: <strong><a
+href="selfflash/README.html">selfflash/README.md</a></strong>. If
+something goes wrong: <strong><a
+href="docs/TROUBLESHOOTING.html">docs/TROUBLESHOOTING.md</a></strong>.</p>
+<h3 id="first-boot">First boot</h3>
+<ol type="1">
+<li>SSH keys, filesystem growth, USB automount and the guards are set up
+(<code>arco-firstrun.service</code>).</li>
+<li><strong>Wi-Fi first</strong>, when the old system’s network was
+taken over or a <code>wifi-seed.txt</code> is on the stick: the printer
+joins it, so SSH and Mainsail already work during the next step.</li>
+<li><strong>The display firmware is flashed — about 10 minutes. Do not
+switch off.</strong> Only when the panel does not carry this version yet
+(the installer asks whether to flash it anyway when it does).
+Interrupted anyway? Power-cycle: it starts again by itself. After three
+failed attempts it stops trying; flash it from the menu
+(<code>unbound</code> → <code>d</code>).</li>
+<li><strong>The first-run setup on the display:</strong> language,
+country, time zone, theme and Wi-Fi (already joined when step 2 had a
+network). Without a display that works, the printer opens the Wi-Fi
+portal <strong><code>Arco-Unbound-Setup</code></strong> instead — join
+it with a phone and pick your network (2.4 GHz).</li>
+<li><strong>Coming from stock Buster: flash the MCUs, required
+once.</strong> The display guides you through it (or menu
+<code>unbound</code> → <code>1</code>). <strong>The extruder’s covers
+have to come off for it</strong>, because the toolhead’s two buttons are
+underneath: <strong><a
+href="docs/MCU-FLASH.html">docs/MCU-FLASH.md</a></strong>. Coming from
+Arco Unleashed or an older Arco Unbound, the covers stay on and no
+button is needed.</li>
+</ol>
+<p>Then open <strong>http://unbound.local</strong> (or the IP the
+display shows): that is Mainsail. Fluidd is in the image as well, at
+<strong>http://unbound.local:8808</strong>. Display stuck or no network:
+<a href="docs/TROUBLESHOOTING.html">docs/TROUBLESHOOTING.md</a>.</p>
+<h2 id="the-unbound-menu">The <code>unbound</code> menu</h2>
+<p>SSH in and type <code>unbound</code> (the old name
+<code>unleashed</code> still works and points here).</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>Flash the MCUs (F407 via DFU, F103 via Katapult, host MCU) — the
+menu’s own line says whether they are current</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Settings: save, copy to the stick, put back, calibration only,
+import from the stick</td>
+</tr>
+<tr>
+<td><code>i</code></td>
+<td>Whole system: save an eMMC image, restore one, or go back to
+Buster</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>Self-heal guards: check, repair, switch single guards on/off</td>
+</tr>
+<tr>
+<td><code>r</code></td>
+<td>Emergency repair (extras, <code>[arco_mcu_timing]</code>, ownership,
+restart)</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td>Features: AddOn macros on/off, theme, Fluidd</td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td>Display: firmware version, re-flash, restart, key click</td>
+</tr>
+<tr>
+<td><code>a</code></td>
+<td>AMS: status, stage (<code>status</code> / <code>motion</code>),
+auto-refill</td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>Network: printer name / <code>.local</code> name, avahi</td>
+</tr>
+<tr>
+<td><code>b</code></td>
+<td>Beacon probe on/off</td>
+</tr>
+<tr>
+<td><code>s</code></td>
+<td>Sensorless XY homing on/off</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td>Check for updates</td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td>Update channel</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>Quit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="updates">Updates</h2>
+<p>The kit is a git clone in <code>~/arco-unbound</code> and shows up in
+Mainsail/Fluidd’s update manager as <strong>arco-unbound</strong>, next
+to Klipper and Moonraker. Menu <code>6</code> does the same from SSH.
+After a kit update, the guards bring extras, macros and AddOn templates
+in line on the next Klipper start; your <code>AddOn.cfg</code> keeps its
+on/off choices. During the beta three pieces are the kit’s and are
+replaced by its current version at every Klipper start: the update
+console and the <code>support_bundle</code> block in
+<code>AddOn.cfg</code>, and <code>unbound-theme-macros.cfg</code> (<a
+href="docs/FAQ.html#kit-owned">FAQ</a>). Everything else in your config is
+yours.</p>
+<p><strong>Without a network: from a USB stick.</strong> Each release
+has an update package,
+<code>Arco-Unbound-Update-&lt;version&gt;.zip</code>. Unzip it onto a
+FAT32 stick, so that the folder <code>UNBOUND-UPDATE</code> is in the
+top level. Plug the stick in and open <strong>System → USB</strong> on
+the display. The page lists the kit, the display firmware and the AMS,
+each with the installed and the new version. What has an update is
+ticked already; tap a row to change that, then tap
+<strong>Install</strong>. The parts are installed one after the other.
+For the kit, the display asks for one restart. The package holds no AMS
+firmware: for the AMS, put your own firmware file into
+<code>UNBOUND-UPDATE</code> first (<a
+href="docs/TROUBLESHOOTING.html">Troubleshooting › Updating the AMS
+firmware</a>). An update from a stick also works while the privacy mode
+is on.</p>
+<p>Channels (menu <code>c</code>): <strong>stable</strong>
+(<code>main</code>, the default), <strong>beta</strong> (main plus the
+commits still being tested), <strong>alpha</strong> (experimental, needs
+an access phrase). Switching back to stable lists what beta added
+instead of silently removing it.</p>
+<h2 id="probing-and-homing">Probing and homing</h2>
+<ul>
+<li><strong>Beacon</strong> (menu <code>b</code>, experimental):
+switches the Beacon config in and the kit’s homing include out, because
+Beacon brings its own <code>[safe_z_home]</code>.</li>
+<li><strong>Sensorless XY</strong> (menu <code>s</code>): a repair
+option for a broken endstop, not an upgrade.</li>
+<li>Homing always lifts the probe first
+(<code>unbound-homing.cfg</code>); do not replace that with a plain
+<code>G28</code> macro.</li>
+</ul>
+<h2 id="orcaslicer">OrcaSlicer</h2>
+<p>Import the printer profiles from <a
+href="orca/"><code>orca/</code></a> (<code>UNBOUND</code>,
+<code>UNBOUND (adaptive)</code> and
+<code>UNBOUND (adaptive + tower)</code>, whose mesh also covers the
+prime tower), or subscribe to them in OrcaCloud: <a
+href="https://cloud.orcaslicer.com/app/bundles/shared-bundles/311402fe-8cfc-46c0-a164-f0e53a69e193">Arco
+Unbound Profiles</a>. The start and change G-code call
+<code>UNBOUND_PRINT_START</code> and <code>UNBOUND_SPOOLCHANGE</code>;
+behind them is <code>arco_ams</code>. Files sliced with earlier profiles
+(and with Arco Unleashed) call the old names
+<code>PHROZEN_AMS_START</code> / <code>PHROZEN_TOOLCHANGE</code>, which
+stay as aliases, so nothing needs slicing again. A single-colour print
+without AMS runs as standalone (<code>P0 M3</code>); a multicolour slice
+without AMS asks before the first layer: print with a manual filament
+change at every colour (<code>M600</code>), or cancel.</p>
+<h2 id="going-back-to-buster">Going back to Buster</h2>
+<p>Menu <code>i</code> → <code>b</code>, or by hand with <a
+href="revert-to-buster/PACKAGE-START-HERE.txt">revert-to-buster/PACKAGE-START-HERE.txt</a>.
+Keep the eMMC backup you made before installing: only it brings back
+your own installation. Without one, Phrozen’s support can provide a
+factory image for the eMMC. The display keeps the Unbound firmware
+unless you flash the factory one back (see the package notes).</p>
+<h2 id="layout">Layout</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arcoscreen/</code></td>
+<td>display host (Python)</td>
+</tr>
+<tr>
+<td><code>firmware/display/</code></td>
+<td>display firmware (<code>arco-unbound.tft</code>), its version,
+licence and font notices</td>
+</tr>
+<tr>
+<td><code>klippy-extras/</code></td>
+<td><code>arco_ams</code>, <code>arco_mcu_timing</code>, virtual pins,
+presence sensor, file check, switches, filament temperature dialog,
+shell command</td>
+</tr>
+<tr>
+<td><code>config/</code></td>
+<td>kit macros, homing, AMS macros, templates for
+<code>printer.cfg</code>, <code>printer_MCU.cfg</code>,
+<code>AddOn.cfg</code></td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>menu, guards, first boot, Wi-Fi portal, backups, flashing,
+updates</td>
+</tr>
+<tr>
+<td><code>selfflash/</code></td>
+<td>the USB self-flasher (installer + initramfs writer)</td>
+</tr>
+<tr>
+<td><code>system/</code></td>
+<td>systemd units and the USB automount</td>
+</tr>
+<tr>
+<td><code>theme/</code></td>
+<td>Mainsail and Fluidd themes</td>
+</tr>
+<tr>
+<td><code>web/</code></td>
+<td>the Theme Painter: the page for the colours of the display’s
+themes</td>
+</tr>
+<tr>
+<td><code>orca/</code></td>
+<td>OrcaSlicer printer profiles</td>
+</tr>
+<tr>
+<td><code>revert-to-buster/</code></td>
+<td>MCU firmware and guide for going back to the stock system</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>offline test suite (<code>python -m pytest</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="help">Help</h2>
+<ul>
+<li><strong><a href="docs/FEATURES.html">Feature guide</a></strong> — what
+the printer can do now, with pictures of the display</li>
+<li><strong><a href="docs/MACROS.html">Macro and function
+guide</a></strong> — every macro, switch and automatic function, and
+where to start it</li>
+<li><strong><a href="docs/THEMES.html">Themes</a></strong> — the display
+in your own colours and words, with the Theme Painter</li>
+<li><strong><a href="docs/MANUAL.html">Manual</a></strong> — the whole way
+from the stick to the first print, with pictures</li>
+<li><strong><a href="docs/MCU-FLASH.html">Flashing the MCUs</a></strong> —
+once, when coming from stock Buster; the toolhead button step</li>
+<li><strong><a
+href="docs/TROUBLESHOOTING.html">Troubleshooting</a></strong> — install,
+first boot, display flash, Wi-Fi, Klipper errors, updates</li>
+<li><strong><a href="docs/FAQ.html">FAQ</a></strong> — settings, updates,
+going back to stock, backups</li>
+<li><strong><a href="docs/DISPLAY-API.html">Display interface</a></strong>
+— for developers: run your own display software</li>
+<li>Before asking for help: the support bundle, AddOn macro
+<code>UNBOUND_SUPPORT</code> (menu <code>4</code>)</li>
+</ul>
+<p>The printer is meant for your own home network: the web interface
+asks for no login. See <a href="docs/FAQ.html">FAQ › Which network is the
+printer meant for?</a>.</p>
+<h2 id="credits">Credits</h2>
+<p>Arco Unbound grows out of <strong>Arco Unleashed</strong> (same
+author, AGPL-3.0) and keeps its self-flash, guard and AddOn machinery.
+Thanks to the Klipper, Moonraker, Mainsail, Fluidd, Armbian and Katapult
+projects, and to everyone who tested on their own printer. Third-party
+components and their licences: <a
+href="THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
+<p>The layout of the display was inspired by <a
+href="https://github.com/KlipperScreen/KlipperScreen">KlipperScreen</a>.
+It is an independent implementation and contains no KlipperScreen code
+or graphics. Thanks to the KlipperScreen project.</p>
+<h2 id="trademarks-disclaimer">Trademarks &amp; disclaimer</h2>
+<p><em>Phrozen</em> and <em>Arco</em> are trademarks of <strong>Phrozen
+Tech Co., Ltd.</strong>, used here only to say which machine this fits
+(nominative fair use). All trademarks and copyrights remain with their
+respective owners.</p>
+<p><strong>Arco Unbound is an independent, community-made project — not
+developed, supported, sponsored, endorsed by, or affiliated with
+Phrozen. No Phrozen software is bundled, hosted or mirrored, and Phrozen
+cannot be asked for support on a printer running it.</strong></p>
+<p>Replacing the factory OS and firmware will very likely <strong>void
+your warranty</strong>, and you do it <strong>entirely at your own
+risk</strong>. There is no guarantee of any kind, and nobody here is
+liable for a printer that ends up damaged or unbootable. The eMMC backup
+before the installation is optional, but recommended.</p>
+<h2 id="license">License</h2>
+<ul>
+<li>Everything in this repository: <strong>GNU AGPL-3.0</strong> — see
+<a href="LICENSE">LICENSE</a> and <a href="NOTICE">NOTICE</a>.</li>
+<li>The compiled display firmware (<code>*.tft</code>): its own licence,
+<a href="firmware/display/LICENSE.md">firmware/display/LICENSE.md</a> —
+free to use, also in a business on its own printers, and to redistribute
+unchanged and non-commercially. Selling it, or shipping it with a sold
+printer, paid image or paid installation, is not allowed.</li>
+<li>Display fonts (Barlow, Noto Sans CJK): SIL Open Font License, see <a
+href="firmware/display/THIRD-PARTY-NOTICES.md">firmware/display/THIRD-PARTY-NOTICES.md</a>.</li>
+</ul>
+</body>
+</html>

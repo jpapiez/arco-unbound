@@ -1,0 +1,171 @@
+/*  ░▒▓ ARCO UNBOUND — BOOKWORM EDITION ▓▒░
+    Mainsail Theme · electric cobalt + comic navy + halftone burst
+    ──────────────────────────────────────────────────────────────
+    Install: copy the contents of this folder into
+             ~/printer_data/config/.theme/
+    Tip:     for the cleanest accent also set
+             Settings → General → Primary Color = #2E74F2            */
+
+:root{
+  --arco-blue:#2E74F2;        /* ARCO electric blue            */
+  --arco-blue-hi:#5B97FF;     /* hover / highlight             */
+  --arco-blue-dim:#1B49A8;
+  --arco-navy:#081225;        /* panel base                    */
+  --arco-navy-2:#050d1c;
+  --arco-ink:#02050c;         /* app background                */
+  --arco-line:rgba(91,151,255,.14);
+  --arco-text:#eaf1ff;
+}
+
+/* ───── base surfaces ───── */
+.v-application{ background:var(--arco-ink)!important; }
+.v-main,.v-main__wrap{ background:transparent!important; }
+
+/* cards & drawers — blue-edged glass with depth */
+.theme--dark.v-card,
+.theme--dark.v-navigation-drawer{
+  background:linear-gradient(180deg,#0c2142 0%,var(--arco-navy) 60%,var(--arco-navy-2) 100%)!important;
+  border:1px solid var(--arco-line)!important;
+  border-radius:14px!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03)!important;
+}
+.theme--dark.v-navigation-drawer{ border-radius:0 16px 16px 0!important; }
+
+/* top app bar */
+.v-app-bar.theme--dark,.v-toolbar.theme--dark{
+  background:linear-gradient(90deg,var(--arco-navy-2),#0c2142)!important;
+  border-bottom:1px solid var(--arco-line)!important;
+}
+
+/* ───── primary accent ───── */
+.v-application .primary,
+.v-btn--has-bg.primary,
+.v-progress-linear__determinate.primary,
+.v-progress-linear .primary{
+  background-color:var(--arco-blue)!important;
+  border-color:var(--arco-blue)!important;
+}
+.v-application .primary--text{
+  color:var(--arco-blue-hi)!important; caret-color:var(--arco-blue-hi)!important;
+}
+.v-btn--has-bg.primary{
+  box-shadow:0 0 0 1px rgba(91,151,255,.45),0 6px 20px rgba(46,116,242,.40)!important;
+  text-transform:uppercase; letter-spacing:.04em; font-weight:700;
+}
+.v-btn--has-bg.primary:hover{ background-color:var(--arco-blue-hi)!important; }
+
+/* sliders · switches · circular progress */
+.v-slider__thumb,.v-slider__track-fill,.primary--text .v-slider__thumb{ background:var(--arco-blue-hi)!important; }
+.v-input--switch__track.primary--text,.v-input--is-active .v-input--switch__thumb{ color:var(--arco-blue-hi)!important; }
+.v-progress-circular__overlay{ stroke:var(--arco-blue-hi)!important; }
+
+/* ───── sidebar navigation ───── */
+.v-navigation-drawer .v-list-item--active{
+  background:linear-gradient(90deg,rgba(46,116,242,.28),rgba(46,116,242,0))!important;
+  border-left:3px solid var(--arco-blue-hi);
+}
+.v-navigation-drawer .v-list-item--active .v-icon,
+.v-navigation-drawer .v-list-item--active .v-list-item__title{ color:var(--arco-blue-hi)!important; }
+.v-navigation-drawer .v-list-item:hover{ background:rgba(46,116,242,.10)!important; }
+
+/* ───── panel titles — comic punch ───── */
+.v-card>.v-card__title{
+  text-transform:uppercase; letter-spacing:.06em; font-weight:800; color:var(--arco-text)!important;
+}
+.v-card>.v-card__title .v-icon{ color:var(--arco-blue-hi)!important; }
+
+/* ───── inputs ───── */
+.theme--dark.v-text-field--filled>.v-input__control>.v-input__slot{ background:rgba(3,9,20,.72)!important; }
+.theme--dark.v-text-field--outlined fieldset{ border-color:var(--arco-line)!important; }
+.theme--dark.v-text-field--outlined.v-input--is-focused fieldset{ border-color:var(--arco-blue-hi)!important; }
+
+/* ───── tables ───── */
+.theme--dark.v-data-table thead th{
+  color:var(--arco-blue-hi)!important; text-transform:uppercase; letter-spacing:.04em;
+}
+.theme--dark.v-data-table tbody tr:hover{ background:rgba(46,116,242,.10)!important; }
+
+/* ───── console ───── */
+.console .v-list-item:hover{ background:rgba(46,116,242,.08)!important; }
+
+/* ───── chips / badges ───── */
+.v-chip.primary{ background:var(--arco-blue)!important; font-weight:700; }
+
+/* ───── scrollbar — the page's own one is the print head: the filament comes in from above, cooling fins, nozzle ─────
+   All of it stays inside the bar's own strip, so nothing on the page is covered. The small lists get a plain blue one.
+   Mainsail sets scrollbar-color, and with that Chrome and Edge ignore every rule below: back to auto. Firefox knows
+   none of these rules and gets the colour alone. html and body: for the page Chrome asks body first. The same block is in all four custom.css. */
+html{ scrollbar-color:auto!important; }
+@supports not selector(::-webkit-scrollbar){ html{ scrollbar-color:var(--arco-blue) var(--arco-ink)!important; } }
+*::-webkit-scrollbar{ width:10px; height:10px; background:var(--arco-ink); }
+*::-webkit-scrollbar-track{ background:var(--arco-ink); }
+*::-webkit-scrollbar-thumb{
+  background:linear-gradient(var(--arco-blue-dim),var(--arco-blue));
+  border-radius:8px; border:2px solid var(--arco-ink); min-width:30px; min-height:30px;
+}
+*::-webkit-scrollbar-thumb:hover{ background:var(--arco-blue-hi); }
+html::-webkit-scrollbar,body::-webkit-scrollbar{ width:14px; }
+html::-webkit-scrollbar-button,body::-webkit-scrollbar-button{ display:none; }
+html::-webkit-scrollbar-track-piece:vertical:start,body::-webkit-scrollbar-track-piece:vertical:start{
+  background:linear-gradient(90deg,transparent 5px,var(--arco-blue-dim) 5px 5.8px,var(--arco-blue-hi) 5.8px 8px,var(--arco-blue) 8px 9px,transparent 9px);
+}
+html::-webkit-scrollbar-thumb:vertical,body::-webkit-scrollbar-thumb:vertical{
+  min-height:70px; border:0; border-bottom:22px solid transparent; border-radius:0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='22'%3E%3Crect x='.7' y='.7' width='12.6' height='9.6' rx='1.6' fill='%23dfe8fb' stroke='%230a1c3a'/%3E%3Cpath d='M2.6 10.6h8.8L8.6 18.4H5.4z' fill='%23d8a24a' stroke='%230a1c3a' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='20.2' r='1.5' fill='%235B97FF'/%3E%3C/svg%3E") bottom/14px 22px no-repeat border-box,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6'%3E%3Crect x='1' y='1' width='12' height='3.6' rx='1' fill='%232E74F2'/%3E%3Crect x='4.5' y='0' width='5' height='6' fill='%231B49A8'/%3E%3C/svg%3E") top/14px 6px repeat-y padding-box;
+}
+
+/* ───── logo breathing room ───── */
+.sidebar-logo img,.v-navigation-drawer .sidebar-logo{ filter:drop-shadow(0 2px 10px rgba(46,116,242,.45)); }
+
+/* ───── presence indicators (AMS · USB stick) — a light, not a control ───── */
+/* Mainsail draws a toggle beside every filament sensor. Ours are connection
+   indicators with nothing to switch off, so the toggle is dimmed and disarmed.
+   Cosmetic only: arco_presence_sensor refuses to be disabled regardless, so a
+   Mainsail release that renames this class cannot break the indicator. */
+._filamentRunout-subheader > .v-icon:last-child{
+  pointer-events:none; opacity:.3; cursor:default;
+}
+/* Mainsail's "not detected" amber reads as a warning; for "not plugged in" the
+   brand-red is the honest colour. Scoped to the sensor row, never global. */
+._filamentRunout-subheader .warning--text{ color:#ff4d4f!important; }
+
+/* ───── presence indicators: say "connected", not "Detected"/"Empty" ───── */
+/* The words come from Mainsail's i18n ($t('…RunoutSensor.Empty')), not from our
+   data, so they cannot be set from the Klipper side. What CAN be reached is the
+   class on the element: statusColor puts success--text on a detected sensor and
+   warning--text on one that is not, so the state is in the DOM and CSS can read
+   it. Original text collapsed to zero and replaced on the pseudo-element, which
+   inherits the state colour by itself — no colour is repeated here.
+   0.7rem is derived, not guessed: .v-subheader is 0.875rem (14px) and <small>
+   renders at 0.8em of it = 11.2px = 0.7rem.
+   🔴 This applies to EVERY filament-sensor row, because the rows carry no name in
+   the DOM to scope on. The kit ships no other filament sensor — arco_ams
+   reports the toolhead sensor under its own object name, not as a filament
+   sensor — so today these two are the only rows. Add a real filament sensor and it
+   would read "connected" instead of "Detected", which for filament is wrong. */
+._filamentRunout-subheader small.success--text,
+._filamentRunout-subheader small.warning--text{ font-size:0; }
+._filamentRunout-subheader small.success--text::after,
+._filamentRunout-subheader small.warning--text::after{ font-size:.7rem; font-weight:600; }
+._filamentRunout-subheader small.success--text::after{ content:"connected"; }
+._filamentRunout-subheader small.warning--text::after{ content:"not connected"; }
+
+/* ───── presence indicators: a USB plug, not a nozzle ───── */
+/* Mainsail draws mdiPrinter3dNozzleAlert beside every filament sensor — right for
+   filament, odd for "is the AMS plugged in?". The glyph is an inline <svg><path>,
+   so CSS cannot change it; what it CAN do is hide that svg and paint the icon
+   itself as a mask, which keeps the theme's own icon colour via currentColor and
+   needs no image file on disk.
+   Icon: Material Design Icons "usb", Apache-2.0, © Pictogrammers — recorded in
+   THIRD-PARTY-NOTICES.md.
+   🔴 One icon for BOTH rows. The rows carry no name in the DOM to scope on, so AMS
+   and USB Stick necessarily share it. The USB trident suits both: the AMS is a USB
+   serial device (/dev/ttyACM1), which is exactly what the indicator watches. */
+._filamentRunout-subheader > .v-icon:first-child svg{ display:none; }
+._filamentRunout-subheader > .v-icon:first-child{
+  width:1em; height:1em; background-color:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15,7V11H16V13H13V5H15L12,1L9,5H11V13H8V10.93C8.7,10.56 9.2,9.85 9.2,9C9.2,7.78 8.21,6.8 7,6.8C5.78,6.8 4.8,7.78 4.8,9C4.8,9.85 5.3,10.56 6,10.93V13A2,2 0 0,0 8,15H11V18.05C10.29,18.41 9.8,19.15 9.8,20A2.2,2.2 0 0,0 12,22.2A2.2,2.2 0 0,0 14.2,20C14.2,19.15 13.71,18.41 13,18.05V15H16A2,2 0 0,0 18,13V11H19V7H15Z'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15,7V11H16V13H13V5H15L12,1L9,5H11V13H8V10.93C8.7,10.56 9.2,9.85 9.2,9C9.2,7.78 8.21,6.8 7,6.8C5.78,6.8 4.8,7.78 4.8,9C4.8,9.85 5.3,10.56 6,10.93V13A2,2 0 0,0 8,15H11V18.05C10.29,18.41 9.8,19.15 9.8,20A2.2,2.2 0 0,0 12,22.2A2.2,2.2 0 0,0 14.2,20C14.2,19.15 13.71,18.41 13,18.05V15H16A2,2 0 0,0 18,13V11H19V7H15Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}

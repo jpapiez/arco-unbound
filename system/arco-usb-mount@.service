@@ -1,0 +1,15 @@
+[Unit]
+Description=Arco Unbound USB automount (%i) at Moonraker gcodes/USB
+Requires=dev-%i.device
+After=dev-%i.device
+BindsTo=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Longer than the 120 s the helper gives the privacy-mode rescue at plug-in: with the default 90 s systemd
+# would kill the start, the unit would count as failed, no ExecStop would run at unplug, and the dead
+# mount would block every later stick until a reboot.
+TimeoutStartSec=180
+ExecStart=/usr/local/bin/arco-usb-mount add %i
+ExecStop=/usr/local/bin/arco-usb-mount remove %i

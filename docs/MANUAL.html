@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Manual</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Manual</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="arco-unbound-manual">Arco Unbound — Manual</h1>
+<p>The complete, illustrated way from a <strong>Phrozen Arco</strong>
+with its current system to a calibrated printer running <strong>Arco
+Unbound</strong>. If you have done this before, the <a
+href="QUICKSTART.html">Quickstart</a> is the short version.</p>
+<p><strong>Work through Steps 1 to 8 in order.</strong> The printer
+installs <strong>itself</strong> from a USB stick: no PC flashing, and
+the housing stays closed. Only the extruder has to be opened once, and
+only when you come from the factory system (<a href="#step-7">Step
+7</a>).</p>
+<blockquote>
+<p>⚠️ <strong>Your risk.</strong> This replaces the factory system and
+will very likely void the manufacturer’s warranty. Once the write has
+begun, a failure can only be repaired by taking the eMMC out and writing
+it on a PC (<a href="#appendix-a">Appendix A</a>).</p>
+<p>ℹ️ <strong>Independent project.</strong> Arco Unbound is made by the
+community. It is not developed, supported or endorsed by Phrozen, so
+please do not ask Phrozen for help with a printer that runs it.</p>
+</blockquote>
+<p><a id="kaos"></a></p>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> KAOS, a separate add-on for
+the Arco, is currently <strong>no longer supported</strong> and must not
+be installed on Arco Unbound: it is incompatible with the new scripts
+and the new software. That applies to its USB package, to copying its
+files by hand, and to old <code>kaos*.cfg</code> files from Arco
+Unleashed. Does your printer have it now? The installation replaces the
+whole system, KAOS included. Do not put it back afterwards.</p>
+</blockquote>
+<h2 id="contents">Contents</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Step</th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#before">Before you begin</a></td>
+<td>which steps you need, tools, time</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="#step-1">Step 1</a></td>
+<td>Prepare the USB stick</td>
+<td>at the PC</td>
+</tr>
+<tr>
+<td><a href="#step-2">Step 2</a></td>
+<td>Connect to the printer</td>
+<td>SSH</td>
+</tr>
+<tr>
+<td><a href="#step-3">Step 3</a></td>
+<td>Back up your system</td>
+<td>optional, recommended</td>
+</tr>
+<tr>
+<td><a href="#step-4">Step 4</a></td>
+<td>Install</td>
+<td>one <code>yes</code>, then the printer works alone</td>
+</tr>
+<tr>
+<td><a href="#step-5">Step 5</a></td>
+<td>First start</td>
+<td>Wi-Fi, display firmware</td>
+</tr>
+<tr>
+<td><a href="#step-6">Step 6</a></td>
+<td>Setup on the display</td>
+<td>language, country, theme, Wi-Fi</td>
+</tr>
+<tr>
+<td><a href="#step-7">Step 7</a></td>
+<td><strong>Flash the MCUs</strong></td>
+<td><strong>once, only from the factory system: extruder covers
+off</strong></td>
+</tr>
+<tr>
+<td><a href="#step-8">Step 8</a></td>
+<td>Calibrate</td>
+<td>the input shaper is required</td>
+</tr>
+<tr>
+<td><a href="#step-9">Step 9</a></td>
+<td>Slicer</td>
+<td>OrcaSlicer profiles</td>
+</tr>
+<tr>
+<td><a href="#step-10">Step 10</a></td>
+<td>First print</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="#step-11">Step 11</a></td>
+<td>Everyday use</td>
+<td>menu, AMS, updates, saving settings</td>
+</tr>
+<tr>
+<td><a href="#appendix-a">Appendix A</a></td>
+<td>Write the eMMC on a PC</td>
+<td>recovery, spare module</td>
+</tr>
+<tr>
+<td><a href="#appendix-b">Appendix B</a></td>
+<td>Back to the factory system</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="#appendix-c">Appendix C</a></td>
+<td>When something goes wrong</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><a id="before"></a></p>
+<h2 id="before-you-begin">Before you begin</h2>
+<h3 id="which-steps-you-need">Which steps you need</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>You come from</th>
+<th>Extruder covers off, press buttons</th>
+<th>MCU flash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>the factory system</strong> (stock Buster)</td>
+<td><strong>yes, once</strong></td>
+<td><strong>required, once</strong></td>
+</tr>
+<tr>
+<td><strong>Arco Unleashed</strong></td>
+<td>no</td>
+<td>recommended, runs by itself</td>
+</tr>
+<tr>
+<td><strong>an older Arco Unbound</strong></td>
+<td>no</td>
+<td>recommended when the display offers it, runs by itself</td>
+</tr>
+</tbody>
+</table>
+<p>Why the difference: the toolhead board needs a small bootloader once,
+and only its two buttons can start that. Arco Unleashed has already put
+it there. It stays on the board, so every later firmware goes on without
+covers and buttons.</p>
+<h3 id="what-you-need">What you need</h3>
+<ul>
+<li>a <strong>USB stick, FAT32, 16 GB</strong> (32 GB when the printer
+holds many print files or timelapses, see <a href="#step-3">Step
+3</a>)</li>
+<li>a <strong>PC</strong> with an SSH program (PuTTY on Windows;
+Windows, macOS and Linux also have <code>ssh</code> built in)</li>
+<li>from the factory system: <strong>hex keys 2.0 mm and 2.5 mm</strong>
+for the extruder covers</li>
+<li>about <strong>an hour</strong>, plus about half an hour for the
+optional backup</li>
+</ul>
+<p align="center">
+<img src="../assets/manual/tools.jpg" alt="Two hex keys 2.5 and 2.0 mm, a USB stick, an eMMC adapter and a small Phillips screwdriver" width="720">
+</p>
+<p>The white eMMC adapter and the Phillips screwdriver in the picture
+are only for <a href="#appendix-a">Appendix A</a>. You do not need them
+for a normal installation.</p>
+<blockquote>
+<p>💡 <strong>From the factory system: take the extruder’s covers off
+before you start.</strong> Switch the printer off, unplug it and <a
+href="#open-the-extruder">open the extruder</a>, then go on with the
+stick. In <a href="#step-7">Step 7</a> you tap <strong>Already
+open</strong> and save switching off once more. Until the covers are
+back on, do not heat the nozzle and do not print.</p>
+</blockquote>
+<p><strong>Space:</strong> when the extruder has to be opened, put the
+printer where you can reach its back. Add-on panels (PentaShield and
+similar): take at least the rear one off first.</p>
+<p><strong>No print may be running or paused.</strong> The printer
+restarts several times.</p>
+<p><a id="step-1"></a></p>
+<h2 id="step-1-prepare-the-usb-stick">Step 1 — Prepare the USB
+stick</h2>
+<ol type="1">
+<li><p>Format the stick with <strong>FAT32</strong>. Start with an empty
+stick: a second image or a <code>(1)</code> copy from an earlier
+download can be picked by mistake.</p></li>
+<li><p>Download <strong><code>Arco-Unbound-USB.zip</code></strong> from
+the project’s release page.</p></li>
+<li><p>Extract it to the <strong>top level</strong> of the stick, not
+into a folder. Afterwards the stick holds, among others:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Arco-Unbound_bookworm_6.18.30.img.gz</code></td>
+<td>the image: system, kit, display firmware</td>
+</tr>
+<tr>
+<td><code>….sha256</code>, <code>….rawsize</code>,
+<code>….display-version</code></td>
+<td>checksum, size and display version of the image</td>
+</tr>
+<tr>
+<td><code>install-unbound.sh</code></td>
+<td>the installer</td>
+</tr>
+<tr>
+<td><code>MANUAL.html</code>, <code>QUICKSTART.html</code>,
+<code>MCU-FLASH.html</code></td>
+<td>the guides</td>
+</tr>
+</tbody>
+</table></li>
+<li><p>Eject the stick properly before you pull it out.</p></li>
+</ol>
+<p>Do not open <code>install-unbound.sh</code> in an editor. If it gets
+damaged, it refuses to run and tells you to copy it again.</p>
+<h3 id="wi-fi-usually-nothing-to-do">Wi-Fi: usually nothing to do</h3>
+<p>The installer takes over the network the printer uses now. Only if
+you want something else, put one of these files on the stick:</p>
+<ul>
+<li><p><strong><code>wifi-seed.txt</code></strong> for another network,
+plain text, exactly these three lines (a <strong>2.4 GHz</strong>
+network, your two-letter country):</p>
+<pre><code>SSID=YourNetworkName
+PSK=YourWiFiPassword
+COUNTRY=DE</code></pre></li>
+<li><p><strong><code>no_wifi.txt</code></strong>, an empty file: no
+network is taken over, you choose it on the display in <a
+href="#step-6">Step 6</a>.</p></li>
+</ul>
+<p><a id="step-2"></a></p>
+<h2 id="step-2-connect-to-the-printer">Step 2 — Connect to the
+printer</h2>
+<ol type="1">
+<li><p>Plug the stick <strong>straight into the printer</strong>, not
+through a hub.</p></li>
+<li><p>Find the printer’s IP address: on its display or in your router’s
+device list.</p></li>
+<li><p>Open the SSH program. In PuTTY: <em>Host Name</em> = the IP
+address, <em>Port</em> 22, <strong>Open</strong>. In a terminal:</p>
+<pre class="bash"><code>ssh mks@&lt;printer-ip&gt;</code></pre></li>
+<li><p>Log in as <strong><code>mks</code></strong>, password
+<strong><code>makerbase</code></strong>, unless you changed it. While
+you type the password, nothing is shown; that is normal.</p></li>
+<li><p>Start the installer:</p>
+<pre class="bash"><code>cd ~/printer_data/gcodes/USB &amp;&amp; sudo sh install-unbound.sh</code></pre>
+<p><code>sudo</code> may ask for the same password once more.</p></li>
+</ol>
+<p>It checks itself, unpacks its tool and shows this menu:</p>
+<pre><code>  What would you like to do?
+
+    1) Check      Find the image, verify it, show the target.
+                  Changes nothing.
+    2) Back up    Optional, recommended: copy THIS printer&#39;s eMMC onto
+                  the stick first. It brings back what you have today.
+    3) Install    Flash the image. Asks again before it writes.
+                  IRREVERSIBLE once the write has started.
+    4) Cancel     Undo a flash or backup that is already armed.
+    5) Quit</code></pre>
+<p><strong>The folder is empty?</strong> Then the stick did not mount by
+itself. Find its partition with <code>lsblk</code>, mount it at the same
+place, and run the command of point 5 again:</p>
+<pre class="bash"><code>sudo mount /dev/sda1 /home/mks/printer_data/gcodes/USB</code></pre>
+<p><a id="step-3"></a></p>
+<h2 id="step-3-back-up-your-system-optional-recommended">Step 3 — Back
+up your system <em>(optional, recommended)</em></h2>
+<p>You can skip this step and go on with <a href="#step-4">Step 4</a>.
+We recommend it. Enter <strong><code>2</code></strong>. The backup is a
+copy of the printer’s <strong>whole eMMC</strong>: system, settings,
+calibration, print files.</p>
+<ul>
+<li><strong>What it is for:</strong> it is the only way back to
+<strong>your own installation</strong>, exactly as it is today, and it
+can only be made now. Without it you can still get back to a factory
+system: Phrozen’s support can provide an image that is written directly
+onto the eMMC. Your settings, files and calibration are not in that
+image.</li>
+<li><strong>Size:</strong> about 2 to 3 GB for a printer with few print
+files. Print files shrink only partly, timelapse videos hardly at all.
+The tool measures first; when the stick is too small, it says so and
+changes nothing.</li>
+<li><strong>What happens:</strong> type <code>yes</code>, then
+<code>y</code> for the restart. The printer copies its eMMC before the
+system starts (about half an hour for 32 GB) and then starts your old
+system again. Nothing on the printer is changed. Your SSH connection
+ends with the restart; that is normal. The display shows the
+progress.</li>
+<li><strong>Large backups</strong> are written in parts
+(<code>.001</code>, <code>.002</code>, …). All parts belong
+together.</li>
+</ul>
+<p>Afterwards copy the backup from the stick to your PC and keep it. The
+file is called <code>arco-emmc-backup-stock.img.gz</code> (from Arco
+Unleashed <code>-unleashed</code>), with its <code>.sha256</code> next
+to it. Keep it to yourself: it holds your Wi-Fi password and the factory
+software.</p>
+<p>Then log in again as in <a href="#step-2">Step 2</a> and start the
+installer once more. Above the menu it says whether the backup on the
+stick is <strong>complete</strong>. Right after the restart the printer
+still tidies up for a minute or two; the installer waits for that and
+goes on by itself.</p>
+<p><a id="step-4"></a></p>
+<h2 id="step-4-install">Step 4 — Install</h2>
+<ol type="1">
+<li>Enter <strong><code>3</code></strong>.</li>
+<li>The installer checks the image, which takes a few minutes, and shows
+<strong>one summary</strong>: the risk, the target (the printer’s
+internal eMMC, found automatically), the image, the Wi-Fi and the
+display firmware. Read it.</li>
+<li>Type <strong><code>yes</code></strong> in full. Anything else
+cancels.</li>
+</ol>
+<p>The printer now restarts and writes the image by itself. The display
+shows the progress:</p>
+<p align="center">
+<img src="../assets/manual/install-writing.jpg" alt="Display during the installation: step 2 of 3, writing the image to the internal eMMC, 35 percent" width="620">
+</p>
+<blockquote>
+<p>⚠️ <strong>Do not switch off and do not pull the stick</strong> until
+the printer has restarted by itself. Writing and checking take about 5
+to 10 minutes, the checksum before that a few minutes more. A dark
+display does not stop the write.</p>
+<p>🚪 <strong>Changed your mind?</strong> Until the write begins you can
+pull the stick and switch the printer off and on: the old system starts
+again.</p>
+</blockquote>
+<p><a id="step-5"></a></p>
+<h2 id="step-5-first-start">Step 5 — First start</h2>
+<p>The printer does this alone. Leave it switched on.</p>
+<ol type="1">
+<li><strong>Wi-Fi first</strong>, when the network was taken over or a
+<code>wifi-seed.txt</code> is on the stick.</li>
+<li><strong>Then the display firmware</strong>, about 10 minutes, or
+about 15 at the slower rate. Between the end of the installer and the
+start of this update lie about 3 minutes: the printer restarts and joins
+your Wi-Fi. The logo and a moving bar stay on the display, first with
+<em>System written</em>, then with <em>Preparing the display
+update</em>. That can take longer, at most 20 minutes. During the update
+the display looks like this:</li>
+</ol>
+<p align="center">
+<img src="../assets/manual/display-update.jpg" alt="Display while it receives its firmware: writing data, 76 percent" width="520">
+</p>
+<blockquote>
+<p>⚠️ <strong>Do not switch off during the display update.</strong> Did
+it happen anyway? Switch the printer on again; the update starts from
+the beginning by itself. After three failed attempts it stops; then
+start it with <code>unbound</code> → <code>d</code>.</p>
+</blockquote>
+<p><a id="step-6"></a></p>
+<h2 id="step-6-setup-on-the-display">Step 6 — Setup on the display</h2>
+<p>Tap <strong>Let’s go</strong>:</p>
+<p align="center">
+<img src="../assets/manual/setup-welcome.jpg" alt="Welcome page: language, country, theme, Wi-Fi, done" width="520">
+</p>
+<p><em>Klipper error</em> at the top is normal at this point when you
+come from the factory system. It goes away in <a href="#step-7">Step
+7</a>.</p>
+<p>
+<img src="../assets/manual/setup-language.png" alt="Choice of six languages" width="400">
+<img src="../assets/manual/setup-country.png" alt="Country and time zone" width="400">
+</p>
+<p>
+<img src="../assets/manual/setup-theme.png" alt="The page Theme with the three themes Unbound, Graphite and Flexit, and the screensaver" width="400">
+<img src="../assets/manual/setup-wifi.png" alt="List of Wi-Fi networks" width="400">
+</p>
+<ol type="1">
+<li><strong>Language.</strong> Mainsail and Fluidd follow it.</li>
+<li><strong>Country and time zone.</strong> The country sets the allowed
+Wi-Fi channels.</li>
+<li><strong>Theme</strong> and screensaver. You can change the colours
+of every theme later, in the browser with the Theme Painter: see <a
+href="THEMES.html">Themes</a>.</li>
+<li><strong>Wi-Fi.</strong> When the network was taken over, it is
+already connected; tap <strong>Done</strong>. Otherwise tap your network
+(2.4 GHz) and enter the password.</li>
+</ol>
+<p><strong>The display does not work?</strong> Then the printer opens
+its own Wi-Fi <strong><code>Arco-Unbound-Setup</code></strong>. Join it
+with a phone, choose your network and enter its password; the printer
+restarts and joins.</p>
+<p>From now on you reach the printer at
+<strong>http://unbound.local</strong> (Mainsail),
+<strong>http://unbound.local:8808</strong> (Fluidd) and with
+<code>ssh mks@unbound.local</code>. If the name is not found, use the IP
+address on the display.</p>
+<p><strong>Change the password once.</strong> Log in with SSH and enter
+<code>passwd</code>.</p>
+<p><a id="step-7"></a></p>
+<h2 id="step-7-flash-the-mcus">Step 7 — Flash the MCUs</h2>
+<blockquote>
+<p>🔧 <strong>Coming from the factory system, this is required,
+once.</strong> The printer’s boards still carry the old firmware;
+without the flash Klipper does not connect and the printer cannot print.
+<strong>The extruder’s front and back cover have to come off for
+it</strong>, because the two buttons of the toolhead board are
+underneath.</p>
+<p>✅ <strong>Coming from Arco Unleashed or an older Arco
+Unbound:</strong> the covers stay on and you press no button. That was
+done once back then. When the display offers new firmware, tap
+<strong>Flash</strong>, and it goes onto the boards by itself. Continue
+with <a href="#step-8">Step 8</a>.</p>
+</blockquote>
+<p>After the setup the display asks by itself. Tap <strong>Go to
+flashing</strong>:</p>
+<p align="center">
+<img src="../assets/manual/mcu-question.jpg" alt="Question on the display: MCU firmware does not match, flash it from the display now?" width="520">
+</p>
+<p>Tap <strong>Flash</strong>. The display checks the toolhead and tells
+you to open it:</p>
+<p align="center">
+<img src="../assets/manual/mcu-open-toolhead.jpg" alt="Display: open the toolhead, with four steps and the buttons Later and Already open" width="520">
+</p>
+<p>Nothing has been written at this point, so you can simply switch the
+printer off (tapping <strong>Later</strong> first does the same). Open
+the extruder as described below and switch the printer on again. After
+the start the flash page opens by itself: tap <strong>Flash</strong>
+there, then <strong>Confirm</strong>. If the covers are off already, tap
+<strong>Already open</strong>.</p>
+<p><a id="open-the-extruder"></a></p>
+<h3 id="open-the-extruder">Open the extruder</h3>
+<blockquote>
+<p>⚠️ <strong>Switch the printer off and unplug it first.</strong></p>
+</blockquote>
+<p><strong>1. Front cover.</strong> Take it off. It is still wired:
+<strong>unplug the fan</strong> before you put it aside.</p>
+<p align="center">
+<img src="../assets/manual/toolhead-front-cover.jpg" alt="Front cover taken off, the fan's plug is marked" width="480">
+</p>
+<p><strong>2. Back cover, four screws.</strong> Two on top, seen from
+behind:</p>
+<p align="center">
+<img src="../assets/manual/toolhead-back-cover-top-screws.jpg" alt="The two screws on top of the back cover" width="480">
+</p>
+<p>and one low on each side:</p>
+<p align="center">
+<img src="../assets/manual/toolhead-back-cover-left-screw.jpg" alt="Left screw at the bottom of the back cover" width="380">
+<img src="../assets/manual/toolhead-back-cover-right-screw.jpg" alt="Right screw at the bottom of the back cover" width="380">
+</p>
+<blockquote>
+<p>⚠️ <strong>The two top screws fall backwards into the purge
+chute.</strong> Hold a finger behind each one as you loosen it, or lay a
+cloth over the opening.</p>
+<p>⚠️ <strong>On the left, a microswitch sits behind the edge.</strong>
+Press the cover slightly sideways as you lift it off.</p>
+<p>⚠️ <strong>On the right runs a flat ribbon cable.</strong> Take the
+cover off gently and do not pull on the cable.</p>
+</blockquote>
+<h3 id="press-the-buttons">Press the buttons</h3>
+<p>Plug the printer in and switch it on. It <strong>stays on</strong>
+for this. The display starts with the main board and then shows the
+buttons:</p>
+<p align="center">
+<img src="../assets/manual/mcu-buttons.jpg" alt="Display: hold BOOT, tap RESET, let go of BOOT, then Done" width="520">
+</p>
+<p>They are on the board at the back of the toolhead,
+<strong>RESET</strong> on the left and <strong>BOOT</strong> on the
+right:</p>
+<p align="center">
+<img src="../assets/manual/toolhead-f103-buttons.jpg" alt="Toolhead board with the buttons RESET, left, and BOOT, right" width="560">
+</p>
+<ol type="1">
+<li><strong>Hold BOOT.</strong></li>
+<li><strong>Tap RESET</strong> while you hold BOOT.</li>
+<li><strong>Let go of BOOT.</strong></li>
+<li>Tap <strong>Done</strong> on the display.</li>
+</ol>
+<p>There is no hurry, the chip waits. If the display then asks for one
+tap on RESET <strong>without</strong> BOOT, do just that. The rest runs
+by itself, including the third part, the host MCU.</p>
+<h3 id="close-and-switch-off-once">Close and switch off once</h3>
+<p>When the display says so: switch the printer off, unplug it, connect
+the fans again, fit the back cover with its four screws (mind the chute,
+the microswitch and the ribbon cable) and then the front cover. Wait 10
+seconds and switch the printer on. A restart alone is not enough.</p>
+<p>The display then checks every board. <em>Klipper error</em> is gone.
+<strong>That was it, once and for all:</strong> later firmware goes onto
+the boards without the buttons.</p>
+<p>Over SSH the same works with <code>unbound</code> → <code>1</code>.
+Details, and what to do when a board does not answer: <a
+href="MCU-FLASH.html">Flashing the MCUs</a>.</p>
+<p><a id="step-8"></a></p>
+<h2 id="step-8-calibrate">Step 8 — Calibrate</h2>
+<p>The build plate must be on the printer, <strong>empty and
+clean</strong>, for everything here.</p>
+<h3 id="input-shaper-required">Input shaper — required</h3>
+<p>A fresh installation has no values for it, so the printer would move
+undamped. The display offers it as soon as Klipper runs:</p>
+<p align="center">
+<img src="../assets/manual/shaper-question.jpg" alt="Question on the display: calibrate the input shaper now?" width="520">
+</p>
+<p>Tap <strong>Calibrate now</strong>. The printer shakes in X and Y; it
+is loud and takes a few minutes. The result page shows both curves; tap
+<strong>Save</strong>. Skipped it? <strong>Calibrate → Input
+shaper</strong>, before the first print.</p>
+<p align="center">
+<img src="../assets/features/shaper.png" alt="Input shaper result with the curves of X and Y" width="480">
+</p>
+<h3 id="the-other-calibrations">The other calibrations</h3>
+<p>All on the page <strong>Calibrate</strong>. This order makes sense,
+because each one builds on the one before:</p>
+<p align="center">
+<img src="../assets/features/calib.png" alt="Calibrate page with bed mesh, input shaper, bed screws, level Z, PID, Z offset and AMS positions" width="480">
+</p>
+<ol type="1">
+<li><strong>Frame, by hand</strong>: sets both sides of the gantry to
+the same height with two calibration blocks. Needed once, and again
+after a repair or a hard knock: <a href="#frame-blocks">how to do
+it</a>. Without the blocks, start with the bed screws.</li>
+<li><strong>Bed screws</strong>: measures at the screws and shows for
+each one the direction and how far to turn. Repeat until all are green.
+The bed is about 60 °C warm: mind your fingers.</li>
+<li><strong>Level Z</strong>: probes left and right and evens out the
+two Z motors. Do it again now and then, after a long print or every few
+prints.</li>
+<li><strong>PID</strong> for nozzle and bed: only when the temperature
+swings, or after a change of hotend parts.</li>
+<li><strong>Bed mesh</strong>: the UNBOUND slicer profiles measure it at
+the start of a print anyway. Here you can look at it.</li>
+<li><strong>Z offset</strong>: not before the first print. Change it
+only when the first layer tells you to: <a href="#z-offset">how to set
+it</a>.</li>
+</ol>
+<p>Why this order: the blocks make the gantry parallel to the frame, the
+bed screws then fit the bed to the gantry, and Level Z only takes out
+what is left. The other way round, Level Z would tilt the gantry to
+match a crooked bed.</p>
+<p align="center">
+<img src="../assets/features/screws.png" alt="Bed screws with direction and turns" width="480">
+</p>
+<p>The nozzle is the probe on this printer. Residue on its tip ends up
+in every measurement, so clean it first; the macro
+<code>NOZZLE_CLEAN</code> in Mainsail helps.</p>
+<p><a id="z-offset"></a></p>
+<h3 id="set-the-z-offset">Set the Z offset</h3>
+<p>The printer finds the bed by itself. The Z offset is only a small
+correction for the first layer, and 0.02 mm already shows. A new
+installation starts at −0.03 mm, which suits most printers. Change it
+only when the first layer tells you to.</p>
+<ol type="1">
+<li><p>Clean the nozzle and the plate.</p></li>
+<li><p>Print something flat with your usual filament and look at the
+first layer.</p></li>
+<li><p>Compare:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>First layer</th>
+<th>The nozzle is</th>
+<th>Tap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rough, with ridges or grooves; the nozzle scratches</td>
+<td>too close</td>
+<td><strong>− ↑</strong> (nozzle higher)</td>
+</tr>
+<tr>
+<td>closed and even</td>
+<td>right</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>gaps between the lines, or lines that do not stick</td>
+<td>too far away</td>
+<td><strong>+ ↓</strong> (nozzle lower)</td>
+</tr>
+</tbody>
+</table></li>
+<li><p>When the print is over, open <strong>Calibrate</strong>. After a
+restart, tap <strong>Move → Home all</strong> first. One tap on
+<strong>− ↑</strong> or <strong>+ ↓</strong> on the <strong>Z
+offset</strong> card is 0.01 mm. The arrow shows which way the nozzle
+goes. Change it by two taps at a time.</p></li>
+<li><p>Tap <strong>Save</strong> and confirm. Klipper restarts, which
+takes about half a minute.</p></li>
+<li><p>Print again and look at the first layer once more.</p></li>
+</ol>
+<p><strong>In <code>printer.cfg</code></strong> the same value is
+<code>z_offset</code> in the section <code>[probe]</code>, and the sign
+means the same: a more negative number (− direction) puts the nozzle
+<strong>higher</strong>, a more positive number (+ direction) puts it
+<strong>lower</strong>.</p>
+<table>
+<thead>
+<tr>
+<th><code>z_offset</code></th>
+<th>Compared with -0.03</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-0.05</code></td>
+<td>nozzle 0.02 mm higher</td>
+</tr>
+<tr>
+<td><code>-0.03</code></td>
+<td>the value of a new installation</td>
+</tr>
+<tr>
+<td><code>-0.01</code></td>
+<td>nozzle 0.02 mm lower</td>
+</tr>
+</tbody>
+</table>
+<p>If you have saved a value before, it stands at the end of the file,
+in the block <code>SAVE_CONFIG</code>, as <code>#*# z_offset = …</code>.
+That one counts, so change it there. Then save and restart Klipper.</p>
+<p>The live Z offset in Mainsail and Fluidd counts the other way round:
+there <strong>+</strong> moves the nozzle away from the bed.</p>
+<p>While a print runs you can try a value under <strong>Tune</strong>.
+It is gone after the print, so set it on the card as well. If the nozzle
+scratches the plate, stop the print first.</p>
+<blockquote>
+<p>🧪 <strong>Experimental: Z offset from a test print.</strong> Tap
+<strong>(i)</strong> on the Z offset card, then <strong>Test
+print</strong>. The printer prints a row of small squares, you pick the
+smoothest one, and the printer saves the value. It takes about 15
+minutes and needs filament loaded. Treat the result as a suggestion:
+watch the next first layer and correct it if needed.</p>
+</blockquote>
+<p align="center">
+<img src="../assets/features/zpick.png" alt="Experimental test print: choice of the smoothest square" width="480">
+</p>
+<p><a id="frame-blocks"></a></p>
+<h3 id="set-the-frame-by-hand-with-two-calibration-blocks">Set the frame
+by hand with two calibration blocks</h3>
+<p>For a gantry that stands lower on one side: the first layer stays
+uneven although the bed mesh is measured, or the printer was repaired or
+moved roughly. You need the two calibration blocks (“height gauges” in
+the maker’s guide), their four M3×16 screws and a 2.5 mm hex key.
+<strong>Best use the blocks that came with the printer.</strong> Lost
+them? There are printable ones from the community: <a
+href="https://www.printables.com/model/1531539-phrozen-arco-z-axis-alignment-blocks">Z-axis
+alignment blocks on Printables</a>.</p>
+<p align="center">
+<img src="../assets/manual/frame-blocks.png" alt="Four steps: gantry up and blocks in, down with 10 mm free, motors off and turn down by hand, up without homing and blocks out" width="640">
+</p>
+<blockquote>
+<p>🛑 <strong>Do not home while the blocks are in the printer.</strong>
+The gantry would press onto them. If it happens, switch the printer off
+at once.</p>
+</blockquote>
+<p>All buttons are on the page <strong>Move</strong> of the display. The
+heaters stay off.</p>
+<ol type="1">
+<li>Take everything off the bed. Tap <strong>Home all</strong>, then
+raise the gantry with <strong>Z+</strong> to about 200 mm.</li>
+<li>Lay one block flat on each side of the printer, the arrows pointing
+to the centre of the bed. Fix each one with two screws.</li>
+<li>Lower the gantry with <strong>Z−</strong> in steps of 10 mm. Stop
+while there are still <strong>at least 10 mm</strong> between the gantry
+and the blocks.</li>
+<li>Tap <strong>Motors off</strong>. Turn the four lead screws by hand,
+counter-clockwise, evenly on both sides, until the gantry sits on both
+blocks and the screws do not turn any further. A tiny gap that stays is
+normal.</li>
+<li>Tick <strong>Move without homing</strong> and confirm. Raise the
+gantry with <strong>Z+</strong> in steps of 10 mm until you can reach
+the blocks. Do not move X or Y.</li>
+<li>Take out the four screws and both blocks, and look that nothing is
+left inside. Then take the tick away again and tap <strong>Home
+all</strong>.</li>
+<li>Go on with <strong>Bed screws</strong> and then <strong>Level
+Z</strong>, as in the list above.</li>
+</ol>
+<p><a id="step-9"></a></p>
+<h2 id="step-9-slicer">Step 9 — Slicer</h2>
+<ol type="1">
+<li><p>Install <strong>OrcaSlicer</strong> and add the printer
+<strong>Phrozen Arco 0.4 nozzle</strong> once. The profiles build on
+it.</p></li>
+<li><p>Get the printer profiles, in one of two ways:</p>
+<ul>
+<li><strong>From OrcaCloud</strong> (OrcaSlicer 2.4 or newer, free
+OrcaCloud account): sign in on Orca’s home page, open the bundle <a
+href="https://cloud.orcaslicer.com/app/bundles/shared-bundles/311402fe-8cfc-46c0-a164-f0e53a69e193"><strong>Arco
+Unbound Profiles</strong></a> and click <strong>Subscribe</strong>. Then
+choose <strong>File → Sync Presets</strong> in Orca. All three profiles
+are there, and Orca tells you when there is a new version. Go on with
+point 4.</li>
+<li><strong>As a file</strong>, without an account. Download it from the
+release page:</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Download</th>
+<th>In Orca</th>
+<th>Bed mesh before each print</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a
+href="https://github.com/solutionphil/arco-unbound/releases/latest/download/Arco-Unbound-Orca-0.4.json"><code>Arco-Unbound-Orca-0.4.json</code></a></td>
+<td><strong>UNBOUND</strong></td>
+<td>the whole bed</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/solutionphil/arco-unbound/releases/latest/download/Arco-Unbound-Orca-0.4-adaptive-mesh.json"><code>Arco-Unbound-Orca-0.4-adaptive-mesh.json</code></a></td>
+<td><strong>UNBOUND (adaptive)</strong></td>
+<td>only under the part</td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/solutionphil/arco-unbound/releases/latest/download/Arco-Unbound-Orca-0.4-adaptive-tower.json"><code>Arco-Unbound-Orca-0.4-adaptive-tower.json</code></a></td>
+<td><strong>UNBOUND (adaptive + tower)</strong></td>
+<td>under the part and the prime tower</td>
+</tr>
+</tbody>
+</table></li>
+<li><p>Only for the file: in Orca, <strong>File → Import → Import
+Configs…</strong> and choose it.</p></li>
+<li><p>Select the <strong>UNBOUND</strong> printer. All three work with
+and without AMS.</p></li>
+</ol>
+<p>After an OrcaSlicer update, check that UNBOUND is still selected. A
+file sliced with another profile is not started silently: the printer
+asks before it heats.</p>
+<p><a id="step-10"></a></p>
+<h2 id="step-10-first-print">Step 10 — First print</h2>
+<ol type="1">
+<li><strong>Load filament.</strong> With an AMS: put the spool into a
+slot, answer the question for the material, and load the slot on the AMS
+page (<strong>Filament</strong>). Without: load on the filament
+page.</li>
+<li><strong>Send the file</strong> from OrcaSlicer, upload it in
+Mainsail or Fluidd, or bring it on a USB stick.</li>
+<li>Open <strong>Print</strong> on the display and choose the file. With
+an AMS you see which colour comes from which slot; a tap on a colour
+moves it to another slot.</li>
+<li>Tap <strong>Print</strong>, and watch the first layer.</li>
+</ol>
+<p>
+<img src="../assets/features/ams.png" alt="AMS page with four slots" width="400">
+<img src="../assets/features/job.png" alt="Page before the start with preview, time and slots" width="400">
+</p>
+<p>First layer too low or too high? Correct it during the print under
+<strong>Tune</strong>, and set the lasting value afterwards on the Z
+offset card, see <a href="#z-offset">Set the Z offset</a>.</p>
+<p><a id="step-11"></a></p>
+<h2 id="step-11-everyday-use">Step 11 — Everyday use</h2>
+<p>Everything the printer can do, with pictures: <a
+href="FEATURES.html">Feature guide</a>. Every macro and switch, and where
+to start it: <a href="MACROS.html">Macro and function guide</a>. Settings
+and questions: <a href="FAQ.html">FAQ</a>.</p>
+<h3 id="the-menu-unbound">The menu <code>unbound</code></h3>
+<p>Log in with SSH and enter <code>unbound</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>Flash the MCUs</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Save and restore your settings</td>
+</tr>
+<tr>
+<td><code>i</code></td>
+<td>Whole system: save an image, restore one, go back to Buster</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>Self-heal guards: check, repair, switch single ones</td>
+</tr>
+<tr>
+<td><code>r</code></td>
+<td>Emergency repair, when something broke after an update</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td>Features: AddOn macros, theme, Fluidd</td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td>Display: version, flash again, restart</td>
+</tr>
+<tr>
+<td><code>a</code></td>
+<td>AMS: status, auto-refill</td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>Network name of the printer</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td>Check for updates</td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td>Update channel</td>
+</tr>
+</tbody>
+</table>
+<p><code>b</code> (Beacon) and <code>s</code> (sensorless homing) are
+for special hardware and repairs.</p>
+<h3 id="updates">Updates</h3>
+<ul>
+<li><strong>With a network:</strong> entry <strong>arco-unbound</strong>
+in the update manager of Mainsail or Fluidd, or <code>unbound</code> →
+<code>6</code>.</li>
+<li><strong>From a USB stick:</strong> unzip
+<code>Arco-Unbound-Update-&lt;version&gt;.zip</code> onto a FAT32 stick
+so that the folder <code>UNBOUND-UPDATE</code> is in the top level, plug
+it in, open <strong>System → USB</strong> on the display and tap
+<strong>Install</strong>.</li>
+<li><strong>Take updates only from this project’s release page.</strong>
+Packages made for the factory system, and KAOS, do not belong on this
+printer.</li>
+</ul>
+<h3 id="save-your-settings">Save your settings</h3>
+<p><code>unbound</code> → <code>2</code>: first <code>1</code> saves
+them on the printer, then <code>2</code> copies that to the stick. Do
+this before you install again.</p>
+<p><a id="appendix-a"></a></p>
+<h2 id="appendix-a-write-the-emmc-on-a-pc">Appendix A — Write the eMMC
+on a PC</h2>
+<p><strong>Not needed for a normal installation.</strong> Only when a
+write failed and nothing starts any more, or when you want to prepare a
+<strong>spare eMMC module</strong> (MKS eMMC V1.0) and keep the original
+untouched.</p>
+<p>You also need a <strong>USB-to-eMMC adapter</strong>, a small
+<strong>Phillips screwdriver</strong> and <strong><a
+href="https://etcher.balena.io/">balenaEtcher</a></strong> on the
+PC.</p>
+<blockquote>
+<p>⚠️ <strong>Switch the printer off and unplug it</strong> before you
+open the housing.</p>
+</blockquote>
+<p><strong>1. Open the bottom.</strong> Loosen the marked screws:</p>
+<p align="center">
+<img src="../assets/manual/printer-bottom-screws.jpg" alt="The screws of the bottom cover, marked with circles" width="460">
+</p>
+<p><strong>2. Take the module out.</strong> It sits on the main board
+and is held by two Phillips screws:</p>
+<p align="center">
+<img src="../assets/manual/mainboard-emmc.jpg" alt="Position of the eMMC module on the main board" width="360">
+<img src="../assets/manual/emmc-slot-closeup.jpg" alt="The eMMC module with its two screws" width="360">
+</p>
+<p><strong>3. Put it into the adapter</strong> and plug that into the
+PC:</p>
+<p align="center">
+<img src="../assets/manual/emmc-usb-adapter.jpg" alt="The eMMC module in the USB adapter" width="360">
+</p>
+<p><strong>4. Do you want to keep what is on it?</strong> Then read it
+out first, for example with Win32DiskImager (<strong>Read</strong>). How
+to turn such a file into one the printer can restore: <a
+href="FAQ.html">FAQ</a>.</p>
+<p><strong>5. Write the image.</strong> In balenaEtcher: <strong>Flash
+from file</strong>, choose
+<code>Arco-Unbound_bookworm_6.18.30.img.gz</code>, then <strong>Select
+target</strong>. Choose the eMMC, about 31 GB. <strong>Etcher erases
+what you select</strong>, so look twice:</p>
+<p align="center">
+<img src="../assets/manual/balena-3-pick-drive.png" alt="balenaEtcher: the 31.3 GB eMMC is selected, not the large drive" width="600">
+</p>
+<p align="center">
+<img src="../assets/manual/balena-4-flash.png" alt="balenaEtcher with file and target, button Flash" width="600">
+</p>
+<p><strong>6. Windows asks whether to format the drive? Cancel.</strong>
+It cannot read Linux partitions. (The picture shows the German Windows;
+<em>Abbrechen</em> is Cancel.)</p>
+<p align="center">
+<img src="../assets/manual/balena-5-cancel-format.png" alt="Windows question to format the drive: choose Cancel" width="380">
+</p>
+<p><strong>7. Put the module back</strong>, fit the two screws, close
+the bottom, switch on, and go on with <a href="#step-5">Step 5</a>. The
+installer did not run, so no Wi-Fi was taken over: choose it on the
+display.</p>
+<p><a id="appendix-b"></a></p>
+<h2 id="appendix-b-back-to-the-factory-system">Appendix B — Back to the
+factory system</h2>
+<p>There are two ways, depending on what you have:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>You have</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>your backup</strong> from <a href="#step-3">Step 3</a>
+(<code>arco-emmc-backup-stock…</code>)</td>
+<td>your previous installation with settings, files and calibration</td>
+</tr>
+<tr>
+<td><strong>no backup</strong></td>
+<td>a plain factory system: Phrozen’s support can provide an image that
+is written directly onto the eMMC</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The eMMC alone is not enough.</strong> The factory system
+cannot talk to the new firmware on the boards and the display. So the
+order is always the same, and the first two parts need the running Arco
+Unbound:</p>
+<ol type="1">
+<li>the <strong>MCUs</strong> back to v0.11 (the firmware for it is in
+the kit),</li>
+<li>the <strong>display</strong> back to the factory firmware (the
+<code>.tft</code> from Phrozen’s official firmware package; the kit
+cannot ship it),</li>
+<li>the <strong>eMMC</strong> last.</li>
+</ol>
+<p><strong>With your backup</strong> the menu does all of it: put the
+backup and the <code>.tft</code> on a FAT32 stick, plug it in, then
+<code>unbound</code> → <code>i</code> → <code>b</code>. It checks
+everything first, asks once, and stops before the eMMC when one of the
+first two parts fails.</p>
+<p><strong>With an image from the support</strong> do parts 1 and 2 by
+hand (<a
+href="../revert-to-buster/PACKAGE-START-HERE.txt">PACKAGE-START-HERE.txt</a>,
+Steps 1 to 2), then write the image onto the eMMC the way the support
+describes, or as in <a href="#appendix-a">Appendix A</a>.</p>
+<p>More: <a href="FAQ.html">FAQ, <em>Can I go back to stock?</em></a></p>
+<p><a id="appendix-c"></a></p>
+<h2 id="appendix-c-when-something-goes-wrong">Appendix C — When
+something goes wrong</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The installer says its payload is damaged</td>
+<td>copy <code>install-unbound.sh</code> from the zip to the stick
+again</td>
+</tr>
+<tr>
+<td><code>sha256 MISMATCH</code></td>
+<td>copy the image again, no USB hub, try another stick</td>
+</tr>
+<tr>
+<td>After the restart the old system starts</td>
+<td>the stick was not found: leave it in, image on the top level,
+install again</td>
+</tr>
+<tr>
+<td>Display shows <em>Write FAILED</em> or <em>Verify FAILED</em></td>
+<td>leave the stick in, switch off and on <strong>once</strong>, then
+install again; if nothing starts: <a href="#appendix-a">Appendix
+A</a></td>
+</tr>
+<tr>
+<td>Display dark for more than 30 minutes at the first start</td>
+<td>switch off and on once, then <code>unbound</code> →
+<code>d</code></td>
+</tr>
+<tr>
+<td>No network after the first start</td>
+<td>Wi-Fi page on the display</td>
+</tr>
+<tr>
+<td><code>mcu: Unable to connect</code>, <em>Klipper error</em></td>
+<td>from the factory system: <a href="#step-7">Step 7</a>. Otherwise
+<code>unbound</code> → <code>r</code></td>
+</tr>
+<tr>
+<td>Klipper does not start after an update</td>
+<td><code>unbound</code> → <code>r</code> (emergency repair)</td>
+</tr>
+<tr>
+<td>Klipper does not start after KAOS was installed</td>
+<td>KAOS is not supported here: remove its files and its
+<code>[include …]</code> lines from <code>printer.cfg</code>, then
+<code>unbound</code> → <code>r</code>. If that does not help, install
+Arco Unbound again from the stick</td>
+</tr>
+<tr>
+<td>The nozzle scratches the first layer</td>
+<td>raise the nozzle with the Z offset, <a href="#step-8">Step
+8</a></td>
+</tr>
+<tr>
+<td><strong>The bed keeps rising while homing</strong></td>
+<td><strong>emergency stop at once</strong>, then check the toolhead’s
+cable</td>
+</tr>
+</tbody>
+</table>
+<p>Everything else, with the reasons: <a
+href="TROUBLESHOOTING.html">Troubleshooting</a>. When you ask for help,
+the macro <code>UNBOUND_SUPPORT</code> collects logs and versions in one
+file.</p>
+<hr />
+<p><em>Arco Unbound is an independent community project, not developed,
+supported or endorsed by Phrozen Tech Co., Ltd. “Phrozen” and “Arco” are
+trademarks of their owner, used only to say which printer this kit is
+for. At your own risk, without any warranty; replacing the factory
+system will very likely void the manufacturer’s warranty.</em></p>
+<p>More: <a href="QUICKSTART.html">Quickstart</a> · <a
+href="FEATURES.html">Feature guide</a> · <a href="MACROS.html">Macro
+guide</a> · <a href="FAQ.html">FAQ</a> · <a
+href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="MCU-FLASH.html">Flashing the MCUs</a></p>
+</body>
+</html>

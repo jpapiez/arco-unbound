@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Display interface</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Display interface</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="display-interface-run-your-own-display-software">Display
+interface: run your own display software</h1>
+<p>For developers who want to run their own display program on a printer
+with Arco Unbound: a program for the built-in panel, another layout on
+that panel, or a second screen, a phone or a computer in the network. It
+says what talks to what, which data you can read, which commands you can
+send, and which rules keep the printer safe.</p>
+<blockquote>
+<p>The document describes kit <strong>1.2.9</strong>. There is no
+promise yet that any of it stays the same in later versions, see <a
+href="#stability">Stability</a>.</p>
+</blockquote>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> It is currently no longer
+supported and must not be installed on Arco Unbound: it is incompatible
+with the new scripts and the new software.</p>
+</blockquote>
+<p><strong>Contents:</strong> <a href="#overview">Overview</a> · <a
+href="#switch-off">Switch the kit’s program off</a> · <a
+href="#serial">The panel’s serial line</a> · <a
+href="#connection">Connection to Moonraker</a> · <a href="#objects">What
+you can read</a> · <a href="#console">Console lines</a> · <a
+href="#commands">Commands</a> · <a href="#helpers">Root helpers</a> · <a
+href="#files">Files</a> · <a href="#rules">Rules for safe behaviour</a>
+· <a href="#stability">Stability</a> · <a href="#example">Example</a> ·
+<a href="#licences">Licences</a></p>
+<p><a id="overview"></a></p>
+<h2 id="overview">Overview</h2>
+<pre><code>  panel firmware            the touch panel: pages, buttons, pictures
+        |  serial line /dev/ttyS1, 115200 baud
+  arcoscreen                the kit&#39;s display program, a Python service of the user mks
+        |  Moonraker&#39;s local socket, JSON-RPC
+  Moonraker  --------------- Mainsail, Fluidd, your program in the network
+        |
+  Klipper + arco_ams        the printer, and the kit&#39;s driver for the AMS</code></pre>
+<p>arcoscreen has no private way into Klipper. Every command and every
+status goes through Moonraker, so another program can do the same.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Your plan</th>
+<th>What you need</th>
+<th>arcoscreen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Own program, the panel stays as it is</strong></td>
+<td>The serial line, the page and component names (<a
+href="#serial">Serial line</a>), Moonraker</td>
+<td>Must be off</td>
+</tr>
+<tr>
+<td><strong>B. Own panel project, arcoscreen drives it</strong></td>
+<td>A <code>.tft</code> for 800 x 480 with the names arcoscreen writes
+to and the events it understands</td>
+<td>Stays on</td>
+</tr>
+<tr>
+<td><strong>C. Second screen, phone, other computer</strong></td>
+<td>Only Moonraker</td>
+<td>Stays on</td>
+</tr>
+</tbody>
+</table>
+<p><strong>C is the simplest.</strong> Nothing on the printer changes,
+and the built-in display goes on working beside it. Read <a
+href="#connection">Connection</a> to <a href="#commands">Commands</a>,
+then the <a href="#rules">rules</a>.</p>
+<p><strong>For B:</strong> the names are in <a
+href="../display-interface/interface.json"><code>display-interface/interface.json</code></a>.
+After a change there, <code>python3 tools/gen_own_hmi.py</code> writes
+the table arcoscreen uses (<code>arcoscreen/own_hmi.py</code>). Flash
+your file with
+<code>bash ~/arco-unbound/scripts/display-flash.sh &lt;file&gt;.tft</code>.
+The panel then counts as “another firmware” and is not overwritten by
+itself. The component <code>boot.va_ver</code> must hold a version text
+like <code>0.7.0</code>: arcoscreen uses newer pages only from the
+version on that brought them.</p>
+<p><a id="switch-off"></a></p>
+<h2 id="switch-the-kits-program-off-and-on">Switch the kit’s program off
+and on</h2>
+<p>The service is <code>arcoscreen.service</code>, a systemd
+<strong>user</strong> service of <code>mks</code>. Only one program may
+use the panel’s serial line at a time.</p>
+<pre class="bash"><code>systemctl --user stop arcoscreen        # off until the next start, see the table
+systemctl --user start arcoscreen       # on
+systemctl --user status arcoscreen</code></pre>
+<p>Run them as <code>mks</code>, without <code>sudo</code>. A stop is
+not answered by a restart. A crash is: after 5 seconds, without a limit.
+Finish the first start and the setup on the display before you switch it
+off.</p>
+<p><strong>What starts it again:</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>When</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Printer switched on</td>
+<td>The service is enabled and starts without a login</td>
+</tr>
+<tr>
+<td>After a kit update</td>
+<td>The root part of the update (<code>scripts/optimize-boot.sh</code>)
+compares the service file with the kit’s, enables it again and starts
+it. <strong><code>systemctl --user disable</code> is undone
+here</strong></td>
+</tr>
+<tr>
+<td>Display flash with the kit’s script</td>
+<td>Stops it before, starts it after, also when it was off before</td>
+</tr>
+<tr>
+<td>Restoring a settings backup, MCU flash over SSH</td>
+<td>Start it again afterwards only if it was running</td>
+</tr>
+<tr>
+<td>Menu <code>unbound</code> → <code>d</code></td>
+<td>Has a restart of the display service</td>
+</tr>
+</tbody>
+</table>
+<p><strong>To stay in its place for good</strong>, let the service start
+your program. A systemd drop-in keeps the kit’s file as it is, and no
+script of the kit writes to this folder:</p>
+<pre class="ini"><code># ~/.config/systemd/user/arcoscreen.service.d/own.conf
+[Service]
+WorkingDirectory=/home/mks/my-display
+ExecStart=
+ExecStart=/usr/bin/python3 /home/mks/my-display/main.py</code></pre>
+<p>Then <code>systemctl --user daemon-reload</code> and
+<code>systemctl --user restart arcoscreen</code>. The kit’s scripts now
+stop and start your program where they would stop and start arcoscreen,
+which is what a display flash needs. Remove the file to go back. This
+uses a normal systemd function. The kit has no test for it.</p>
+<p><strong>The panel lock.</strong> arcoscreen and the flash script hold
+an exclusive <code>flock</code> on
+<code>/run/lock/arco-panel.lock</code> for as long as they use the
+panel. Take the same lock <strong>before</strong> you open the serial
+line, and wait while somebody else has it.</p>
+<h3 id="what-you-lose-without-arcoscreen">What you lose without
+arcoscreen</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Duty</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Display firmware: check at the start, continue an interrupted flash,
+offer a newer version</td>
+<td>Only by hand: <code>unbound</code> → <code>d</code></td>
+</tr>
+<tr>
+<td>First setup: language, country, Wi-Fi, time zone, name</td>
+<td>By hand</td>
+</tr>
+<tr>
+<td>Slot map before a multi-colour print, and its reset</td>
+<td>Your program sends it (<a href="#cmd-print">Print</a>)</td>
+</tr>
+<tr>
+<td>Refusal when two colours use the same slot</td>
+<td>Your program checks it; Klipper does not</td>
+</tr>
+<tr>
+<td>Questions: file check, colours without an AMS</td>
+<td>Still answered in Mainsail and Fluidd</td>
+</tr>
+<tr>
+<td>Dialogs: filament ran out, failed AMS step, AMS too warm, steps of
+<code>M600</code></td>
+<td>Only console lines and status fields</td>
+</tr>
+<tr>
+<td>Klipper stopped: message and restart button</td>
+<td>Mainsail and Fluidd show it</td>
+</tr>
+<tr>
+<td>Material of each slot, asked when a spool goes in</td>
+<td>The driver only knows the temperature of the last load</td>
+</tr>
+<tr>
+<td>MCU flash with instructions, USB updates</td>
+<td>Over SSH: <code>unbound</code></td>
+</tr>
+<tr>
+<td>Privacy mode</td>
+<td>The helper stays (<a href="#helpers">Root helpers</a>); the button
+is gone</td>
+</tr>
+<tr>
+<td>Maintenance counters, screensaver, sounds, input shaper offer</td>
+<td>Gone</td>
+</tr>
+<tr>
+<td>Light back on after a Klipper restart</td>
+<td>The light stays off after a restart</td>
+</tr>
+<tr>
+<td><code>unbound.local</code> and
+<code>&lt;printer name&gt;.local</code></td>
+<td>arcoscreen announces these names. Use the printer’s address</td>
+</tr>
+<tr>
+<td>Macros <code>UNBOUND_SCREEN_TEXTS_…</code> and
+<code>UNBOUND_THEME_PAINTER</code></td>
+<td>They only write a line that arcoscreen or the browser reads</td>
+</tr>
+</tbody>
+</table>
+<p>Printing, the AMS, auto-refill, the runout watch and the heat soak
+run in Klipper. They do not need a display.</p>
+<p><a id="serial"></a></p>
+<h2 id="the-panels-serial-line">The panel’s serial line</h2>
+<p><a
+href="../display-interface/README.md"><code>display-interface/README.md</code></a>
+describes the line, the instructions and the events, and <a
+href="../display-interface/interface.json"><code>interface.json</code></a>
+names every page and component. <strong>These two files are the
+contract</strong>, and a test keeps arcoscreen in line with them. Here
+is what you need besides.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr>
+<td>Panel</td>
+<td>USART HMI of the TJC / Nextion family, 800 x 480 pixels</td>
+</tr>
+<tr>
+<td>Device</td>
+<td><code>/dev/ttyS1</code>, 115200 baud, 8N1</td>
+</tr>
+<tr>
+<td>End of every message, both ways</td>
+<td><code>FF FF FF</code></td>
+</tr>
+<tr>
+<td>Text</td>
+<td>UTF-8. In a text value <code>\</code> becomes <code>\\</code>,
+<code>"</code> becomes <code>\"</code>, a line break becomes
+<code>\r</code></td>
+</tr>
+<tr>
+<td>Display firmware flash</td>
+<td>230400 baud, 115200 when that fails. Leave it to
+<code>scripts/display-flash.sh</code></td>
+</tr>
+</tbody>
+</table>
+<p>The instruction set is the panel maker’s own and is documented by
+them. arcoscreen uses <code>page</code>, <code>get</code>,
+<code>sendme</code>, <code>vis</code>, <code>tsw</code>,
+<code>dim</code>, <code>sleep</code>, <code>beep</code>,
+<code>sendxy</code>, <code>bkcmd</code>, the drawing instructions and
+plain assignments.</p>
+<p><strong>What the panel sends:</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>First byte</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>40</code> (<code>@</code>)</td>
+<td>Event text: <code>@ams:load 1</code>, <code>@nav:back</code></td>
+</tr>
+<tr>
+<td><code>66 pp</code></td>
+<td>Page <code>pp</code> opens; also the answer to <code>sendme</code>.
+The pages in the kit send it before they paint: what the host sends
+right away waits in the panel’s buffer (4 KB) and appears together with
+the page. The number is the position in <code>pages</code></td>
+</tr>
+<tr>
+<td><code>67</code> / <code>68</code> + x, y, pressed</td>
+<td>Touch position (x and y two bytes each, high byte first), after
+<code>sendxy=1</code></td>
+</tr>
+<tr>
+<td><code>70</code> + text, <code>71</code> + 4 bytes</td>
+<td>Answer to <code>get</code>: a text, or a number (int32, low byte
+first)</td>
+</tr>
+<tr>
+<td><code>1A</code></td>
+<td>The name in the last instruction does not exist</td>
+</tr>
+<tr>
+<td><code>86</code>, <code>87</code></td>
+<td>The panel went to sleep, woke up</td>
+</tr>
+<tr>
+<td><code>88</code>, or <code>00 00 00</code></td>
+<td>The panel has started</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How to work with the pages:</strong></p>
+<ul>
+<li><strong>Global or local.</strong> A component marked
+<code>global</code> in <code>interface.json</code> can be written at any
+time. All others exist only while their page is shown, and the page
+starts empty each time. Keep the values in your program and send them
+again whenever <code>66 pp</code> reports the page.</li>
+<li><strong>The panel changes many pages by itself</strong> (back, home,
+the tiles) and tells you afterwards. Follow the <code>66</code> frames
+instead of assuming a page.</li>
+<li><strong>The question page <code>confirm</code></strong> has one Yes
+button for two uses. Write <code>boot.va_act.val=2</code> before you
+open it, then Yes sends <code>@confirm:yes</code>. Otherwise the same
+button can send <code>@system:factory_reset</code>.</li>
+<li><strong>One question at a time.</strong> The answer to
+<code>get</code> does not say what was asked. arcoscreen waits for one
+answer, at most 1.5 seconds, before it asks the next.</li>
+<li><strong>Do not flood the line.</strong> 115200 baud are about 11 KB
+per second. arcoscreen never sends a value twice and pauses 2 ms between
+instructions.</li>
+</ul>
+<p><strong>At the start</strong> arcoscreen sends <code>sleep=0</code>,
+<code>bkcmd=0</code>, <code>sendxy=1</code>, the brightness as
+<code>dim=&lt;n&gt;</code> (its lowest is 20), asks
+<code>get boot.va_theme.val</code> and
+<code>get boot.va_lang.val</code>, then sends <code>sendme</code>. The
+language comes from the panel: the page code writes its own labels, your
+program writes the rest.</p>
+<p><strong>When the panel restarts</strong> (<code>88</code> or
+<code>00 00 00</code>), everything you sent is lost. arcoscreen forgets
+what it had sent and goes through the start again. It does the same when
+the serial line was gone and could be opened again.</p>
+<p><strong>When your program ends</strong>, leave the panel awake:
+<code>sleep=0</code>, <code>sendxy=0</code>, <code>dim=100</code>.</p>
+<p><a id="connection"></a></p>
+<h2 id="connection-to-moonraker">Connection to Moonraker</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Way</th>
+<th>Address</th>
+<th>Used in the kit by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local socket</td>
+<td><code>/home/mks/printer_data/comms/moonraker.sock</code></td>
+<td>arcoscreen. JSON-RPC 2.0, every message ends with the byte
+<code>03</code></td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td><code>http://&lt;printer&gt;:7125</code></td>
+<td>The kit’s scripts, on the printer itself</td>
+</tr>
+<tr>
+<td>Websocket</td>
+<td><code>ws://&lt;printer&gt;:7125/websocket</code></td>
+<td>The web interfaces. Same JSON-RPC, one message per frame</td>
+</tr>
+</tbody>
+</table>
+<p>The methods and the HTTP paths are Moonraker’s own, see the <a
+href="https://moonraker.readthedocs.io/">Moonraker documentation</a>.
+There is no login on the printer’s network (<a href="FAQ.html">FAQ</a>):
+use your program only there, and do not open the port to the internet.
+Which addresses Moonraker accepts is set in its
+<code>moonraker.conf</code>.</p>
+<p><strong>What arcoscreen does, and you should too:</strong></p>
+<ol type="1">
+<li>Connect. If it fails, try again after 1 to 2 seconds. Moonraker
+starts later than your program.</li>
+<li>Introduce yourself with <code>server.connection.identify</code>.
+arcoscreen uses the type <code>display</code>.</li>
+<li>Ask <code>server.info</code>. Continue only when
+<code>klippy_state</code> is <code>ready</code>.</li>
+<li><code>printer.objects.list</code>, then
+<code>printer.objects.subscribe</code> with the objects <strong>that are
+in the list</strong>. The answer holds the first state,
+<code>notify_status_update</code> brings only what changed: merge it
+into your copy.</li>
+<li>After every <code>notify_klippy_ready</code>, do step 4 again.
+Subscriptions end when Klipper restarts.</li>
+<li>Throw your print state away on
+<code>notify_klippy_disconnected</code> and
+<code>notify_klippy_ready</code>. A new Klipper has no print.</li>
+</ol>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Notification</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>notify_status_update</code></td>
+<td>Changed fields of the objects you subscribed to</td>
+</tr>
+<tr>
+<td><code>notify_gcode_response</code></td>
+<td>One console line, see <a href="#console">Console lines</a></td>
+</tr>
+<tr>
+<td><code>notify_klippy_ready</code></td>
+<td>Klipper is ready</td>
+</tr>
+<tr>
+<td><code>notify_klippy_shutdown</code></td>
+<td>Klipper has stopped. Ask <code>printer.info</code> for the reason
+(<code>state_message</code>)</td>
+</tr>
+<tr>
+<td><code>notify_klippy_disconnected</code></td>
+<td>Klipper is restarting or gone</td>
+</tr>
+<tr>
+<td><code>notify_update_response</code></td>
+<td>Progress of an update</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Commands</strong> go through
+<code>printer.gcode.script</code> with <code>{"script": "…"}</code>. The
+answer comes <strong>when Klipper has finished</strong>, so a load keeps
+the call open for minutes. If your call runs out of time, the command
+goes on: do not send it again. What a command writes to the console does
+not come back in the answer but as <code>notify_gcode_response</code>;
+over HTTP it is in <code>/server/gcode_store</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>arcoscreen waits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AMS load, unload</td>
+<td>420 s</td>
+</tr>
+<tr>
+<td>Pause, resume, cancel</td>
+<td>360 s</td>
+</tr>
+<tr>
+<td>Start a print</td>
+<td>45 s</td>
+</tr>
+<tr>
+<td>Calibration</td>
+<td>1800 s</td>
+</tr>
+</tbody>
+</table>
+<p><a id="objects"></a></p>
+<h2 id="what-you-can-read">What you can read</h2>
+<p><a id="arco-ams"></a></p>
+<h3 id="arco_ams"><code>arco_ams</code></h3>
+<p>The object is there on every printer with the kit’s
+<code>printer.cfg</code>, also <strong>without</strong> an AMS. An AMS
+is usable when <code>connected</code> <strong>and</strong>
+<code>responsive</code> are true.</p>
+<p><strong>Connection</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stage</code></td>
+<td>text</td>
+<td><code>motion</code>: filament commands work (the kit’s setting).
+<code>status</code>: the driver only reads</td>
+</tr>
+<tr>
+<td><code>port</code></td>
+<td>text</td>
+<td>Device the driver uses</td>
+</tr>
+<tr>
+<td><code>connected</code></td>
+<td>bool</td>
+<td>The port of the AMS is open. An AMS that is switched off with its
+cable plugged in still counts</td>
+</tr>
+<tr>
+<td><code>responsive</code></td>
+<td>bool</td>
+<td>The AMS answers. False after about three questions without an answer
+(16 s with the kit’s setting)</td>
+</tr>
+<tr>
+<td><code>port_released</code>, <code>release_left</code></td>
+<td>bool, int</td>
+<td>Port lent to another program, and the seconds left</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>text or null</td>
+<td>What the AMS says about its version</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>int</td>
+<td>Number of AMS units that are set up</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Slots and toolhead</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>slots</code></td>
+<td>4 x bool</td>
+<td>Filament in slot 1 to 4 of the <strong>first</strong> unit. All
+false when no state is known, so check <code>responsive</code>
+first</td>
+</tr>
+<tr>
+<td><code>entry_state</code>, <code>park_state</code></td>
+<td>int</td>
+<td>The two sensors behind <code>slots</code>, bit 0 = slot 1.
+<code>-1</code>: not known</td>
+</tr>
+<tr>
+<td><code>loaded</code></td>
+<td>int or null</td>
+<td>Slot whose filament is in the toolhead, from 1. <code>null</code>:
+none, or not known</td>
+</tr>
+<tr>
+<td><code>loaded_unknown</code></td>
+<td>bool</td>
+<td>Filament is in the toolhead, but nobody knows from which slot.
+Loading is refused until that is settled</td>
+</tr>
+<tr>
+<td><code>filament_present</code></td>
+<td>bool or null</td>
+<td>Sensor in the toolhead. <code>null</code>: no reading yet</td>
+</tr>
+<tr>
+<td><code>filament_adc</code></td>
+<td>number or null</td>
+<td>Its raw value. <strong>High means empty</strong></td>
+</tr>
+<tr>
+<td><code>active_dev_id</code>, <code>dev_mode</code></td>
+<td>int, text or null</td>
+<td>What the AMS reports as active and as its mode (<code>MC</code>,
+<code>MA</code>, <code>RUNOUT</code>, <code>unknown</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>In a print</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tool_map</code></td>
+<td>object</td>
+<td>Slot map in use, <code>{"0": 2}</code> = filament 1 of the file
+comes from slot 2. A tool that is missing uses its own number + 1</td>
+</tr>
+<tr>
+<td><code>refill</code></td>
+<td>bool</td>
+<td>Auto-refill is switched on</td>
+</tr>
+<tr>
+<td><code>filament_watch</code></td>
+<td>object</td>
+<td>See below</td>
+</tr>
+<tr>
+<td><code>change_owed</code></td>
+<td>int</td>
+<td>Slot of a change that failed; the next <code>RESUME</code> runs it
+again, which takes minutes. <code>0</code>: none</td>
+</tr>
+<tr>
+<td><code>feeding</code>, <code>feed_lost</code></td>
+<td>int, text</td>
+<td>Slot that feeds for a macro (<code>0</code>: none), and the AMS code
+if it stopped meanwhile</td>
+</tr>
+<tr>
+<td><code>hot</code>, <code>hot_since</code></td>
+<td>bool, int</td>
+<td>The AMS is too warm to print, and for how many seconds. The driver
+resumes by itself: show a note, no Resume button</td>
+</tr>
+<tr>
+<td><code>print_max_z</code></td>
+<td>number</td>
+<td>Greatest height of this print so far, in mm</td>
+</tr>
+<tr>
+<td><code>resume_reheat</code></td>
+<td>bool</td>
+<td><code>RESUME</code> heats the nozzle again after a long pause</td>
+</tr>
+</tbody>
+</table>
+<p><code>filament_watch</code> holds <code>mode</code> (<code>0</code>
+no print mode, <code>1</code> AMS with several colours, <code>2</code>
+AMS with one colour, <code>3</code> without AMS), <code>enabled</code>,
+<code>armed</code>, <code>tripped</code> (<code>null</code>,
+<code>runout</code> or <code>empty start</code>), <code>refill</code>
+and <code>refills</code> (slot changes by auto-refill in this
+print).</p>
+<p><strong>The last failure</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fail_seq</code></td>
+<td>int</td>
+<td>Goes up by one with every failure, starts at 0 with Klipper</td>
+</tr>
+<tr>
+<td><code>fail_key</code></td>
+<td>text</td>
+<td>Reason, see below</td>
+</tr>
+<tr>
+<td><code>fail_slot</code></td>
+<td>int</td>
+<td>Slot, <code>0</code>: none</td>
+</tr>
+<tr>
+<td><code>fail_code</code></td>
+<td>text</td>
+<td>Code the AMS sent, else empty</td>
+</tr>
+<tr>
+<td><code>fail_cmd</code></td>
+<td>text</td>
+<td>Command that failed, for example <code>P1</code> or
+<code>T2</code></td>
+</tr>
+</tbody>
+</table>
+<p>Remember <code>fail_seq</code> before you send a command and compare
+it afterwards. <strong>In a print, also a paused one, a failed
+<code>P1</code> or <code>P2</code> does not return an error</strong>:
+the driver pauses the print, and only <code>fail_seq</code> tells. A
+refusal does return one.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th><code>fail_key</code></th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no_answer</code></td>
+<td>The AMS did not answer</td>
+</tr>
+<tr>
+<td><code>port</code></td>
+<td>Not connected, or the port is lent</td>
+</tr>
+<tr>
+<td><code>ams_pause</code></td>
+<td>The AMS stopped by itself, see <code>fail_code</code>:
+<code>7</code> buffer full, <code>8</code> the cutter did not cut,
+<code>e</code> / <code>f</code> too warm</td>
+</tr>
+<tr>
+<td><code>no_feed</code></td>
+<td>The filament did not reach the toolhead</td>
+</tr>
+<tr>
+<td><code>cut</code></td>
+<td>Filament still in the toolhead after the cut</td>
+</tr>
+<tr>
+<td><code>unknown_slot</code></td>
+<td>Filament in the toolhead, slot not known</td>
+</tr>
+<tr>
+<td><code>no_filament</code></td>
+<td>No filament in the toolhead</td>
+</tr>
+<tr>
+<td><code>slot_empty</code></td>
+<td>The slot is empty</td>
+</tr>
+<tr>
+<td><code>cold</code></td>
+<td>Nozzle too cold</td>
+</tr>
+<tr>
+<td><code>not_homed</code></td>
+<td>Axes not homed</td>
+</tr>
+<tr>
+<td><code>back</code></td>
+<td>The AMS was gone during the print and has come back</td>
+</tr>
+<tr>
+<td><code>gcode</code></td>
+<td>A G-code error in between; the console has the text</td>
+</tr>
+<tr>
+<td><code>other</code></td>
+<td>Anything else; the console has the text</td>
+</tr>
+</tbody>
+</table>
+<p><a id="other-objects"></a></p>
+<h3 id="other-objects-of-the-kit">Other objects of the kit</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Object</th>
+<th>Fields for a display</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unbound_filecheck</code></td>
+<td><code>pending</code>: number of the open question, <code>0</code> =
+none. <code>file</code>: its name. <code>reasons</code>: list of
+<code>[key, detail]</code> with the keys <code>standard</code>,
+<code>other</code>, <code>unknown</code>, <code>outside</code>.
+<code>enabled</code>, <code>checking</code>, <code>active</code>. For
+the running print: <code>colours</code> (used by the file,
+<code>0</code> = not known) and <code>filaments</code></td>
+</tr>
+<tr>
+<td><code>unbound_soak</code></td>
+<td>Heat soak: <code>waiting</code> (bool), <code>goal</code> and
+<code>counted</code> (seconds), <code>waited</code>,
+<code>stopped_by</code>, <code>held</code>, <code>held_target</code>,
+<code>stop_requested</code></td>
+</tr>
+<tr>
+<td><code>unbound_switches</code></td>
+<td><code>wipe_after_print</code>, <code>clean_before_mesh</code>: 0 or
+1</td>
+</tr>
+<tr>
+<td><code>gcode_macro M600</code></td>
+<td><code>filament_change</code> 1 = a change is running.
+<code>stage</code> 0 = waits for the new filament, 1 = loaded, waits for
+the second Resume</td>
+</tr>
+<tr>
+<td><code>gcode_macro _ARCO_MANUAL_MULTI</code></td>
+<td><code>pending</code> 1 = the question “several colours, no AMS” is
+open</td>
+</tr>
+<tr>
+<td><code>gcode_macro CLEAN_IDLERS</code></td>
+<td><code>running</code>, <code>pass</code>, <code>side</code></td>
+</tr>
+<tr>
+<td><code>save_variables</code></td>
+<td><code>variables</code>: kept values, see <a
+href="#files">Files</a></td>
+</tr>
+<tr>
+<td><code>output_pin chamber_light</code></td>
+<td><code>value</code> 0 or 1</td>
+</tr>
+<tr>
+<td><code>output_pin file_check</code>, <code>heat_soak</code>,
+<code>wipe_after_print</code>, <code>clean_before_mesh</code>,
+<code>AMS_Refill</code></td>
+<td><code>value</code> 0 or 1, the <a
+href="MACROS.html#switches">switches</a> of the web interfaces</td>
+</tr>
+</tbody>
+</table>
+<p>Objects of <code>AddOn.cfg</code> (<code>M600</code>,
+<code>CLEAN_IDLERS</code>, <code>AMS_Refill</code>) are missing when the
+owner has switched that function off. Look into
+<code>printer.objects.list</code> first.</p>
+<h3 id="klippers-own-objects">Klipper’s own objects</h3>
+<p>arcoscreen subscribes to <code>extruder</code>,
+<code>heater_bed</code> (<code>temperature</code>, <code>target</code>),
+<code>print_stats</code> (<code>state</code>, <code>filename</code>,
+<code>print_duration</code>, <code>filament_used</code>,
+<code>info</code>, <code>message</code>), <code>display_status</code>
+and <code>virtual_sdcard</code> (<code>progress</code>),
+<code>idle_timeout</code> (<code>state</code>), <code>toolhead</code>
+(<code>homed_axes</code>, <code>position</code>,
+<code>axis_minimum</code>, <code>axis_maximum</code>),
+<code>gcode_move</code> (<code>gcode_position</code>,
+<code>homing_origin</code>, <code>speed_factor</code>,
+<code>extrude_factor</code>), <code>fan</code> and other fans
+(<code>speed</code>). It asks <code>configfile</code> when needed and
+does not subscribe to it, because it is large.</p>
+<p><strong>Is a print running?</strong> Yes when
+<code>print_stats.state</code> is <code>printing</code> or
+<code>paused</code> <strong>and</strong> Klipper is not starting,
+stopped or gone. <strong>Is the printer free?</strong> Klipper ready, no
+print, no AMS command of your own, and <code>idle_timeout.state</code>
+is not <code>Printing</code>. That state also covers homing, heating and
+commands from the web interface.</p>
+<p><a id="console"></a></p>
+<h2 id="console-lines">Console lines</h2>
+<p>They come as <code>notify_gcode_response</code>, each with a prefix
+that depends on the sender: <code>//</code> from Klipper and dialogs,
+<code>echo:</code> from most macros, <code>!!</code> for errors. Many
+lines of the AMS driver have none. Search for the text behind the
+prefix.</p>
+<h3 id="questions">Questions</h3>
+<p>The kit uses the dialog lines Mainsail and Fluidd understand:</p>
+<pre><code>// action:prompt_begin &lt;title&gt;
+// action:prompt_text &lt;text&gt;
+// action:prompt_button &lt;label&gt;|&lt;G-code&gt;|&lt;style&gt;
+// action:prompt_footer_button &lt;label&gt;|&lt;G-code&gt;|&lt;style&gt;
+// action:prompt_button_group_start          … and prompt_button_group_end
+// action:prompt_show
+// action:prompt_end                         the question is over, also when somebody else answered</code></pre>
+<p>A program that shows these lines and sends the G-code of the tapped
+button can answer every question of the kit. arcoscreen does not read
+them: it has pages of its own, which open from the fields and lines
+below. Use the fields where there are any. They still show a question
+when your program connects later.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Question</th>
+<th>How to notice it</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>File check</strong> before a print</td>
+<td><code>unbound_filecheck.pending</code> &gt; 0</td>
+<td><code>_UNBOUND_FILECHECK ANSWER=GO ID=&lt;pending&gt;</code> or
+<code>ANSWER=CANCEL</code></td>
+</tr>
+<tr>
+<td><strong>Several colours, no AMS</strong></td>
+<td><code>gcode_macro _ARCO_MANUAL_MULTI</code> <code>pending</code>, or
+the line <code>arcoscreen-manual ask</code>; the print is paused</td>
+<td><code>_ARCO_MANUAL_MULTI ANSWER=GO</code> or
+<code>ANSWER=CANCEL</code></td>
+</tr>
+<tr>
+<td><strong>Change by hand</strong> (<code>M600</code>)</td>
+<td><code>gcode_macro M600</code>, print paused</td>
+<td><code>RESUME</code> loads, a second <code>RESUME</code> prints
+on</td>
+</tr>
+<tr>
+<td><strong>Install the display firmware?</strong></td>
+<td>Sent by arcoscreen itself</td>
+<td>Only arcoscreen reads the answer</td>
+</tr>
+</tbody>
+</table>
+<p>An answer to a question that is already over does nothing and says
+so. A file whose end is missing gets no question: the start returns an
+error that begins with
+<code>File check: the end of this file is missing</code>.</p>
+<h3 id="lines-for-the-display">Lines for the display</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arcoscreen-manual ask</code>, <code>done</code></td>
+<td>The question about several colours opens, is over</td>
+</tr>
+<tr>
+<td><code>arcoscreen-manual change &lt;n&gt;</code></td>
+<td>The next change by hand needs filament <code>n</code> of the
+file</td>
+</tr>
+<tr>
+<td><code>arcoscreen-texts export</code>, <code>reload</code></td>
+<td>From the macros <code>UNBOUND_SCREEN_TEXTS_…</code></td>
+</tr>
+<tr>
+<td><code>arcoscreen-theme open</code>,
+<code>open &lt;theme&gt;</code></td>
+<td>From <code>UNBOUND_THEME_PAINTER</code>: Mainsail and Fluidd open
+the Theme Painter as a popup. Not for the display</td>
+</tr>
+<tr>
+<td><code>arcoscreen-theme &lt;theme&gt; &lt;set&gt;</code></td>
+<td>From <code>UNBOUND_THEME_PAINTER THEME=… SET=…</code>: write that
+colour set into the theme’s colour file</td>
+</tr>
+<tr>
+<td><code>arcoscreen-theme &lt;theme&gt; show</code></td>
+<td>From <code>SHOW=1</code> and from the Theme Painter: switch the
+display to that theme</td>
+</tr>
+<tr>
+<td><code>arcoscreen-display flash</code>, <code>keep</code>,
+<code>never</code></td>
+<td>Answer to the question about the display firmware</td>
+</tr>
+<tr>
+<td><code>arcoscreen-zoffset …</code></td>
+<td>Steps of the Z offset test print, which is experimental</td>
+</tr>
+</tbody>
+</table>
+<h3 id="progress-and-errors">Progress and errors</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+Zero:0,&lt;slot&gt;</code>,
+<code>+Zero:1,&lt;slot&gt;</code></td>
+<td>Homing for a load or unload starts, is done; heating follows</td>
+</tr>
+<tr>
+<td><code>+P1Tn:0,&lt;slot&gt;</code>,
+<code>+P1Tn:1,&lt;slot&gt;</code></td>
+<td>The AMS feeds, the filament has arrived</td>
+</tr>
+<tr>
+<td><code>+Cut:0,&lt;slot&gt;</code>,
+<code>+Cut:1,&lt;slot&gt;</code></td>
+<td>Cutting starts, is done</td>
+</tr>
+<tr>
+<td><code>arco_ams: purge …</code></td>
+<td>Purging into the chute</td>
+</tr>
+<tr>
+<td><code>arco_ams: change to channel &lt;slot&gt;</code></td>
+<td>A colour change begins</td>
+</tr>
+<tr>
+<td><code>+T:1,&lt;slot&gt;</code></td>
+<td>The slot is loaded</td>
+</tr>
+<tr>
+<td><code>+PAUSE:&lt;code&gt;,…</code></td>
+<td>The AMS stopped, codes as in <code>fail_code</code>. The numbers
+behind the code differ</td>
+</tr>
+<tr>
+<td><code>+AMSCONNECT:&lt;unit&gt;</code>, <code>+AMSERROR:2</code></td>
+<td>AMS connected (the first unit is <code>0</code>), connection
+lost</td>
+</tr>
+<tr>
+<td><code>!! arco_ams: &lt;command&gt;: &lt;reason&gt;</code></td>
+<td>An AMS command failed</td>
+</tr>
+<tr>
+<td><code>probe: at &lt;x&gt;,&lt;y&gt; …</code> or
+<code>probe at …</code></td>
+<td>One measurement. arcoscreen counts them for its progress bar</td>
+</tr>
+<tr>
+<td><code>ARCO_PRINT_END_OK</code></td>
+<td>The print’s end macro is through</td>
+</tr>
+</tbody>
+</table>
+<p>The text of these lines can change. Decide by status fields, and use
+the lines only to show progress.</p>
+<p><a id="commands"></a></p>
+<h2 id="commands">Commands</h2>
+<p><strong>Public</strong> macros are described in the <a
+href="MACROS.html">Macro guide</a>, the links lead there.
+<strong>Internal</strong> ones are parts of the kit: names that begin
+with <code>_</code>, and most of the driver’s commands. They are listed
+here because a display needs them.</p>
+<p>A refused command returns an error (<code>error</code> in JSON-RPC,
+an error status over HTTP) with the reason as text. The exceptions are
+named.</p>
+<p><a id="cmd-print"></a></p>
+<h3 id="print">Print</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Map the slots</td>
+<td><code>ARCO_AMS_MAP RESET=1 T0=2 T1=1</code></td>
+<td><code>T0</code> is filament 1 of the file. Slots 1 to 4 with one
+unit. Without a map, filament 1 comes from slot 1 and so on</td>
+</tr>
+<tr>
+<td>Start</td>
+<td><code>printer.print.start</code> with <code>filename</code></td>
+<td>The path below the G-code folder. Returns without a print when the
+file check asks: look at <code>pending</code></td>
+</tr>
+<tr>
+<td>Pause, resume, cancel</td>
+<td><code>printer.print.pause</code>, <code>.resume</code>,
+<code>.cancel</code></td>
+<td>They run the macros <a href="MACROS.html#printing"><code>PAUSE</code>,
+<code>RESUME</code>, <code>CANCEL_PRINT</code></a>. <code>PAUSE</code>
+without a print writes an error line and does nothing</td>
+</tr>
+<tr>
+<td>More of the new colour (<code>M600</code>)</td>
+<td><code>_ARCO_M600_PURGE</code></td>
+<td>Internal. Only while <code>stage</code> is 1. <code>LENGTH</code> in
+mm, default 30</td>
+</tr>
+<tr>
+<td>Speed, flow, part fan</td>
+<td><code>M220 S&lt;%&gt;</code>, <code>M221 S&lt;%&gt;</code>,
+<code>M106 S&lt;0-255&gt;</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Move the nozzle a little</td>
+<td><code>SET_GCODE_OFFSET Z_ADJUST=+0.010 MOVE=1</code></td>
+<td>Plus is higher</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The slot map, step by step:</strong></p>
+<ol type="1">
+<li>Only with a usable AMS and a file with more than one colour.
+Otherwise send <code>ARCO_AMS_MAP RESET=1</code> alone.</li>
+<li>Refuse a map that uses one slot for two colours. The driver does not
+check it.</li>
+<li>Send the map in <strong>one</strong> line, right before the start.
+It is dropped after 120 seconds without a print; an open file check
+stops that clock.</li>
+<li>If the start returns an error, send
+<code>ARCO_AMS_MAP RESET=1</code>. Not after a timeout: the print may
+have started.</li>
+<li>The driver drops the map at the end of the print.</li>
+</ol>
+<p>A print with one colour uses the slot that is loaded.</p>
+<p><a id="cmd-filament"></a></p>
+<h3 id="filament-and-ams">Filament and AMS</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load, unload with or without an AMS</td>
+<td><a href="MACROS.html#filament"><code>LOAD_FILAMENT</code>,
+<code>UNLOAD_FILAMENT</code></a></td>
+<td>Public. <code>SLOT=&lt;1-4&gt; TEMP=&lt;°C&gt;</code>. A missing
+slot gives an error line, no error</td>
+</tr>
+<tr>
+<td>Load a slot</td>
+<td><code>P1 T&lt;slot&gt; S&lt;°C&gt;</code></td>
+<td>Internal, as on the AMS page. Homes, heats, feeds, purges. With
+another slot in the toolhead it changes over</td>
+</tr>
+<tr>
+<td>Unload a slot</td>
+<td><code>P1 B&lt;slot&gt; S&lt;°C&gt;</code></td>
+<td>Cuts and rolls back</td>
+</tr>
+<tr>
+<td>Unload, whatever is loaded</td>
+<td><code>P2 A2 S&lt;°C&gt;</code></td>
+<td>Also the way out when <code>loaded_unknown</code> is true</td>
+</tr>
+<tr>
+<td>Unload only into the buffer</td>
+<td><a
+href="MACROS.html#ams-commands"><code>ARCO_AMS_PARK S=&lt;°C&gt;</code></a></td>
+<td></td>
+</tr>
+<tr>
+<td>Name the slot in the toolhead</td>
+<td><a
+href="MACROS.html#ams-commands"><code>ARCO_AMS_SET_LOADED SLOT=&lt;n&gt;</code></a></td>
+<td><code>0</code> = none. Moves nothing. Ask the owner, never guess: a
+wrong slot jams the path</td>
+</tr>
+<tr>
+<td>Auto-refill</td>
+<td><a
+href="MACROS.html#ams-commands"><code>ARCO_AMS_REFILL ENABLE=0</code></a>
+or <code>1</code></td>
+<td>Kept after a restart</td>
+</tr>
+<tr>
+<td>Extrude, purge</td>
+<td><a
+href="MACROS.html#ams-commands"><code>ARCO_AMS_EXTRUDE E=&lt;1-200&gt; F=&lt;60-600&gt;</code>,
+<code>ARCO_AMS_PURGE LENGTH=&lt;1-150&gt;</code></a></td>
+<td>Not in a print, not in a paused one either</td>
+</tr>
+<tr>
+<td>Load temperatures of the materials</td>
+<td><a href="MACROS.html#filament"><code>FILAMENT_TEMP</code></a></td>
+<td>Opens a dialog.
+<code>_UNBOUND_FILAMENT_TEMP BUTTON=&lt;1-3&gt; TEMP=&lt;170-300&gt;</code>
+or <code>RESET=1</code> sets them, internal</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Write the space and the equals sign as shown:</strong>
+<code>P1 T2 S230</code>, but <code>ARCO_AMS_PARK S=230</code>.</li>
+<li><code>S</code> is the load temperature itself, at least 150.
+arcoscreen uses 230 for PLA, 250 for PETG and 270 for ABS, ASA and PA.
+Without <code>S</code> the driver takes the temperature of the last load
+from this slot.</li>
+<li><strong>Refused:</strong> while a print runs
+(<code>… refused - a print is running (pause it first)</code>), while
+another AMS command runs
+(<code>… refused - an AMS sequence is still running</code>), with an
+empty slot, and with an unknown slot in the toolhead. In a
+<strong>paused</strong> print, loading and unloading one slot is
+allowed.</li>
+<li>TPU does not go through the AMS. arcoscreen does not offer it
+there.</li>
+<li><code>T0</code> to <code>T15</code>, <code>P0</code>,
+<code>P10</code>, <code>P11</code>, <code>P28</code>, <code>P29</code>,
+<code>ARCO_AMS_PREPARE</code> and <code>ARCO_AMS_FEED</code> belong to
+the print file and the macros. A display does not need them.</li>
+</ul>
+<h3 id="temperatures-fans-light">Temperatures, fans, light</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nozzle, bed</td>
+<td><code>SET_HEATER_TEMPERATURE HEATER=extruder TARGET=&lt;°C&gt;</code>,
+<code>HEATER=heater_bed</code></td>
+</tr>
+<tr>
+<td>Everything off</td>
+<td><code>TURN_OFF_HEATERS</code>. Klipper does not refuse it in a
+print: check first</td>
+</tr>
+<tr>
+<td>Heat soak</td>
+<td><a
+href="MACROS.html#switches"><code>UNBOUND_HEAT_SOAK ENABLE=1 MINUTES=&lt;1-10&gt;</code></a>,
+<code>ENABLE=0</code></td>
+</tr>
+<tr>
+<td>Fans</td>
+<td><code>M106 S&lt;0-255&gt;</code>, <code>M107</code>,
+<code>SET_FAN_SPEED FAN=&lt;name&gt; SPEED=&lt;0-1&gt;</code>, or
+<code>SET_PIN</code> for a fan on an output pin</td>
+</tr>
+<tr>
+<td>Light</td>
+<td><code>SET_PIN PIN=chamber_light VALUE=0</code> or
+<code>1</code></td>
+</tr>
+<tr>
+<td>Other switches</td>
+<td><code>SET_PIN PIN=&lt;name&gt; VALUE=0</code> or <code>1</code> with
+<code>file_check</code>, <code>heat_soak</code>,
+<code>wipe_after_print</code>, <code>clean_before_mesh</code>,
+<code>AMS_Refill</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="moving-and-stage-positions">Moving and stage positions</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home</td>
+<td><code>G28</code>, <code>G28 X Y</code>, <a
+href="MACROS.html#printing"><code>UNBOUND_HOME_IF_NEEDED</code></a></td>
+<td>After a start no axis counts as homed. <code>G28</code> with Z is
+refused while a print is paused</td>
+</tr>
+<tr>
+<td>Jog</td>
+<td><code>G91</code>, <code>G1 X10 F6000</code>, <code>G90</code> in one
+script</td>
+<td>Refused by Klipper when the axis is not homed</td>
+</tr>
+<tr>
+<td>Motors off</td>
+<td><a href="MACROS.html#printing"><code>M84</code></a></td>
+<td>Forgets homing and mesh</td>
+</tr>
+<tr>
+<td>Drive to the cutter or chute</td>
+<td><a
+href="MACROS.html#ams-commands"><code>ARCO_AMS_GOTO WHAT=cut</code></a>,
+<code>purge</code>, <code>wipe</code>, <code>wait</code></td>
+<td>Refused when not homed and while a print runs. Allowed in a paused
+print: check for that yourself</td>
+</tr>
+<tr>
+<td>Save the position</td>
+<td><a
+href="MACROS.html#ams-commands"><code>ARCO_AMS_SET_CUT X=&lt;mm&gt;</code>,
+<code>ARCO_AMS_SET_PURGE X=&lt;mm&gt;</code></a></td>
+<td>Cutter X 250 to 325, chute Y at least 280. Then move the head clear:
+20 mm left of the cutter, <code>ARCO_AMS_GOTO WHAT=wait</code> from the
+chute</td>
+</tr>
+</tbody>
+</table>
+<h3 id="calibration">Calibration</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bed mesh</td>
+<td><code>BED_MESH_CALIBRATE</code></td>
+</tr>
+<tr>
+<td>Level the gantry</td>
+<td><a href="MACROS.html#calibration"><code>Z_TILT_ADJUST</code></a></td>
+</tr>
+<tr>
+<td>Bed screws</td>
+<td><a
+href="MACROS.html#calibration"><code>SCREWS_TILT_CALCULATE</code></a></td>
+</tr>
+<tr>
+<td>Input shaper</td>
+<td><a
+href="MACROS.html#calibration"><code>SHAPER_CALIBRATE</code></a></td>
+</tr>
+<tr>
+<td>Nozzle PID</td>
+<td><a
+href="MACROS.html#calibration"><code>PID_NOZZLE TEMP=220</code></a></td>
+</tr>
+<tr>
+<td>Save</td>
+<td><code>Z_OFFSET_APPLY_PROBE</code> for the Z offset, then
+<code>SAVE_CONFIG</code>. <strong>Restarts Klipper</strong>, refused in
+a print</td>
+</tr>
+</tbody>
+</table>
+<p>For mesh, screws and gantry arcoscreen heats the bed to 60 °C and the
+nozzle to 150 °C, homes, waits for both, measures and switches the
+heaters off. Homing for mesh and gantry is
+<code>_UNBOUND_HOME_CALIB</code> (internal), which also cleans the
+nozzle when that switch is on. The heaters stay on when a calibration
+fails: send <code>TURN_OFF_HEATERS</code> yourself.</p>
+<h3 id="maintenance-updates-power">Maintenance, updates, power</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Belts, idler pulleys</td>
+<td><a href="MACROS.html#maintenance"><code>BELT_TENSION</code>,
+<code>CLEAN_IDLERS SIDE=left</code> or <code>right</code>,
+<code>CLEAN_IDLERS_STOP</code></a></td>
+</tr>
+<tr>
+<td>Clean the nozzle</td>
+<td><a href="MACROS.html#clean"><code>NOZZLE_CLEAN</code></a></td>
+</tr>
+<tr>
+<td>Updates</td>
+<td><code>machine.update.status</code>,
+<code>machine.update.upgrade</code>, one part at a time</td>
+</tr>
+<tr>
+<td>Klipper stopped</td>
+<td><code>printer.firmware_restart</code> after a shutdown,
+<code>printer.restart</code> after an error in the configuration</td>
+</tr>
+<tr>
+<td>Restart, switch off</td>
+<td><code>machine.reboot</code>, <code>machine.shutdown</code></td>
+</tr>
+<tr>
+<td><strong>Emergency stop</strong></td>
+<td><code>printer.emergency_stop</code></td>
+</tr>
+</tbody>
+</table>
+<p><a id="helpers"></a></p>
+<h2 id="root-helpers">Root helpers</h2>
+<p>arcoscreen runs as <code>mks</code> without root. Two root-owned
+programs do what needs more, both installed by the kit from
+<code>scripts/</code>. The kit’s rules let <code>mks</code> call exactly
+these two without a password and nothing else, so your program cannot
+run other commands as root this way.</p>
+<p><strong><code>sudo -n /usr/local/sbin/arco-privacy &lt;word&gt;</code></strong>
+switches the network. The rule names these four calls:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Word</th>
+<th>Does</th>
+<th>Prints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on</code></td>
+<td>Wi-Fi, LAN and USB network adapters off, also after a restart. Your
+connection from outside ends here</td>
+<td>Text for the log</td>
+</tr>
+<tr>
+<td><code>off</code></td>
+<td>Back to what was there before</td>
+<td>Text for the log</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Nothing. Works without <code>sudo</code> too</td>
+<td><code>on</code> or <code>off</code></td>
+</tr>
+<tr>
+<td><code>wifi-reset</code></td>
+<td><strong>Deletes every stored Wi-Fi network</strong>, part of the
+factory reset</td>
+<td>Text for the log</td>
+</tr>
+</tbody>
+</table>
+<p>Exit codes: <code>0</code> done, <code>1</code> failed,
+<code>2</code> wrong call, <code>3</code> refused because a network
+update is running. Decide by the exit code. The mode can also be
+switched off with a USB stick, so ask <code>status</code> before you
+show it.</p>
+<p><strong><code>sudo -n /usr/local/sbin/arco-mcuflash &lt;word&gt;</code></strong>
+is the root part of the MCU flash: <code>klipper-stop</code>,
+<code>klipper-start</code>, <code>host-mcu-install</code>, no other
+word. Exit codes: <code>1</code> or <code>2</code> when something
+failed. Do not build a flash on it. The whole job is
+<code>scripts/flash_mcus.sh</code>:</p>
+<pre class="bash"><code>bash ~/arco-unbound/scripts/flash_mcus.sh --ui display f407 f103 host</code></pre>
+<p>It writes lines that begin with <code>::</code> to its output and
+waits for <code>yes</code> or another word on its input:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>::start &lt;mcu&gt;</code>,
+<code>::step &lt;mcu&gt; &lt;step&gt;</code></td>
+<td>Where it is</td>
+</tr>
+<tr>
+<td><code>::result &lt;mcu&gt; ok</code>,
+<code>fail &lt;reason&gt;</code>, <code>needs-open</code></td>
+<td>Result for <code>f407</code>, <code>f103</code> or
+<code>host</code></td>
+</tr>
+<tr>
+<td><code>::katapult yes</code>, <code>no</code></td>
+<td>The toolhead has its boot loader, or not</td>
+</tr>
+<tr>
+<td><code>::ask &lt;question&gt;</code></td>
+<td><code>katapult-open</code>, <code>katapult-buttons</code>,
+<code>reset-once</code>, <code>reset-twice</code>: the owner must do
+something at the toolhead</td>
+</tr>
+<tr>
+<td><code>::powercycle</code></td>
+<td>The printer must be switched off and on</td>
+</tr>
+<tr>
+<td><code>::finished</code>, <code>::fail &lt;reason&gt;</code></td>
+<td>The end</td>
+</tr>
+</tbody>
+</table>
+<p>The script refuses during a print and holds the lock
+<code>/run/lock/arco-mcuflash.lock</code>. <strong>Never</strong> stop
+it, restart the printer or flash the display while it runs. A broken
+write can leave the toolhead without firmware, see <a
+href="MCU-FLASH.html">Flashing the MCUs</a>.</p>
+<p><strong>Without <code>sudo</code>:</strong>
+<code>timedatectl set-timezone &lt;zone&gt;</code> is allowed to
+<code>mks</code> by a rule of its own. Wi-Fi goes through
+<code>wpa_cli</code>, which works for <code>mks</code> as a member of
+the group <code>netdev</code>.</p>
+<p><a id="files"></a></p>
+<h2 id="files">Files</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Holds</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>~/printer_data/config/variables.cfg</code></td>
+<td>Kept values of the macros and the driver</td>
+<td>Only Klipper. Read <code>save_variables</code>, write with
+<code>SAVE_VARIABLE</code></td>
+</tr>
+<tr>
+<td><code>~/.config/arcoscreen/ownpanel.json</code></td>
+<td>Settings of the display: language, theme, brightness, temperature
+presets, materials</td>
+<td>arcoscreen</td>
+</tr>
+<tr>
+<td><code>~/printer_data/config/arcoscreen_filament.cfg</code></td>
+<td>Load temperatures: below <code>[buttons]</code> three lines
+<code>230 = PLA · TPU</code></td>
+<td>The owner, <code>FILAMENT_TEMP</code>, arcoscreen when it is
+missing</td>
+</tr>
+<tr>
+<td><code>~/printer_data/config/arcoscreen_texts.cfg</code></td>
+<td>Own texts: sections <code>[de]</code>, <code>[en]</code>,
+<code>[zh_hans]</code>, <code>[zh_hant]</code>, <code>[fr]</code>,
+<code>[es]</code>, lines <code>key = text</code></td>
+<td>The owner; arcoscreen exports it</td>
+</tr>
+<tr>
+<td><code>~/printer_data/config/arcoscreen_unbound.cfg</code>,
+<code>arcoscreen_graphite.cfg</code>,
+<code>arcoscreen_flexit.cfg</code></td>
+<td>Colours of the display’s themes, see the <a
+href="THEMES.html#file">guide to the themes</a></td>
+<td>The owner, the Theme Painter, arcoscreen when it is missing</td>
+</tr>
+<tr>
+<td><code>~/.arco-unbound/display-flash.state</code></td>
+<td>State of the display flash: <code>running</code>, <code>done</code>,
+<code>failed</code>, <code>foreign</code>, and the attempts</td>
+<td>arcoscreen, <code>display-flash.sh</code></td>
+</tr>
+<tr>
+<td><code>~/.arco-unbound/display-flash.never</code></td>
+<td>When it exists, the display is never flashed or asked about by
+itself</td>
+<td>The owner, menu <code>unbound</code> → <code>d</code></td>
+</tr>
+<tr>
+<td><code>~/.config/arcoscreen/display.version</code></td>
+<td>Version of the display firmware on the panel</td>
+<td>arcoscreen</td>
+</tr>
+<tr>
+<td><code>~/arcoscreen.log</code></td>
+<td>Log</td>
+<td>arcoscreen</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>ownpanel.json</code> belongs to arcoscreen.</strong>
+It keeps the settings in memory and writes the whole file, so a change
+from outside is lost while it runs. Keep your own settings in a file of
+your own. One value is also read by Klipper: <code>FILAMENT_TEMP</code>
+takes the nozzle presets (<code>presets_n</code>) from there.</li>
+<li><strong>Kept values that help a display:</strong>
+<code>arco_ams_temp&lt;slot&gt;</code> (temperature of the last load),
+<code>arco_ams_refill</code>, <code>unbound_heat_soak_s</code> (seconds,
+<code>0</code> = off).</li>
+<li><strong>The slot map is not a file.</strong> It lives in
+<code>arco_ams.tool_map</code> and ends with the print.</li>
+<li><strong>G-code files</strong> are in
+<code>~/printer_data/gcodes</code>, a USB stick is the folder
+<code>USB</code> in there. Use Moonraker’s file calls.</li>
+</ul>
+<p><a id="rules"></a></p>
+<h2 id="rules-for-safe-behaviour">Rules for safe behaviour</h2>
+<p>Klipper and the kit refuse much, but not everything. arcoscreen
+follows these rules, and your program should too:</p>
+<ol type="1">
+<li><strong>Emergency stop always reachable</strong>, on every page and
+while another command is running. Send
+<code>printer.emergency_stop</code> directly and never put it behind a
+queue.</li>
+<li><strong>No move, heating change, load or calibration while a print
+runs.</strong> In a paused print only: load or unload one slot, extrude
+without the AMS, heat the nozzle.</li>
+<li><strong>Check again when the command goes out.</strong> A question
+can stay open for minutes, and somebody may have resumed the print from
+the web interface meanwhile.</li>
+<li><strong>Do not move an axis that is not homed.</strong> Offer
+homing. Ask first, because the head and the bed move.</li>
+<li><strong>One long command at a time.</strong> Klipper runs scripts
+one after the other. A jog tapped during a calibration would wait and
+run minutes later. Refuse it, do not queue it.</li>
+<li><strong>Send nothing while Klipper is not ready</strong>, and do not
+keep commands for later when the connection is gone.</li>
+<li><strong>A timeout is not a failure.</strong> Look at the state
+before you do anything again.</li>
+<li><strong>One pause or resume at a time.</strong> After a pause by the
+AMS, a resume can take over a minute before the state changes.</li>
+<li><strong>Loading and extruding need a hot nozzle.</strong> arcoscreen
+extrudes from 170 °C on.</li>
+<li><strong>Do not guess the slot in the toolhead.</strong> Ask the
+owner when <code>loaded_unknown</code> is true, or when
+<code>filament_present</code> is true and <code>loaded</code> is
+<code>null</code>.</li>
+<li><strong><code>SAVE_CONFIG</code>, updates, restart and switching
+off</strong> never in a print or in a paused print. Never during an MCU
+flash.</li>
+<li><strong>Heaters off</strong> when a calibration of yours stops with
+an error.</li>
+<li><strong>One owner of the serial line.</strong> Take the panel lock
+before you open <code>/dev/ttyS1</code>.</li>
+<li><strong>Somebody else may act too.</strong> Mainsail, Fluidd and the
+built-in display work at the same time. Draw what the status says, not
+what you sent last, and close a question when it was answered
+elsewhere.</li>
+</ol>
+<p>What the printer does by itself is in the <a
+href="FEATURES.html#safety">Feature guide</a>.</p>
+<p><a id="stability"></a></p>
+<h2 id="stability">Stability</h2>
+<p><strong>There is no promise yet.</strong> The kit is a beta, and any
+part of this document can change with any version. This is how the parts
+compare today:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Part</th>
+<th>What to expect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Moonraker’s methods, Klipper’s own objects and commands</td>
+<td>Not made by the kit. Their projects document changes</td>
+</tr>
+<tr>
+<td>Macros in the <a href="MACROS.html">Macro guide</a> without
+<code>_</code></td>
+<td>Meant for owners and for print files. Old names were kept as aliases
+so far</td>
+</tr>
+<tr>
+<td>Fields of <code>arco_ams</code> and the other objects</td>
+<td>Used by arcoscreen, the macros and the web interfaces. New ones are
+added; do not fail on a field you do not know</td>
+</tr>
+<tr>
+<td>Page, component and event names of the panel</td>
+<td>Change with the display firmware. <code>interface.json</code> in the
+same version of the kit fits</td>
+</tr>
+<tr>
+<td>Names with <code>_</code>, the driver’s <code>P</code> commands,
+console lines, <code>::</code> lines, files of arcoscreen</td>
+<td>Internal</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Which version is it?</strong></p>
+<ul>
+<li>Kit: the file <code>VERSION</code> in <code>~/arco-unbound</code>,
+or the entry <code>arco-unbound</code> in
+<code>machine.update.status</code>.</li>
+<li>Display firmware on the panel: <code>get boot.va_ver.txt</code>. The
+one in the kit: <code>firmware/display/VERSION</code>.</li>
+<li>AMS: <code>arco_ams.version</code>.</li>
+</ul>
+<p>Check for the object, the field or the macro you need instead of the
+version where you can, and test your program again after a kit
+update.</p>
+<p><a id="example"></a></p>
+<h2 id="example">Example</h2>
+<p>Python 3, standard library only, over HTTP. It shows the slots. With
+<code>--load 2 --temp 230</code> it checks the state, asks and then
+loads slot 2. <strong>An example, not run on a printer.</strong> Loading
+homes, heats and moves the machine: stay beside it.</p>
+<pre class="python"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;ams_example.py - show the AMS slots, load one after a check (Arco Unbound 1.2.9)&quot;&quot;&quot;
+import argparse
+import json
+import urllib.error
+import urllib.request
+
+
+def call(base, path, body=None, timeout=10):
+    data = None if body is None else json.dumps(body).encode()
+    head = {&#39;Content-Type&#39;: &#39;application/json&#39;} if data else {}
+    request = urllib.request.Request(base + path, data=data, headers=head)
+    with urllib.request.urlopen(request, timeout=timeout) as answer:
+        return json.load(answer)[&#39;result&#39;]
+
+
+def read_state(base):
+    &quot;&quot;&quot;the objects this example needs; stops when Klipper is not ready&quot;&quot;&quot;
+    state = call(base, &#39;/server/info&#39;).get(&#39;klippy_state&#39;)
+    if state != &#39;ready&#39;:
+        raise SystemExit(&#39;Klipper is not ready (%s)&#39; % state)
+    return call(base, &#39;/printer/objects/query?arco_ams&amp;print_stats&amp;idle_timeout&#39;)[&#39;status&#39;]
+
+
+def show(ams):
+    if not ams.get(&#39;connected&#39;):
+        print(&#39;No AMS connected&#39;)
+    elif not ams.get(&#39;responsive&#39;):
+        print(&#39;The AMS does not answer&#39;)
+    else:
+        for slot, filled in enumerate(ams[&#39;slots&#39;], 1):
+            print(&#39;Slot %d: %s%s&#39; % (slot, &#39;filament&#39; if filled else &#39;empty&#39;,
+                                     &#39;, in the toolhead&#39; if ams.get(&#39;loaded&#39;) == slot else &#39;&#39;))
+
+
+def why_not(status, slot):
+    &quot;&quot;&quot;the reason not to load this slot now, None when it may be loaded&quot;&quot;&quot;
+    ams = status.get(&#39;arco_ams&#39;) or {}
+    if not (ams.get(&#39;connected&#39;) and ams.get(&#39;responsive&#39;)):
+        return &#39;the AMS is not connected or does not answer&#39;
+    if ams.get(&#39;stage&#39;) != &#39;motion&#39;:
+        return &#39;the AMS driver only reads&#39;
+    if status[&#39;print_stats&#39;][&#39;state&#39;] in (&#39;printing&#39;, &#39;paused&#39;):
+        return &#39;a print is running or paused&#39;
+    if status[&#39;idle_timeout&#39;][&#39;state&#39;] == &#39;Printing&#39;:
+        return &#39;the printer is busy&#39;
+    if ams.get(&#39;filament_present&#39;) and not ams.get(&#39;loaded&#39;):
+        return &#39;filament of an unknown slot is in the toolhead&#39;
+    if not ams[&#39;slots&#39;][slot - 1]:
+        return &#39;slot %d is empty&#39; % slot
+    return None
+
+
+def load(base, slot, temp):
+    if input(&#39;Load slot %d at %d C? The printer homes, heats and moves. (yes/no) &#39; % (slot, temp)) != &#39;yes&#39;:
+        return
+    status = read_state(base)                      # again: the question may have stood for a while
+    reason = why_not(status, slot)
+    if reason:
+        raise SystemExit(&#39;Not loaded: &#39; + reason)
+    before = status[&#39;arco_ams&#39;][&#39;fail_seq&#39;]
+    try:
+        call(base, &#39;/printer/gcode/script&#39;, {&#39;script&#39;: &#39;P1 T%d S%d&#39; % (slot, temp)}, timeout=420)
+    except urllib.error.HTTPError as error:        # refused or failed: Moonraker sends the reason
+        print(&#39;Failed:&#39;, json.load(error).get(&#39;error&#39;, {}).get(&#39;message&#39;))
+    except OSError as error:                       # no answer: the load may still be running, do not repeat it
+        raise SystemExit(&#39;No answer (%s). Look at the printer.&#39; % error)
+    ams = read_state(base)[&#39;arco_ams&#39;]
+    if ams[&#39;fail_seq&#39;] != before:
+        print(&#39;Reason: %s, slot %d %s&#39; % (ams[&#39;fail_key&#39;], ams[&#39;fail_slot&#39;], ams[&#39;fail_code&#39;]))
+    show(ams)
+
+
+if __name__ == &#39;__main__&#39;:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&#39;--url&#39;, default=&#39;http://unbound.local:7125&#39;)
+    parser.add_argument(&#39;--load&#39;, type=int, choices=(1, 2, 3, 4), metavar=&#39;SLOT&#39;)
+    parser.add_argument(&#39;--temp&#39;, type=int, default=230, choices=range(170, 301), metavar=&#39;C&#39;)
+    args = parser.parse_args()
+    show(read_state(args.url).get(&#39;arco_ams&#39;) or {})
+    if args.load:
+        load(args.url, args.load, args.temp)</code></pre>
+<p>For a real display use the websocket or the local socket with a
+subscription instead of asking again and again.</p>
+<p><a id="licences"></a></p>
+<h2 id="licences">Licences</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Part</th>
+<th>Licence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything in this repository, with arcoscreen,
+<code>arco_ams</code>, <code>display-interface/</code> and this
+document</td>
+<td>GNU AGPL-3.0: <a href="../LICENSE">LICENSE</a>, with the attribution
+term in <a href="../NOTICE">NOTICE</a></td>
+</tr>
+<tr>
+<td>The compiled display firmware (<code>*.tft</code>)</td>
+<td>Its own licence: <a
+href="../firmware/display/LICENSE.md">firmware/display/LICENSE.md</a>.
+Among other things it does not permit changed copies, or reusing its
+pictures and pages elsewhere</td>
+</tr>
+<tr>
+<td>Name, logo and bookworm of Arco Unbound</td>
+<td>Not under the AGPL, all rights reserved: <a
+href="../NOTICE">NOTICE</a></td>
+</tr>
+<tr>
+<td>Fonts and other parts by third parties</td>
+<td>Their own: <a
+href="../THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>, <a
+href="../firmware/display/THIRD-PARTY-NOTICES.md">display fonts</a></td>
+</tr>
+</tbody>
+</table>
+<p>The project of the display firmware (page code and picture sources)
+is not in this repository. Its licence says that it does not restrict an
+independently created replacement firmware or host program. The licence
+texts decide, not this summary.</p>
+<hr />
+<p><em>Arco Unbound is an independent community project, not developed,
+supported or endorsed by Phrozen Tech Co., Ltd. “Phrozen” and “Arco” are
+trademarks of their owner, used only to say which printer this kit is
+for. At your own risk, without any warranty; replacing the factory
+system will very likely void the manufacturer’s warranty.</em></p>
+<p>More: <a href="MACROS.html">Macro guide</a> · <a
+href="FEATURES.html">Feature guide</a> · <a href="MCU-FLASH.html">Flashing
+the MCUs</a> · <a href="FAQ.html">FAQ</a> · <a
+href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="../README.html">README</a></p>
+</body>
+</html>

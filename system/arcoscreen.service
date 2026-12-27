@@ -1,0 +1,41 @@
+# arcoscreen.service — the Arco Unbound display host, a systemd USER service of the printer user (mks).
+#
+# Installed by scripts/optimize-boot.sh to ~mks/.config/systemd/user/ and enabled there (linger on, so
+# it starts at boot without a login). Change it HERE; optimize-boot.sh copies it over the installed one
+# after a kit update. It owns the panel UART (/dev/ttyS1) while it runs: anything else that writes to
+# the panel stops it first (systemctl --user stop arcoscreen) -- a stop is never answered by a restart.
+#
+# network-online.target belongs to the system manager; inside a user manager the dependency is a
+# no-op, so arcoscreen itself waits for Moonraker rather than relying on the ordering.
+#
+# THE LOG (2026-11-27). arcoscreen writes ~/arcoscreen.log itself and rotates it (1 MB live, three old
+# files .1-.3); ARCOSCREEN_LOG below names the file. stdout and stderr go to the journal, which takes what
+# comes before logging is set up (the traceback of an import error) and anything written straight to stderr.
+# Before, both were appended to the log file, which nothing rotated: a crash loop wrote a traceback per
+# cycle to the eMMC without end. The journal is volatile on this image (RAM, bounded by journald's own
+# limits), so a crash loop now costs RAM that is given back, not eMMC. An environment variable rather than
+# a command-line option: an older arcoscreen ignores it, so a unit file that runs ahead of the code can
+# never stop the display from starting.
+#
+# RESTARTS (2026-11-27). The display retries for ever, slowly, rather than giving up: a display that stays
+# dark after a crash loop is worse than one that comes back late. StartLimitIntervalSec=0 switches the start
+# limit off (the default, 5 starts in 10 s, never caught a loop of one start every 3 s anyway), and
+# RestartSec=5 holds a loop to one try about every five seconds. A growing delay (RestartSteps,
+# RestartMaxDelaySec) needs systemd 254; Bookworm ships 252.
+[Unit]
+Description=Arco Unbound - display host (arcoscreen)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=/home/mks/arco-unbound
+Environment=ARCOSCREEN_LOG=/home/mks/arcoscreen.log
+ExecStart=/usr/bin/python3 -m arcoscreen
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Feature guide</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Feature guide</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="feature-guide">Feature guide</h1>
+<p>What Arco Unbound brings to the <strong>Phrozen Arco</strong>,
+compared with the system the printer comes with. How to install it is in
+the <a href="MANUAL.html">Manual</a> and, in short, in the <a
+href="QUICKSTART.html">Quickstart</a>; how to set things is in the <a
+href="FAQ.html">FAQ</a>.</p>
+<blockquote>
+<p>The pictures show the pages of the Arco Unbound display, drawn on a
+PC from the display’s own page code, with example values. They are not
+photos of a printer. The guide describes kit <strong>1.2.9</strong> with
+display firmware <strong>0.7.9</strong>.</p>
+</blockquote>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> It is currently no longer
+supported and must not be installed on Arco Unbound: it is incompatible
+with the new scripts and the new software.</p>
+</blockquote>
+<p><strong>Contents:</strong> <a href="#at-a-glance">At a glance</a> ·
+<a href="#display">The display</a> · <a href="#printing">Printing</a> ·
+<a href="#ams">AMS and filament</a> · <a
+href="#calibration">Calibration</a> · <a href="#first-layer">Clean
+nozzle, clean first layer</a> · <a href="#maintenance">Maintenance</a> ·
+<a href="#web">Mainsail and Fluidd</a> · <a href="#slicer">Slicer
+profiles</a> · <a href="#network">Network and privacy</a> · <a
+href="#updates">Updates, backup and the way back</a> · <a
+href="#safety">Safety</a></p>
+<p><a id="at-a-glance"></a></p>
+<h2 id="at-a-glance">At a glance</h2>
+<p>The factory column names only what can be read in the configuration
+files of the factory firmware package V199, seen on the factory system,
+or found on its display. Many things the factory system does as well:
+files, fans, temperatures, print history, a choice of languages and an
+input shaper calibration are not new. They are easier to reach here, or
+do more.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Factory system</th>
+<th>Arco Unbound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operating system</td>
+<td>Debian Buster</td>
+<td>Debian Bookworm, kernel 6.18</td>
+</tr>
+<tr>
+<td>Klipper</td>
+<td>v0.11 on the boards</td>
+<td>v0.14, mainline</td>
+</tr>
+<tr>
+<td>Display</td>
+<td>Phrozen’s firmware</td>
+<td>own firmware and own program, three themes, all in your own colours
+if you like, six languages, screensavers</td>
+</tr>
+<tr>
+<td>AMS driver</td>
+<td>Phrozen’s module</td>
+<td><code>arco_ams</code>, open source, part of this kit</td>
+</tr>
+<tr>
+<td>Bed mesh at the start of a print</td>
+<td><code>START_PRINT</code> loads the saved mesh</td>
+<td>measured for every print, on request only under the part (depends on
+the slicer profile)</td>
+</tr>
+<tr>
+<td>Left and right Z motor levelled by probing</td>
+<td>no <code>[z_tilt]</code> in the configuration</td>
+<td><strong>Level Z</strong> on the display</td>
+</tr>
+<tr>
+<td>Bed screws measured, with turns to make</td>
+<td>no <code>[screws_tilt_adjust]</code> in the configuration</td>
+<td><strong>Bed screws</strong> on the display</td>
+</tr>
+<tr>
+<td>Cancel a single object of a print</td>
+<td>no <code>[exclude_object]</code> in the configuration</td>
+<td>yes, from Mainsail and Fluidd</td>
+</tr>
+<tr>
+<td>Heaters off when nothing happens</td>
+<td>after about 41 days (<code>timeout: 3600000</code>)</td>
+<td>after one hour; a paused print keeps its bed warm</td>
+</tr>
+<tr>
+<td>Check of a print file before it starts</td>
+<td>–</td>
+<td>yes, with a question before anything heats up</td>
+</tr>
+<tr>
+<td>Update without a network</td>
+<td>–</td>
+<td>from a USB stick, on the display</td>
+</tr>
+</tbody>
+</table>
+<p>“–” means: not compared, so no claim about the factory system.</p>
+<p><a id="display"></a></p>
+<h2 id="the-display">The display</h2>
+<p>The touch panel runs a firmware written for this project. Every page
+has the same bar on the left: back, home, <strong>emergency
+stop</strong> and the chamber light. So the emergency stop is one tap
+away wherever you are.</p>
+<p>
+<img src="../assets/features/home.png" alt="Home page in the theme Unbound: four spools, the tube from spool 2 to the print head, nozzle and bed with their temperatures, and keys for Move, Fans, Filament, Calibrate, More and Print" width="400">
+<img src="../assets/features/home-graphite.png" alt="The same page in the theme Graphite" width="400">
+</p>
+<ul>
+<li><strong>Home</strong> shows nozzle, bed, chamber and the four AMS
+slots. While a print runs, the print tile shows the progress.</li>
+<li><strong>The theme Unbound shows the printer itself:</strong> the
+four spools, the head and the bed. The loaded spool is bright and its
+tube lights up as far as the head, an empty slot is only a ring. Nozzle
+and bed turn orange while they are heated. Without an AMS there is one
+spool. During a print your part stands on a large print bed and grows
+with the layers. The page <strong>Move</strong> shows the bed and all
+the way the head can go around it, one field is 50 mm. Yellow means:
+next to or behind the bed, for example at the purge chute.</li>
+<li><strong>Three themes:</strong> Unbound, Graphite and Flexit, each
+with its own layout and in the colours you like.</li>
+<li><strong>The theme Flexit is for reading from a distance:</strong>
+the temperatures in large figures on fields that fill up, the four
+spools with their state below. While it prints, a wall grows layer by
+layer, with the nozzle on top and the percentage in front of it.</li>
+<li><strong>Six languages:</strong> German, English, French, Spanish,
+Simplified and Traditional Chinese. Mainsail and Fluidd take over the
+language you pick here, unless you chose one there yourself.</li>
+<li><strong>First-run setup:</strong> language, country and time zone,
+theme and Wi-Fi, all on the display.</li>
+<li><strong>Klipper state in the status bar:</strong> when Klipper is
+starting, stopped or in error, a tap offers the matching restart.</li>
+</ul>
+<p><strong>Your own colours.</strong> The <strong>Theme Painter</strong>
+opens as a popup in Mainsail and Fluidd or on a page of its own, also on
+a phone. Choose the theme, click a key or an area in the picture of the
+display and pick its colour: every menu key, the texts, in Unbound also
+the spools, the head and the print bed. Ready colour sets are there to
+start from. In Flexit the temperature bars can be switched off, and the
+text on the keys comes in three sizes. The display shows it within
+seconds, without flashing. How it works: <a
+href="THEMES.html">Themes</a>.</p>
+<p>
+<img src="../assets/themes/page.png" alt="Theme Painter in the browser: the picture of the display on the left, the colours of the main key on the right" width="400">
+<img src="../assets/features/home-flexit.png" alt="Home page in the theme Flexit: large temperatures on fields that fill up, four spools, a lime green Print key" width="400">
+</p>
+<p><strong>Temperatures and fans.</strong> Presets for PLA, PETG and ABS
+that you can change, and the part, aux and chamber fan one by one.</p>
+<p>
+<img src="../assets/features/temps.png" alt="Temperature page with presets for nozzle and bed and the heat soak switch" width="400">
+<img src="../assets/features/fans.png" alt="Fan page with part fan, aux fan and chamber fan" width="400">
+</p>
+<p><strong>Console and macros.</strong> Send a G-code command or start a
+macro without a PC.</p>
+<p>
+<img src="../assets/features/console.png" alt="Console page with the last answers and an input line" width="400">
+<img src="../assets/features/macros.png" alt="List of macros on the display" width="400">
+</p>
+<p><strong>Settings.</strong> Brightness, light at start, screensaver
+time, standby, a lock while printing, and one switch for each sound:
+start chime, key click, errors, print done, notices. A new installation
+shows the screensaver after 5 minutes and leaves the display on; a tap
+on <strong>Standby</strong> there chooses when it switches off.</p>
+<p>
+<img src="../assets/features/settings.png" alt="Settings page with brightness, sound, screensaver and tiles for language, Wi-Fi, theme, setup and system" width="400">
+<img src="../assets/features/sound.png" alt="Sound settings with one switch per sound" width="400">
+</p>
+<p><strong>Four screensavers:</strong> the bookworm, a clock, the logo,
+and a drifting worm. During a print the screensaver shows the progress
+and the time left. When nothing prints, the worm goes to sleep and with
+a standby time set, the backlight goes off later.</p>
+<p>
+<img src="../assets/features/saver-work.png" alt="Screensaver during a print: the bookworm feeds filament to a printer, with clock, progress and time left" width="400">
+<img src="../assets/features/saver-sleep.png" alt="Screensaver when idle: the bookworm sleeps on a book, next to the clock" width="400">
+</p>
+<p><a id="printing"></a></p>
+<h2 id="printing">Printing</h2>
+<p><strong>Files and print page.</strong> Files on the printer and on a
+USB stick, sorted by date, name or size; several can be deleted at once.
+Before the start you see the preview, the time, the filament and the
+layer height. With an AMS, a tap on a colour moves it to another slot.
+Two colours on the same slot are not started.</p>
+<p><strong>The model in its colours.</strong> Parts and painted models
+come in colour from your slicer. When the filament changes at a height,
+the slicer’s picture has only the first colour; the display reads the
+heights from the file and colours the model itself. It shows one colour
+first and the others a moment later, with a large file after some
+seconds.</p>
+<p>
+<img src="../assets/features/files.png" alt="File list with sorting, local and USB files" width="400">
+<img src="../assets/features/job.png" alt="Page before the start: preview, time, filament and the slot of every colour" width="400">
+</p>
+<p><strong>You see what the printer is doing.</strong> While the print
+starts, the display names the step: heating, homing, the mesh with its
+points, the loading of the slot.</p>
+<p>
+<img src="../assets/features/progress.png" alt="Start of a print: bed mesh, point 14 of 25, with a progress bar" width="400">
+<img src="../assets/features/printing.png" alt="Print page: the part on the print bed, finished up to the current layer, the head above it, with progress, time left, expected end and temperatures" width="400">
+</p>
+<p><strong>Tune while printing.</strong> Speed, flow, Z in steps of 0.01
+mm, fan and temperatures. The <strong>history</strong> lists the earlier
+prints with their time and result.</p>
+<p>
+<img src="../assets/features/tune.png" alt="Tune page with speed, flow, Z, fan and temperatures" width="400">
+<img src="../assets/features/history.png" alt="History page with earlier prints" width="400">
+</p>
+<p><strong>File check.</strong> Every file is looked at before it
+starts, wherever you start it from. When it was not sliced with an
+UNBOUND profile, uses commands the printer does not know, or moves
+outside the travel, the printer asks first: print anyway, or cancel. An
+OrcaSlicer file whose end is missing is not started. Nothing heats or
+moves before you have answered. The switch <strong>File Check</strong>
+in Mainsail and Fluidd turns it off.</p>
+<p><strong>Pause that keeps the part safe.</strong> The nozzle lifts and
+waits at the back, not on the part. After a long pause only the nozzle
+has cooled; the bed stays warm. Resume heats the nozzle again and, with
+an AMS, purges and wipes before it goes on.</p>
+<p><strong>Filament change by hand (<code>M600</code>).</strong> For
+prints without an AMS: the printer parks and unloads, you change the
+spool, the first Resume loads and purges so that you can check the
+colour, the second one prints on.</p>
+<p><a id="ams"></a></p>
+<h2 id="ams-and-filament">AMS and filament</h2>
+<p>The driver <code>arco_ams</code> was written for this kit and talks
+to the AMS directly.</p>
+<p>
+<img src="../assets/features/ams.png" alt="AMS page with four slots, load and unload buttons and the auto-refill switch" width="400">
+<img src="../assets/features/filtemp.png" alt="Question for the material in a slot, with the loading temperature of each material" width="400">
+</p>
+<ul>
+<li><strong>Load and unload every slot</strong> on the display. When a
+spool goes in, the display asks for the material once and uses the right
+temperature for loading.</li>
+<li><strong>Set those temperatures yourself:</strong> the macro
+<code>FILAMENT_TEMP</code> opens a dialog in Mainsail and Fluidd.
+<em>(new in 1.1.2)</em></li>
+<li><strong>Another slot without unloading first:</strong> the printer
+cuts, pulls back, feeds and purges as in a colour change.</li>
+<li><strong>Spool empty in a print?</strong> The print pauses and the
+display names the slot. Put a new spool into that slot and tap Resume;
+the printer loads, purges, wipes and prints on.</li>
+<li><strong>Auto-refill</strong> (off by default): in a one-colour print
+the printer changes to the next slot that fits when a spool runs out.
+Since 1.1.2 this also works when the slicer project lists several
+filaments; then only a slot with the same colour and material is used.
+It is new: watch the first print it acts in.</li>
+<li><strong>Without the AMS:</strong> a file that uses one colour just
+prints with the loaded filament, even when the slicer project lists
+several. A file with several colours asks: change by hand at every
+colour, or cancel.</li>
+<li><strong>Cutter and chute positions</strong> are set on the
+display.</li>
+<li><strong>AMS firmware from a USB stick:</strong> with your own copy
+of Phrozen’s file, checked against known checksums and the AMS model
+before anything is written.</li>
+</ul>
+<p>More: <a href="FAQ.html">FAQ › How do I load or unload an AMS
+slot?</a></p>
+<p><a id="calibration"></a></p>
+<h2 id="calibration">Calibration</h2>
+<p>Everything starts from one page, and the results are shown instead of
+hidden in a log.</p>
+<p>
+<img src="../assets/features/calib.png" alt="Calibration page: bed mesh, input shaper, bed screws, level Z, PID, Z offset and AMS positions" width="400">
+<img src="../assets/features/mesh.png" alt="Bed mesh as coloured fields with the height in millimetres" width="400">
+</p>
+<ul>
+<li><strong>Bed mesh</strong> as a colour map with range, lowest and
+highest point.</li>
+<li><strong>Input shaper</strong> with the measured curves of both axes,
+the chosen shaper and the acceleration it allows.</li>
+<li><strong>Bed screws:</strong> for each corner the direction and how
+far to turn, green when it is fine.</li>
+<li><strong>Level Z:</strong> probes left and right and levels the two Z
+motors.</li>
+<li><strong>PID</strong> for nozzle and bed, with the values before you
+save them.</li>
+</ul>
+<p>
+<img src="../assets/features/shaper.png" alt="Input shaper result with resonance curves for X and Y" width="400">
+<img src="../assets/features/screws.png" alt="Bed screws with the direction and turns for each corner" width="400">
+</p>
+<p><strong>Z offset from a test print</strong> 🧪
+<em>(experimental)</em>. The printer prints a row of small squares, each
+a little further from the bed. You pick the smoothest one on the
+display, the printer works out the value and saves it when you confirm.
+It takes about 15 minutes. Watch the next first layer afterwards and
+correct the value if needed.</p>
+<p>
+<img src="../assets/features/zpick.png" alt="Experimental test print: choice of the smoothest square, fields 1 to 7" width="400">
+</p>
+<p><a id="first-layer"></a></p>
+<h2 id="clean-nozzle-clean-first-layer">Clean nozzle, clean first
+layer</h2>
+<p>On this printer the nozzle itself is the probe, so residue on its tip
+ends up in the measurement. Four helpers, all optional:</p>
+<ul>
+<li><strong>Clean Before Mesh:</strong> the nozzle heats up over the
+chute and is wiped every 25 °C while it cools to 140 °C. Then the
+printer homes and measures. The bed mesh and Level Z started on the
+display do the same, down to 150 °C.</li>
+<li><strong>Wipe After Print:</strong> the same wiping at the end of a
+print, with the fans at full speed.</li>
+<li><strong><code>NOZZLE_CLEAN</code>:</strong> the cleaning as a macro,
+whenever you want it. <em>(new in 1.1.2)</em></li>
+<li><strong>Heat soak:</strong> a wait after heating the bed, so that it
+stops moving before it is measured. The display shows the time left, and
+it can be ended at any time.</li>
+</ul>
+<p>The first two are switches in Mainsail and Fluidd. Heat soak is there
+and on the temperature page of the display. All three are off by default
+and keep their position after a restart.</p>
+<p><a id="maintenance"></a></p>
+<h2 id="maintenance">Maintenance</h2>
+<p>
+<img src="../assets/features/maint.png" alt="Maintenance page with intervals for cleaning and lubricating the rails and checking the belts" width="400">
+<img src="../assets/features/system.png" alt="System page with the versions of display, kit and Klipper, the network name and the printer name" width="400">
+</p>
+<ul>
+<li><strong>Reminders by printing hours</strong> for cleaning the rails,
+lubricating them and checking the belts. You choose the interval;
+<strong>Done</strong> starts the counter again.</li>
+<li><strong>Helpers:</strong> warm up the belts, move to the position
+for belt tensioning, turn the idlers while you hold a cotton bud against
+them.</li>
+<li><strong>System page:</strong> versions, address and name of the
+printer at a glance.</li>
+<li><strong>Support bundle:</strong> one file with logs, configuration
+and versions for a question in the community
+(<code>UNBOUND_SUPPORT</code>).</li>
+</ul>
+<p><a id="web"></a></p>
+<h2 id="mainsail-and-fluidd">Mainsail and Fluidd</h2>
+<ul>
+<li><strong>Both are in the image:</strong> Mainsail at
+<strong>http://unbound.local</strong>, Fluidd at
+<strong>http://unbound.local:8808</strong>.</li>
+<li><strong>A theme of its own</strong> for both, with macros sorted
+into groups. What each one does: <a href="MACROS.html">Macro and function
+guide</a>.</li>
+<li><strong>Real switches</strong> next to the chamber light: File
+Check, Clean Before Mesh, Wipe After Print, heat soak and AMS
+auto-refill. They keep their position after a restart.</li>
+<li><strong>Questions where you are:</strong> the file check and the
+(experimental) Z offset test ask in the web interface and on the
+display; you answer in one of them.</li>
+<li><strong>AddOn features</strong> are switched on and off in the menu
+<code>unbound</code> → <code>4</code>; your choices survive
+updates.</li>
+</ul>
+<p><a id="slicer"></a></p>
+<h2 id="slicer-profiles">Slicer profiles</h2>
+<p>Three OrcaSlicer printer profiles come with the kit, in the folder <a
+href="../orca/"><code>orca/</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Mesh at the start of a print</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNBOUND</code></td>
+<td>the whole bed</td>
+</tr>
+<tr>
+<td><code>UNBOUND (adaptive)</code></td>
+<td>only under the part</td>
+</tr>
+<tr>
+<td><code>UNBOUND (adaptive + tower)</code></td>
+<td>under the part and the prime tower</td>
+</tr>
+</tbody>
+</table>
+<p>You can also subscribe to them in OrcaCloud, as the bundle <a
+href="https://cloud.orcaslicer.com/app/bundles/shared-bundles/311402fe-8cfc-46c0-a164-f0e53a69e193"><strong>Arco
+Unbound Profiles</strong></a>. Orca then tells you about new versions.
+It needs a free OrcaCloud account; the files work without one.</p>
+<p>The acceleration limits are the same as in Orca’s own Arco profile:
+10,000 mm/s² for X and Y. Orca lowers a higher value in your process
+profile to 10,000. This is only the upper limit: Orca prints with the
+acceleration of your process profile. After the input shaper calibration
+the display shows how much makes sense for clean walls. Homing always
+stays at 10,000 or below.</p>
+<p>Files sliced with earlier profiles keep working.</p>
+<p><a id="network"></a></p>
+<h2 id="network-and-privacy">Network and privacy</h2>
+<ul>
+<li><strong>Wi-Fi on the display</strong>, with a scan and an on-screen
+keyboard. Without a working display the printer opens its own setup
+network, <strong><code>Arco-Unbound-Setup</code></strong>, for a
+phone.</li>
+<li><strong><code>unbound.local</code></strong> instead of looking for
+an IP address.</li>
+<li><strong>No account and no remote service</strong> is needed to
+print.</li>
+<li><strong>Privacy mode:</strong> one button takes the printer off
+every network, Wi-Fi and LAN. It stays off after a restart. Printing
+from the printer’s files and a USB stick goes on, and so do updates from
+a stick.</li>
+</ul>
+<p>The web interface asks for no login, so the printer belongs in your
+own home network only (<a href="FAQ.html">FAQ</a>).</p>
+<p><a id="updates"></a></p>
+<h2 id="updates-backup-and-the-way-back">Updates, backup and the way
+back</h2>
+<p>
+<img src="../assets/features/usbupdate.png" alt="Update from a USB stick: kit and display firmware with the installed and the new version" width="400">
+<img src="../assets/features/mcuflash.png" alt="Flashing the three MCUs from the display" width="400">
+</p>
+<ul>
+<li><strong>Update with or without a network:</strong> in the update
+manager of Mainsail and Fluidd, or from a USB stick on the display. Kit
+and display firmware are installed one after the other.</li>
+<li><strong>Boards flashed with a guide on the display:</strong> main
+board, toolhead and host. Needed once when you come from the factory
+system (<a href="MCU-FLASH.html">MCU-FLASH</a>).</li>
+<li><strong>Self-healing:</strong> small guards put the kit’s parts back
+in place when a Klipper or Moonraker update removes them.</li>
+<li><strong>Backups:</strong> settings, calibration, or the whole eMMC
+as an image on a stick.</li>
+<li><strong>Installed from the running printer</strong> with one USB
+stick, without opening the housing for the eMMC. The boards need a
+button step once.</li>
+<li><strong>The way back to the factory system</strong> is part of the
+menu. With the backup you made before the installation you get your
+previous installation back; without one, Phrozen’s support can provide a
+factory image for the eMMC.</li>
+</ul>
+<p><a id="safety"></a></p>
+<h2 id="safety">Safety</h2>
+<ul>
+<li><strong>Heaters and motors go off after an hour</strong> without
+activity. A paused print keeps its bed warm, only the nozzle goes
+off.</li>
+<li><strong>Commands that could harm a print are refused while it
+runs:</strong> loading and unloading, calibration, flashing. Homing Z is
+refused in a pause.</li>
+<li><strong>Cancel also ends the bed’s heat soak at once.</strong>
+During a colour change of the AMS it takes effect when the change is
+done; the emergency stop always works at once.</li>
+<li><strong>The root login with the known default password is
+locked.</strong> Change the password of <code>mks</code> yourself,
+once.</li>
+<li><strong>System packages do not update by themselves</strong> while
+you print.</li>
+</ul>
+<hr />
+<p><em>Arco Unbound is an independent community project, not developed,
+supported or endorsed by Phrozen Tech Co., Ltd. “Phrozen” and “Arco” are
+trademarks of their owner, used only to say which printer this kit is
+for. At your own risk, without any warranty; replacing the factory
+system will very likely void the manufacturer’s warranty.</em></p>
+<p>More: <a href="MACROS.html">Macro guide</a> · <a
+href="THEMES.html">Themes</a> · <a href="QUICKSTART.html">Quickstart</a> ·
+<a href="FAQ.html">FAQ</a> · <a
+href="TROUBLESHOOTING.html">Troubleshooting</a> · <a
+href="DISPLAY-API.html">Display interface</a> · <a
+href="../README.html">README</a></p>
+</body>
+</html>

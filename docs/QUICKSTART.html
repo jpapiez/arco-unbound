@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Arco Unbound — Quickstart</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    /* Arco Unbound — branded theme for pandoc-generated docs (README.html / QUICKSTART.html).
+       Applied with pandoc --include-in-header when the documents are built.
+       Uses !important to override pandoc's default light template. */
+    :root{
+      --blue:#2E74F2; --blue-hi:#5B97FF; --navy:#0E2247; --ink:#070E1F;
+      --page:#10254a; --outer:#081832; --muted:#9db0cc; --line:#24406e;
+    }
+    html{ background:var(--outer) !important; }
+    body{
+      max-width:880px !important; margin:26px auto !important; padding:34px 40px 42px !important;
+      background:var(--page) !important; color:#dfe8f5 !important;
+      border-radius:12px !important; box-shadow:0 2px 22px rgba(0,0,0,.45) !important;
+      font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;
+    }
+    /* Title banner — pandoc's title block, pulled full-bleed via negative margins (like QUICKSTART <header>) */
+    #title-block-header{
+      margin:-34px -40px 26px !important; padding:30px 40px !important;
+      background:linear-gradient(135deg,var(--ink),var(--navy)) !important;
+      border-radius:12px 12px 0 0 !important;
+    }
+    #title-block-header .title{ margin:0 !important; color:#fff !important; font-size:27px !important;
+      font-weight:700 !important; letter-spacing:.3px; border:0 !important; padding:0 !important; }
+    #title-block-header .subtitle{ color:#cdd9f2 !important; font-size:15px !important; font-weight:400 !important; }
+    h1,h2,h3,h4,h5,h6{ color:#fff !important; line-height:1.25 !important; }
+    h1{ font-size:23px !important; margin:1.5em 0 .5em !important; }
+    h2{ font-size:19px !important; margin:1.7em 0 .5em !important; padding-bottom:6px !important;
+        border-bottom:2px solid var(--line) !important; }
+    h3{ font-size:16px !important; color:#cfe0ff !important; margin:1.3em 0 .4em !important; }
+    a{ color:var(--blue-hi) !important; text-decoration:none !important; }
+    a:hover{ text-decoration:underline !important; }
+    p,li,td,dd,dt,figcaption{ color:#dfe8f5 !important; }
+    strong,b{ color:#fff !important; }
+    em,i{ color:#cdd9ef !important; }
+    code{ background:#0b1a33 !important; color:#cfe0ff !important; padding:1.5px 5px !important;
+          border-radius:4px !important; font:13px/1.4 Consolas,Menlo,monospace !important; }
+    pre{ background:var(--ink) !important; color:#e8f0ff !important; padding:13px 16px !important;
+         border-radius:8px !important; border-left:3px solid var(--blue) !important; overflow:auto !important; }
+    pre code{ background:none !important; color:inherit !important; padding:0 !important; }
+    blockquote{ margin:14px 0 !important; padding:11px 16px !important;
+         background:rgba(46,116,242,.09) !important; color:#c7d4ec !important;
+         border:0 !important; border-left:4px solid var(--blue) !important; border-radius:0 8px 8px 0 !important; }
+    blockquote p{ margin:.3em 0 !important; color:#c7d4ec !important; }
+    table{ border-collapse:collapse !important; margin:14px 0 !important; }
+    th,td{ border:1px solid var(--line) !important; padding:6px 11px !important; }
+    th{ background:#12294d !important; color:#fff !important; }
+    tr:nth-child(even) td{ background:rgba(255,255,255,.03) !important; }
+    hr{ border:0 !important; border-top:1px solid var(--line) !important; margin:24px 0 !important; }
+    img{ max-width:100% !important; height:auto !important; border-radius:8px !important; }
+    ul,ol{ padding-left:24px !important; }
+    li{ margin:4px 0 !important; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Arco Unbound — Quickstart</h1>
+</header>
+<p align="center">
+<img src="../assets/logo-docs-dark.svg" alt="Arco Unbound" width="260">
+</p>
+<h1 id="arco-unbound-quickstart">Arco Unbound — Quickstart</h1>
+<p>Install Arco Unbound from the running printer with one USB stick.
+Works from <strong>stock Buster</strong>, <strong>Arco
+Unleashed</strong> and an older <strong>Arco Unbound</strong>. Plan
+about an hour; the display firmware alone takes about 10 minutes on the
+first boot. Every step with pictures: <strong><a
+href="MANUAL.html">Manual</a></strong>.</p>
+<blockquote>
+<p>⚠️ <strong>Your risk.</strong> This replaces the factory system and
+will very likely void your warranty. Once the eMMC write has begun, a
+failure can only be repaired by taking the eMMC out and flashing it on a
+PC.</p>
+<p>🚪 <strong>Escape hatch</strong> — until the write starts (image
+missing, checksum wrong, flasher hangs): <strong>pull the stick and
+power-cycle.</strong> Without the image on the stick the flasher stands
+down and the old system boots.</p>
+</blockquote>
+<blockquote>
+<p>🔧 <strong>Coming from stock Buster: once, the MCUs have to be
+flashed, and for that the extruder’s covers come off.</strong> Without
+it Klipper does not connect and the printer cannot print. The display
+guides you through it at the end of the installation. On the toolhead
+board you press two buttons, and they sit under the front and the back
+cover. Have a hex key ready (2.0 mm / 2.5 mm). With pictures: <strong><a
+href="MCU-FLASH.html">Flashing the MCUs</a></strong>. Easiest: take the
+covers off before you start, with the printer switched off and
+unplugged. Later tap <strong>Already open</strong> on the display. Until
+the covers are back on, do not heat the nozzle and do not print.</p>
+<p>✅ <strong>Coming from Arco Unleashed or an older Arco Unbound: no
+covers, no buttons.</strong> That step was done back then and stays on
+the board. New firmware goes onto the boards by itself when you start
+the flash.</p>
+</blockquote>
+<blockquote>
+<p>🛑 <strong>Do not install KAOS.</strong> It is currently no longer
+supported and must not be installed on Arco Unbound: it is incompatible
+with the new scripts and the new software. That includes its USB package
+and old <code>kaos*.cfg</code> files. The installation removes a KAOS
+that is on the printer now.</p>
+</blockquote>
+<h2 id="prepare-the-stick">1. Prepare the stick</h2>
+<p><strong>Which stick?</strong> FAT32. The package itself needs 1.5 GB,
+but the <strong>backup</strong> (step 2, optional, recommended) goes
+onto the same stick, and it is a copy of the printer’s <strong>whole
+eMMC — print files and timelapses included</strong>:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Your printer</th>
+<th>Stick</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>few print files, no timelapses</td>
+<td><strong>16 GB</strong> (recommended for everyone; the backup is
+about 2–3 GB)</td>
+</tr>
+<tr>
+<td>many print files or timelapses, eMMC close to full</td>
+<td><strong>32 GB</strong> — print files shrink only partly, timelapse
+videos hardly at all</td>
+</tr>
+</tbody>
+</table>
+<p>8 GB works only for a printer that holds almost nothing. Before it
+starts, the backup measures how much room it needs; when the stick is
+too small it says so and stops — nothing is changed. Large backups are
+written in parts of 3.7 GB (<code>….img.gz.001</code>,
+<code>.002</code>, …, the FAT32 file limit): keep all parts together.
+Windows formats FAT32 only up to 32 GB, so 32 GB is also the largest
+stick that works without extra tools.</p>
+<ol type="1">
+<li><p>Download <strong><code>Arco-Unbound-USB.zip</code></strong> from
+the release.</p></li>
+<li><p>Extract it to the <strong>top level</strong> of a
+<strong>FAT32</strong> stick. Afterwards the stick holds:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Arco-Unbound_bookworm_6.18.30.img.gz</code></td>
+<td>the image (system, kit, display firmware)</td>
+</tr>
+<tr>
+<td><code>….img.gz.sha256</code></td>
+<td>checked before anything is written</td>
+</tr>
+<tr>
+<td><code>….img.gz.rawsize</code></td>
+<td>drives the progress % on the display</td>
+</tr>
+<tr>
+<td><code>….img.gz.display-version</code></td>
+<td>the display firmware version in the image; the installer compares it
+with the panel’s</td>
+</tr>
+<tr>
+<td><code>install-unbound.sh</code></td>
+<td>the installer (one file, the flasher is inside)</td>
+</tr>
+<tr>
+<td><code>MANUAL.html</code>, <code>QUICKSTART.html</code>,
+<code>MCU-FLASH.html</code></td>
+<td>the manual with pictures, this guide, and the MCU flash</td>
+</tr>
+<tr>
+<td><code>SELF-FLASH-GUIDE.md</code>, <code>LICENSE</code>,
+<code>NOTICE</code></td>
+<td>guide and licences</td>
+</tr>
+<tr>
+<td><code>DISPLAY-LICENSE.md</code>,
+<code>DISPLAY-THIRD-PARTY-NOTICES.md</code></td>
+<td>licence of the display firmware (read it before installing)</td>
+</tr>
+</tbody>
+</table></li>
+<li><p><strong>Wi-Fi (optional).</strong> Without anything, the
+installer takes over the network the printer uses right now — the
+recommended way. Alternatives:</p>
+<ul>
+<li><p><code>wifi-seed.txt</code>, plain text, exactly:</p>
+<pre><code>SSID=YourNetworkName
+PSK=YourWiFiPassword
+COUNTRY=DE</code></pre>
+<p>a <strong>2.4 GHz</strong> network; <code>COUNTRY</code> is your
+two-letter Wi-Fi region.</p></li>
+<li><p><code>no_wifi.txt</code> (empty file) — no network is taken over.
+You set up Wi-Fi on the display at the first boot. Only without a
+working display, a phone portal comes up instead (see “4. First boot”
+below). A <code>wifi-seed.txt</code> beside it stays on the stick but is
+not used at the first boot either.</p></li>
+</ul></li>
+</ol>
+<p>Do not open <code>install-unbound.sh</code> in an editor. If it gets
+damaged anyway, it refuses to run and tells you to copy it again —
+nothing is changed in that case.</p>
+<h2 id="run-the-installer">2. Run the installer</h2>
+<p>Plug the stick into the printer and log in via SSH as
+<code>mks</code> (the stick mounts at
+<code>~/printer_data/gcodes/USB</code>). The login is user
+<strong><code>mks</code></strong>, password
+<strong><code>makerbase</code></strong>, unless you changed it; the
+address is the printer’s IP, which your router lists
+(<code>ssh mks@&lt;printer-ip&gt;</code>). Change the password
+afterwards with <code>passwd</code> (the FAQ in the kit, under <em>Which
+network is the printer meant for?</em>, says more).</p>
+<pre class="bash"><code>cd ~/printer_data/gcodes/USB &amp;&amp; sudo sh install-unbound.sh</code></pre>
+<p>It checks its built-in flasher, unpacks it to
+<code>~/selfflash</code> and shows a menu:</p>
+<ol type="1">
+<li><strong>Check</strong> — finds the image, verifies it, shows the
+target eMMC; changes nothing.</li>
+<li><strong>Back up</strong> <em>(optional, recommended)</em> — copies
+this printer’s eMMC onto the stick (reboots, runs before the system
+starts, reboots back; your SSH connection ends with that, log in again
+afterwards). The next start of the installer says whether it is
+complete. Do it before you install, and keep it: only this backup brings
+back your printer as it is now. Without it you can only ask Phrozen’s
+support for a factory image, which knows nothing of your settings.</li>
+<li><strong>Install</strong> — shows one summary: at your own risk and
+without warranty, the target (the internal eMMC the printer runs from —
+it is found automatically, nothing to type), the image and the Wi-Fi it
+will use. Type <code>yes</code> and it arms the flash and restarts at
+once.</li>
+<li><strong>Cancel</strong> — undoes a flash or backup that is already
+armed.</li>
+</ol>
+<p>If the stick does not mount by itself: <code>lsblk</code>, then mount
+the FAT32 partition at <code>~/printer_data/gcodes/USB</code> and run
+the command again.</p>
+<h2 id="the-write">3. The write</h2>
+<p>After the reboot the flasher runs before the old system starts. It
+checks the image against its checksum, writes it to the eMMC and shows
+the progress on the display. <strong>Leave the stick in and the power
+on.</strong> The printer reboots into Arco Unbound by itself.</p>
+<h2 id="first-boot">4. First boot</h2>
+<ol type="1">
+<li><strong>Wi-Fi first</strong>, when the old network was taken over or
+a <code>wifi-seed.txt</code> is on the stick.</li>
+<li><strong>Display firmware, about 10 minutes. Do not switch
+off.</strong> The display installs its own firmware when it does not
+carry this version yet. Should the fast transfer fail, it starts again
+at the slower, proven rate (about 15 minutes) and keeps that rate on
+this printer. Before it starts, about 3 minutes pass: the logo and a
+moving bar stay on the display, first “System written”, then “Preparing
+the display update”, while the first start sets the system up and, when
+a network is known, joins the Wi-Fi first: usually a few minutes, at
+most 20 minutes, then the flash starts in any case.
+<ul>
+<li>Interrupted anyway? Power-cycle — it starts again by itself.</li>
+<li>Three failed attempts in a row: it stops trying. Flash it later with
+<code>unbound</code> → <code>d</code>.</li>
+</ul></li>
+<li><strong>Setup on the display:</strong> language, country, time zone,
+theme, Wi-Fi. Only without a working display the portal
+<strong><code>Arco-Unbound-Setup</code></strong> appears instead: join
+it with a phone, choose your 2.4 GHz network, enter the password; the
+printer reboots and joins.</li>
+<li><strong>Flash the MCUs — required once when coming from stock
+Buster.</strong> The boards still run the old firmware and Klipper
+cannot connect to them. After the setup the display offers the flash and
+guides you through it; over SSH it is <code>unbound</code>, then
+<code>1</code>.
+<ul>
+<li><strong>The extruder’s front and back cover have to come off for
+it:</strong> the toolhead’s two buttons (BOOT and RESET) are underneath.
+Switch the printer off and unplug it to open the toolhead, then switch
+it on again for the flash. The screws, the fan plug and the buttons with
+pictures: <strong><a href="MCU-FLASH.html">Flashing the
+MCUs</a></strong>.</li>
+<li>Power-cycle and close the covers when the display says so.</li>
+<li><strong>This is needed only once.</strong> Every later MCU flash
+runs without covers and buttons.</li>
+<li><strong>Coming from Arco Unleashed or an older Arco
+Unbound?</strong> The buttons were already pressed back then. The covers
+stay on, and the flash runs by itself; it is recommended, not
+required.</li>
+</ul></li>
+<li><strong>Input shaper — needed before the first print.</strong> A
+fresh install has none, so the printer moves undamped. Once Klipper
+runs, the display offers the measurement (loud, a few minutes; the
+result page has Save). Skipped? Do it before printing: <strong>Calibrate
+→ Input shaper</strong>.</li>
+<li><strong>Level the printer, in this order:</strong> the frame by hand
+with the two calibration blocks, then <strong>Bed screws</strong>, then
+<strong>Level Z</strong>, both on the page <strong>Calibrate</strong>.
+The <a href="MANUAL.html#frame-blocks">manual</a> shows the blocks step by
+step.</li>
+</ol>
+<p>Then open <strong>http://unbound.local</strong> (or the IP shown on
+the display). SSH: <code>ssh mks@unbound.local</code>.</p>
+<h2 id="check-optional">5. Check (optional)</h2>
+<p>The display shows the home page without a Klipper warning? Then you
+are done; go on with the slicer profiles. Only when something looks
+wrong:</p>
+<ul>
+<li>Mainsail/Fluidd do not show Klipper <strong>ready</strong>: read the
+message there; the troubleshooting guide in the kit explains it.</li>
+<li><code>unbound</code> → <code>3</code> → check shows whether a guard
+is missing or off.</li>
+<li>With AMS: <code>unbound</code> → <code>a</code> → status shows the
+slots.</li>
+</ul>
+<h2 id="slicer-profiles-orcaslicer">6. Slicer profiles (OrcaSlicer)</h2>
+<p>Three printer profiles. They build on OrcaSlicer’s own
+<strong>Phrozen Arco 0.4 nozzle</strong> printer, so add that printer in
+Orca first. Then take one of two ways:</p>
+<ul>
+<li><strong>OrcaCloud</strong> (OrcaSlicer 2.4 or newer, free account):
+open the bundle <a
+href="https://cloud.orcaslicer.com/app/bundles/shared-bundles/311402fe-8cfc-46c0-a164-f0e53a69e193"><strong>Arco
+Unbound Profiles</strong></a>, click <strong>Subscribe</strong>, then
+<strong>File → Sync Presets</strong> in Orca. That brings all three, and
+Orca tells you about new versions.</li>
+<li><strong>File</strong>, without an account: download it from the
+release, then <strong>File → Import → Import Configs…</strong> and
+choose it.</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Download</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a
+href="https://github.com/solutionphil/arco-unbound/releases/latest/download/Arco-Unbound-Orca-0.4.json"><code>Arco-Unbound-Orca-0.4.json</code></a></td>
+<td>the standard profile, shown in Orca as <strong>UNBOUND</strong></td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/solutionphil/arco-unbound/releases/latest/download/Arco-Unbound-Orca-0.4-adaptive-mesh.json"><code>Arco-Unbound-Orca-0.4-adaptive-mesh.json</code></a></td>
+<td>probes a bed mesh around the printed parts before every print, shown
+as <strong>UNBOUND (adaptive)</strong></td>
+</tr>
+<tr>
+<td><a
+href="https://github.com/solutionphil/arco-unbound/releases/latest/download/Arco-Unbound-Orca-0.4-adaptive-tower.json"><code>Arco-Unbound-Orca-0.4-adaptive-tower.json</code></a></td>
+<td>like adaptive, but the mesh also covers the prime tower, skirt and
+brim, shown as <strong>UNBOUND (adaptive + tower)</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>UNBOUND (adaptive)</strong> leaves the area to Klipper, which
+only knows the printed parts. A multicolour print’s prime tower then
+stands outside the mesh and gets the correction of the mesh’s nearest
+edge. <strong>UNBOUND (adaptive + tower)</strong> takes the area from
+OrcaSlicer instead (the whole first layer, tower included). Klipper’s
+mesh is always one rectangle, so a tower far from the parts makes it
+larger, with more points to probe. Both adaptive profiles keep their
+mesh as the profile <code>adaptive</code>; the full mesh measured on the
+display stays <code>default</code>.</p>
+<p>All three work with and without AMS.</p>
+<p>After an OrcaSlicer update, check that an <strong>UNBOUND</strong>
+profile is still the selected printer and not <strong>Phrozen Arco 0.4
+nozzle</strong>. If a file was sliced with the wrong profile, the
+printer asks before it heats (<em>Check this file first</em>; the
+troubleshooting guide in the kit says more).</p>
+<h2 id="later-updates">7. Later updates</h2>
+<ul>
+<li><strong>With a network:</strong> in Mainsail or Fluidd’s update
+manager, entry <strong>arco-unbound</strong>. Or <code>unbound</code> →
+<code>6</code>.</li>
+<li><strong>Without a network, from a USB stick:</strong> download
+<code>Arco-Unbound-Update-&lt;version&gt;.zip</code> from the release.
+Unzip it onto a FAT32 stick, so that the folder
+<code>UNBOUND-UPDATE</code> is in the top level. Plug the stick in and
+open <strong>System → USB</strong> on the display. What has an update is
+ticked already. Tap <strong>Install</strong>. The parts are installed
+one after the other; for the kit, the display asks for one restart. This
+also works while the privacy mode is on. The package carries no AMS
+firmware: to update the AMS too, copy your own
+<code>FW_Arco-AMS_*.bin</code> into the <code>UNBOUND-UPDATE</code>
+folder on the stick.</li>
+</ul>
+<h2 id="something-went-wrong">Something went wrong</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Installer says the payload is damaged</td>
+<td>copy <code>install-unbound.sh</code> from the zip to the stick
+again</td>
+</tr>
+<tr>
+<td>Flash armed, but you changed your mind</td>
+<td><code>sudo sh install-unbound.sh</code> → cancel, or pull the stick
+and power-cycle before the write starts</td>
+</tr>
+<tr>
+<td>Display stays on the boot screen for &gt; 30 min</td>
+<td>power-cycle once; then <code>unbound</code> → <code>d</code></td>
+</tr>
+<tr>
+<td>Printer moved, no network</td>
+<td>use the Wi-Fi page on the display</td>
+</tr>
+<tr>
+<td>Klipper error after an update</td>
+<td><code>unbound</code> → <code>r</code> (emergency repair)</td>
+</tr>
+</tbody>
+</table>
+<p>More: <a href="../README.html">README</a> · flow diagrams: <a
+href="INSTALL-FLOW.md">INSTALL-FLOW.md</a> · flasher details: <a
+href="../selfflash/README.html">selfflash/README.md</a>.</p>
+<hr />
+<p>Arco Unbound is an independent, community-made project — not
+developed, supported, sponsored, endorsed by, or affiliated with Phrozen
+Tech Co., Ltd. <em>Phrozen</em> and <em>Arco</em> are trademarks of
+their owners, named here only to say which printer this kit is for. At
+your own risk, without any warranty; replacing the factory system very
+likely voids the manufacturer’s warranty.</p>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# the kit runs on Linux: LF everywhere, also in a Windows checkout
+* text=auto eol=lf
+# binary payloads: never touch line endings, never diff
+*.tft  binary
+*.bin  binary
+*.png  binary
+*.ttf  binary
+*.otf  binary
