@@ -641,6 +641,19 @@ Open the AMS page on the display: while the print is
 <strong>Unload all</strong> stays refused. Then tap
 <strong>Resume</strong>. While the print runs, loading and unloading are
 refused.</p>
+<p><strong>The AMS stops on a thin tip or another very slow
+part</strong> (“its buffer is full”) A part that needs hardly any
+filament, less than about 4 mm a minute, keeps the buffer of the AMS
+full, and after a minute the AMS takes that for a clog. The printer
+recognises this: it lets the print go on and tells the AMS to keep
+feeding. The console says so:
+<code>the AMS buffer stayed full because the print needs very little filament</code>.
+If the AMS does not feed again, the print pauses as it does for a clog;
+tap <strong>Resume</strong>.</p>
+<p>To avoid such parts altogether, set <strong>Min print speed</strong>
+in the filament’s cooling settings in OrcaSlicer to 10 mm/s. With 0 the
+slicer slows a thin tip down to 2 or 3 mm/s. If the tip gets soft, print
+two parts at the same time.</p>
 <p><strong><code>arco_ams: … refused - a print is running (pause it first)</code></strong>
 Loading, unloading and the cutter check pull or cut the filament the
 print is using. While a print runs they are refused from the display,

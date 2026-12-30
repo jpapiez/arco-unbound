@@ -80,6 +80,20 @@ RESTORE_LOOKS = 60                 # looks before giving up (30 s)
 # looked at once a second by _z_tick: a reading that flickers back to "filament" starts it again. Longer than two
 # status polls: an AMS whose first answers after a Klipper start are lost must not count as gone
 HEAD_EMPTY_FORGET = 12.
+# (2026-12-30) A print that needs next to no filament -- the thin tip of a part, slowed down for its layer time -- was
+# stopped by the AMS: its buffer stays full for 60 s and it reports +PAUSE:7, meant for a clog. Test printer,
+# 2026-12-29: stopped at 3.7 mm a minute and again a minute after RESUME, while 4.1 to 6.7 mm a minute ran through. So
+# code 7 is held against what the print asked for in the last minute: up to SLOW_DRAW mm is a slow print, which goes
+# on (_slow_draw); more is a clog, which pauses as before.
+SLOW_WINDOW = 60.                  # s looked back
+SLOW_SPAN = 45.                    # s of undisturbed printing at least, or nothing can be said about the draw
+SLOW_DRAW = 8.                     # mm in that window
+# mm the print may draw afterwards until the AMS has shown that it feeds again; less than the about 10 mm of slack an
+# unfed extruder has (Motion.extrude_fed). Without that sign the print is paused as before.
+SLOW_SLACK = 8.
+# back to the state the AMS was in before it stopped, by work mode (MC / MA); not answered. From the printer maker's
+# published Klipper plugin (github.com/phrozen3d/klipper, AGPL-3.0), which sends it after a code 7 it ignores.
+SLOW_TOKENS = {1: 'AT+MCRS=F', 2: 'AT+MARS=F'}
 
 # The "status" stage puts exactly two tokens on the wire: AT+SB=0 when a port opens, SD for P114.
 # ARCO_AMS_SEND is the only other way out, and it is off unless allow_raw is set.
@@ -163,6 +177,9 @@ class ArcoAms(object):
         # a pause parks above it and RESUME comes back above it. 0 outside a job.
         self.print_max_z = 0.
         self._z_fil = None
+        self._drawn = collections.deque()    # (time, filament_used) of undisturbed printing, SLOW_WINDOW s (_draw_tick)
+        # after a +PAUSE:7 of a slow print: {'unit', 'slot', 'time', 'used', 'low'} until the AMS feeds again (_slow_draw)
+        self.slow = None
         # slot -> slot, for the running job only: after an auto-refill, what pointed at the slot that ran empty
         # points at the slot that took over (_note_refill). The slicer's next T<n> would otherwise change back to
         # the empty slot, fail and pause the print. Empty outside a job.
@@ -598,10 +615,16 @@ class ArcoAms(object):
                     if pos is not None and float(pos[2]) > self.print_max_z:
                         self.print_max_z = float(pos[2])
                 self._z_fil = used
+                self._draw_tick(eventtime, used)
             elif state == 'paused':
                 # what is pushed out in a pause (a load by hand, the refeed's purge) is no layer: keep the count
                 # current, or the first look after RESUME took the lifted head for the height of the print
                 self._z_fil = float(st.get('filament_used') or 0.)
+            if state != 'printing':
+                self._drawn.clear()
+                if self.slow is not None and state == 'paused':
+                    self.motion.work_mode_due = True     # paused before the AMS showed that it feeds: RESUME sees to it
+                self.slow = None
             if state in ('printing', 'paused'):
                 self._job_seen = eventtime
             else:
@@ -644,6 +667,70 @@ class ArcoAms(object):
         except Exception:                # noqa: BLE001
             log.exception('arco_ams: the slot on record without an AMS')
         return eventtime + Z_SAMPLE
+
+    def _draw_tick(self, eventtime, used):
+        """once a second in a running print: note the filament it has used, and look after a slow print that went on
+        past a +PAUSE:7 (_slow_draw)"""
+        if self.motion.busy:                             # a change or a purge: no printing, and the AMS feeds anew
+            self._drawn.clear()
+            self.slow = None
+            return
+        self._drawn.append((eventtime, used))
+        while len(self._drawn) > 1 and eventtime - self._drawn[1][0] >= SLOW_WINDOW:
+            self._drawn.popleft()
+        slow = self.slow
+        if slow is None:
+            return
+        if used - slow['used'] > SLOW_SLACK:
+            self.slow = None
+            log.warning('arco_ams: %.1f mm drawn since the +PAUSE:7 and no sign that the AMS feeds - pausing',
+                        used - slow['used'])
+            self.gcode.respond_raw('+PAUSE:7,-1,%s' % slow['slot'])
+            self._ams_stopped(7, slow['slot'])
+        elif eventtime - slow['time'] > 0.5:             # not on the heels of the token: neither has a terminator
+            self.links[slow['unit']].send('SD')          # a fresh frame every second: does it feed (_slow_frame)?
+
+    def _slow_draw(self, unit, code, slot):
+        """
+        (2026-12-30) A +PAUSE:7 ("buffer full for 60 s") in a print that has asked for hardly any filament in that time
+        is no clog. True: handled here, the print goes on -- the AMS gets one token that takes it back to feeding,
+        without G-code, so the print does not wait. Until a frame shows that it feeds again the print may use
+        SLOW_SLACK mm (_draw_tick). While the print stays that slow the AMS reports again every minute, and each time
+        this runs again. False: not such a case, the caller pauses as before.
+        """
+        m = self.motion
+        token = SLOW_TOKENS.get(self.watch.mode)
+        if (str(code) != '7' or token is None or self.stage != 'motion' or m.busy or not m.running()
+                or m.slot is None or not motion.pause_concerns((code, slot), m.slot)
+                or m.unit_of(m.slot) != unit or self.sensor.present is not True or len(self._drawn) < 2):
+            return False
+        (start, before), (end, used) = self._drawn[0], self._drawn[-1]
+        if end - start < SLOW_SPAN or used - before > SLOW_DRAW:
+            return False
+        if not self.links[unit].send(token):
+            return False
+        log.info('arco_ams: +PAUSE:7 with %.1f mm drawn in %.0f s: a slow print, not a clog - %s sent, going on',
+                 used - before, end - start, token)
+        self.gcode.respond_info('arco_ams: the AMS buffer stayed full because the print needs very little filament '
+                                '(%.1f mm in the last minute) - printing on' % (used - before))
+        self.slow = {'unit': unit, 'slot': m.slot, 'time': self.reactor.monotonic(), 'used': used, 'low': False}
+        return True
+
+    def _slow_frame(self, unit, report):
+        """a status frame after _slow_draw: the AMS feeds again when its motor turns, or its buffer was no longer full
+        and is full again"""
+        if self.slow is None or self.slow['unit'] != unit:
+            return
+        state_now = (report['mc_state'], report['ma_state'], report['motor_running'], report['cache_empty'],
+                     report['cache_full'])
+        if state_now != self.slow.get('state'):          # only what changed, so the log shows how the AMS reacts
+            self.slow['state'] = state_now
+            log.info('arco_ams: after the +PAUSE:7: mc=%d ma=%d motor=%s buffer empty=%s full=%s', *state_now)
+        if report['motor_running'] or (self.slow['low'] and report['cache_full']):
+            log.info('arco_ams: the AMS feeds slot %s again', self.slow['slot'])
+            self.slow = None
+        elif not report['cache_full']:
+            self.slow['low'] = True
 
     def _ams_usable(self, eventtime):
         """a unit's port is open and the unit answers the status poll (_responsive)"""
@@ -844,7 +931,9 @@ class ArcoAms(object):
             self.gcode.respond_raw('+AMSCONNECT:%d' % ln.unit)
         if report['type'] == 'reply':
             log.info('arco_ams: unit %d reply %s', ln.unit + 1, report['raw'])   # survives a restart in klippy.log
-        elif report['type'] == 'status' and self.motion.busy:
+        elif report['type'] == 'status' and not self.motion.busy:
+            self._slow_frame(ln.unit, report)
+        elif report['type'] == 'status':
             log.info('arco_ams: unit %d frame mode=%s entry=%s park=%s motor=%s mc=%d', ln.unit + 1,
                      report['dev_mode_name'], report['entry_channels'], report['park_channels'],
                      report['motor_running'], report['mc_state'])
@@ -853,6 +942,8 @@ class ArcoAms(object):
             # running sees ams_pause and stops, a print outside a sequence is paused.
             vals = report['values'] + [-1, -1]
             slot = self.slot_of(ln.unit, vals[1])          # the host's slot number (unit 1: unchanged)
+            if self._slow_draw(ln.unit, vals[0], slot):    # not relayed either: the display would show it as a fault
+                return
             self.ams_pause = (vals[0], slot)
             self.pause_seq += 1
             self.pauses.append((self.pause_seq, vals[0], slot))
@@ -869,15 +960,7 @@ class ArcoAms(object):
             if self.stage == 'motion' and not self.motion.busy and self.motion.running():
                 # paused already: no 2nd PAUSE. While a sequence runs it is only relayed here; the sequence looks
                 # at ams_pause while it feeds, and _motion_handler looks once more when the sequence is over.
-                self._failed('+PAUSE', 'ams_pause', slot, vals[0])
-                if (str(vals[0]) not in HOT_CODES and self.motion.loaded
-                        and motion.pause_concerns((vals[0], slot), self.motion.loaded)):
-                    # (2026-12-03) the AMS has stopped feeding the print's slot (+PAUSE:4 on the test printer, the
-                    # spool would not unwind). With filament still in the head RESUME did nothing for the AMS, and the
-                    # print went on drawing from a spool nobody fed -- it printed empty. The resume owes the slot its
-                    # feed again: the work mode, T<n>, a short purge and the wipe (_work_mode_again).
-                    self.motion.work_mode_due = True
-                self._run_later('PAUSE')
+                self._ams_stopped(vals[0], slot)
             elif (self.stage == 'motion' and not self.motion.busy and self.motion.printing()
                   and str(vals[0]) not in HOT_CODES and self.motion.slot is not None
                   and motion.pause_concerns((vals[0], slot), self.motion.slot)):
@@ -900,6 +983,18 @@ class ArcoAms(object):
                                             'paused - this print set no AMS work mode (P0 M1 / M2), so RESUME does '
                                             'not feed the slot again. Check that the filament still reaches the '
                                             'toolhead before resuming' % (vals[0], self.motion.slot))
+
+    def _ams_stopped(self, code, slot):
+        """the AMS stopped by itself in a running print: the print pauses, and RESUME owes the slot its feed"""
+        self._failed('+PAUSE', 'ams_pause', slot, code)
+        if (str(code) not in HOT_CODES and self.motion.loaded
+                and motion.pause_concerns((code, slot), self.motion.loaded)):
+            # (2026-12-03) the AMS has stopped feeding the print's slot (+PAUSE:4 on the test printer, the spool would
+            # not unwind). With filament still in the head RESUME did nothing for the AMS, and the print went on
+            # drawing from a spool nobody fed -- it printed empty. The resume owes the slot its feed again: the work
+            # mode, T<n>, a short purge and the wipe (_work_mode_again).
+            self.motion.work_mode_due = True
+        self._run_later('PAUSE')
 
     def _failed(self, cmd, key, slot=None, code=None):
         """
