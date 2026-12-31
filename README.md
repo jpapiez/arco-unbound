@@ -42,6 +42,7 @@ The supported way is the **USB self-flash**: the running printer (stock Buster, 
 Unbound) writes the image onto its own eMMC — no opening the printer, no PC flashing.
 
 ▶️ The whole installation as a video, 8 minutes: **[Arco Unbound Installation Guide](https://youtu.be/B7Yz22078B0)** on YouTube.
+In short, a minute and a half: **[Install Arco Unbound on YouTube](https://youtube.com/shorts/Yfqpbc8tELo)**.
 
 1. Download `Arco-Unbound-USB.zip` and extract it to the top level of a FAT32 stick.
 2. Plug it in, log in via SSH as `mks` (password `makerbase` unless you changed it; change it afterwards with

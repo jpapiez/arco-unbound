@@ -76,7 +76,7 @@ class MacroGuide(unittest.TestCase):
         anchors = set(re.findall(r'<a id="([^"]+)"', self.text))
         for link in re.findall(r'\]\(([^)\s]+)\)', self.text):
             path, _, anchor = link.partition('#')
-            self.assertTrue(os.path.exists(os.path.join(DOCS, path)) if path else anchor in anchors, link)
+            self.assertTrue(link.startswith('https://') or (os.path.exists(os.path.join(DOCS, path)) if path else anchor in anchors), link)
 
 
 if __name__ == '__main__':

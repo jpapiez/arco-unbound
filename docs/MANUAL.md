@@ -5,6 +5,7 @@
 The complete, illustrated way from a **Phrozen Arco** with its current system to a calibrated printer running
 **Arco Unbound**. If you have done this before, the [Quickstart](QUICKSTART.md) is the short version.
 ▶️ The whole installation as a video, 8 minutes: **[Installation Guide on YouTube](https://youtu.be/B7Yz22078B0)**.
+In short, a minute and a half: **[Install Arco Unbound on YouTube](https://youtube.com/shorts/Yfqpbc8tELo)**.
 Every page of the display, also 8 minutes: **[Display Tutorial on YouTube](https://youtu.be/iD4MC_00mw0)**.
 
 **Work through Steps 1 to 8 in order.** The printer installs **itself** from a USB stick: no PC flashing, and the
@@ -622,6 +623,8 @@ More: [FAQ, *Can I go back to stock?*](FAQ.md)
 <a id="appendix-c"></a>
 
 ## Appendix C — When something goes wrong
+
+▶️ Who helps with what, as a video, 44 seconds: **[Support on YouTube](https://youtube.com/shorts/HzyKKhq4NqI)**.
 
 | What you see | What to do |
 |---|---|

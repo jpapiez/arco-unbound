@@ -8,7 +8,7 @@ install is in the [Manual](MANUAL.md).
 
 > The pictures of the display are drawn on a PC from the display's own page code, with example values. The other
 > pictures are drawings, not screenshots: buttons, switches and dialogs look a little different in Mainsail and in
-> Fluidd. The guide describes kit **1.2.11**.
+> Fluidd. The guide describes kit **1.2.12**.
 
 > 🛑 **Do not install KAOS.** It is currently no longer supported and must not be installed on Arco Unbound: it is
 > incompatible with the new scripts and the new software.
@@ -48,6 +48,8 @@ A macro that could spoil a print refuses while one runs, and says so in the cons
 ## Switches
 
 In Mainsail and Fluidd, next to the chamber light. All of them keep their position after a restart, except the light.
+
+▶️ As a video, 46 seconds: **[The switches on YouTube](https://youtube.com/shorts/Eh4HmZ6Da9g)**.
 
 <p><img src="../assets/macros/switches.png" alt="Six switches: Chamber Light, File Check, Clean Before Mesh, Wipe After Print, Heat Soak, AMS Refill" width="800"></p>
 
