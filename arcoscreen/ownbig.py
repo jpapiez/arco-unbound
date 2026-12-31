@@ -27,7 +27,8 @@ WALL = (84, 100, 488)                    # left, top, width at 100 %
 ROWS, ROW, GAP = 10, 14, 2               # layers of the wall, px from one to the next, px between them
 STEP = 3                                 # px a layer is behind the one below it
 PERCENT = (92, 120, 252, 100)
-LEFT, ETA, FILE = (88, 258, 250, 40), (88, 298, 250, 26), (88, 324, 484, 26)
+LEFT, ETA, FILE = (88, 258, 250, 40), (88, 298, 250, 26), (88, 324, 206, 26)
+MOTION = (302, 324, 270, 26)
 STATE, LAYER = (340, 264, 232, 28), (340, 298, 232, 26)
 MODEL = (600, 60, 184)
 HEATS = (('noz', 'extruder', 350.0, (592, 260, 200, 42)), ('bed', 'heater_bed', 140.0, (592, 310, 200, 42)))
@@ -49,9 +50,11 @@ def write(box, text, colour, fonts=TEXT_FONTS, xcen=0):
     return glyphs(box, textfit.clip(text, w, font), font, colour, xcen)
 
 
-def glyphs(box, text, font, colour, xcen=0):
+def glyphs(box, text, font, colour, xcen=0, ground=None):
+    """with a ground the box is filled in the same go: for what changes often, nothing is empty in between"""
     quoted = text.replace('\\', '\\\\').replace('"', '\\"')
-    return ['xstr %d,%d,%d,%d,%d,%s,0,%d,1,3,"%s"' % (tuple(box) + (font, colour, xcen, quoted))]
+    return ['xstr %d,%d,%d,%d,%d,%s,%s,%d,1,%d,"%s"' % (tuple(box) + (font, colour, ground or 0, xcen,
+                                                                    1 if ground else 3, quoted))]
 
 
 def meet(a, b):
@@ -198,6 +201,10 @@ class BigMixin(object):
             if old != text:
                 self.mach[key] = text
                 cmds += (fill(*(box + ('c_fe',))) if old is not None else []) + write(box, text, colour, fonts, xcen)
+        motion = self.pr_motion_line()
+        if self.mach.get('motion') != motion:
+            self.mach['motion'] = motion
+            cmds += glyphs(MOTION, motion, 4, 'c_sl', 2, 'c_fe')
         for name, obj, top, box in HEATS:
             now = (self.state.get(obj) or {}).get('temperature') or 0
             new = (int(round(box[2] * max(0.0, min(1.0, now / top)))), self.temp_short(obj), self.msg('m_' + name))

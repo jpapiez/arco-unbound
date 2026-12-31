@@ -319,9 +319,9 @@ off. Look into `printer.objects.list` first.
 
 arcoscreen subscribes to `extruder`, `heater_bed` (`temperature`, `target`), `print_stats` (`state`, `filename`,
 `print_duration`, `filament_used`, `info`, `message`), `display_status` and `virtual_sdcard` (`progress`),
-`idle_timeout` (`state`), `toolhead` (`homed_axes`, `position`, `axis_minimum`, `axis_maximum`), `gcode_move`
-(`gcode_position`, `homing_origin`, `speed_factor`, `extrude_factor`), `fan` and other fans (`speed`). It asks
-`configfile` when needed and does not subscribe to it, because it is large.
+`idle_timeout` (`state`), `toolhead` (`homed_axes`, `position`, `axis_minimum`, `axis_maximum`, `max_accel`),
+`motion_report` (`live_velocity`), `gcode_move` (`gcode_position`, `homing_origin`, `speed_factor`, `extrude_factor`),
+`fan` and other fans (`speed`). It asks `configfile` when needed and does not subscribe to it, because it is large.
 
 **Is a print running?** Yes when `print_stats.state` is `printing` or `paused` **and** Klipper is not starting,
 stopped or gone. **Is the printer free?** Klipper ready, no print, no AMS command of your own, and

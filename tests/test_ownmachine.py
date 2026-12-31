@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from arcoscreen import own_hmi, ownmachine, stage, textfit         # noqa: E402
+from arcoscreen import fontmetrics, own_hmi, ownmachine, stage, textfit         # noqa: E402
 from arcoscreen.ownmachine import UB, drawing                       # noqa: E402
 from test_ownpanel import drain, make_screen, settle                # noqa: E402
 from test_stage import cube                                         # noqa: E402
@@ -221,6 +221,33 @@ class Pages(unittest.TestCase):
                                          'info': {'current_layer': layer, 'total_layer': 100}},
                             display_status={'progress': layer / 100.0})
 
+    def test_speed_and_acceleration_beside_the_bed(self):
+        self.s.note_panel_fw('0.7.5')
+        self.print_at(20)
+        self.s.state.update(motion_report={'live_velocity': 1000.0}, toolhead={'max_accel': 40000.0})
+        self.enter('printing')
+        self.s.pr_moved = (0.0, None)
+        self.s.mach = {}
+        drain(self.panel)
+        self.s.motion_corners()
+        got = [c for c in drain(self.panel) if c.startswith('xstr')]
+        self.assertEqual([c.rsplit(',', 1)[1] for c in got], ['"Speed"', '"Accel."', '"mm/s²"', '"1000"', '"mm/s"', '"40 000"'])
+        x0, y0, w0, h0 = stage.CARD
+        bed = [(stage.X0 + x, stage.Y0 + y) for y in range(0, stage.ROWS, 2) for x in range(0, stage.COLS, 2)
+               if stage.BED_MAP[y][x] != stage.BED_MAP[0][0]]
+        for c in got:
+            x, y, w, h, font = (int(v) for v in c[5:].split(',')[:5])
+            self.assertTrue(x0 <= x and x + w <= x0 + w0 and y0 <= y and y + h <= y0 + h0, c)
+            self.assertGreaterEqual(h, fontmetrics.HEIGHTS[font], c)                 # else the panel shows nothing
+            self.assertLessEqual(textfit.width(font, c.rsplit(',', 1)[1].strip('"')), w, c)
+            self.assertFalse([p for p in bed if x <= p[0] < x + w and y <= p[1] < y + h], c)
+        self.s.motion_corners()
+        self.assertEqual(drain(self.panel), [])
+        self.s.pr_moved = (0.0, None)
+        self.s.state['motion_report'] = {'live_velocity': 60.0}
+        self.s.motion_corners()
+        self.assertEqual([c.rsplit(',', 1)[1] for c in drain(self.panel)], ['"60"', '"mm/s"'])
+
     def test_the_head_rises_with_the_layers(self):
         self.s.note_panel_fw('0.7.5')
         self.s.models['a.gcode'] = (stage.Part(*cube(100, 100), bed=self.s.real('n_be')), self.s.pr_meta)
@@ -228,6 +255,7 @@ class Pages(unittest.TestCase):
         self.print_at(20)
         self.enter('printing')
         self.s.draw_thumb()
+        self.s.motion_corners()
         settle()
         drain(self.panel)
         first = self.s.mach['stage_head']

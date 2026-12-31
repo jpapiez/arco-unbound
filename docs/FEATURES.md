@@ -131,11 +131,12 @@ itself. It shows one colour first and the others a moment later, with a large fi
 </p>
 
 **You see what the printer is doing.** While the print starts, the display names the step: heating, homing, the
-mesh with its points, the loading of the slot.
+mesh with its points, the loading of the slot. During the print the page also shows how fast the head moves and the
+acceleration limit that applies at the moment, new once a second.
 
 <p>
   <img src="../assets/features/progress.png" alt="Start of a print: bed mesh, point 14 of 25, with a progress bar" width="400">
-  <img src="../assets/features/printing.png" alt="Print page: the part on the print bed, finished up to the current layer, the head above it, with progress, time left, expected end and temperatures" width="400">
+  <img src="../assets/features/printing.png" alt="Print page: the part on the print bed, finished up to the current layer, the head above it, with progress, time left, expected end, temperatures, speed and acceleration" width="400">
 </p>
 
 **Tune while printing.** Speed, flow, Z in steps of 0.01 mm, fan and temperatures. The **history** lists the earlier

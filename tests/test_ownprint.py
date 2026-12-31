@@ -139,8 +139,28 @@ class Printing(unittest.TestCase):
         self.assertIn('t_i1.txt="Time 10 min · left 30 min"', cmds)
         self.assertIn('t_i3.txt="Layer 12 / 48"', cmds)
         self.assertIn('t_i4.txt="Nozzle 220/220° · bed 60/60°"', cmds)
-        self.assertIn('t_i5.txt="Speed 120 % · flow 95 %"', cmds)
+        self.assertIn('t_i5.txt="Speed 120 % · – mm/s · – mm/s²"', cmds)
         self.assertIn('b_pause.txt=" \\r \\rPause"', cmds)
+
+    def test_speed_and_acceleration_once_a_second(self):
+        self.start()
+        self.s.handle('print:open')
+        self.panel.page_detected(own_hmi.PAGES['printing'])
+        drain(self.panel)
+        self.s.pr_moved = (0.0, None)
+        self.s.merge({'motion_report': {'live_velocity': 181.7}, 'toolhead': {'max_accel': 10000.0}})
+        self.assertIn('t_i5.txt="Speed 120 % · 182 mm/s · 10 000 mm/s²"', drain(self.panel))
+        self.s.merge({'motion_report': {'live_velocity': 90.0}, 'toolhead': {'max_accel': 5000.0}})
+        self.assertFalse([c for c in drain(self.panel) if 'mm/s' in c])           # within the second: the old figures
+        self.s.pr_moved = (self.s.pr_moved[0] - 1.1, self.s.pr_moved[1])
+        self.s.merge({'motion_report': {'live_velocity': -0.2}})
+        self.assertIn('t_i5.txt="Speed 120 % · 0 mm/s · 5000 mm/s²"', drain(self.panel))
+
+    def test_the_motion_line_fits_in_every_language(self):
+        width = own_hmi.SIZES['printing']['t_i5'][0] - 2
+        for k in range(6):
+            line = ownprint.MSG['pr_speed'][k] % (300, '1000 mm/s · 40 000 mm/s²')
+            self.assertLessEqual(textfit.width(4, line), width, line)
 
     def test_slicer_estimate_wins(self):
         self.s.pr_meta = {'estimated_time': 3600}

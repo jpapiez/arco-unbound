@@ -16,6 +16,7 @@ import re
 import time
 
 from . import own_hmi, ownpaint, stage, textfit, thumb, views
+from .ownbig import glyphs
 
 log = logging.getLogger('arcoscreen.ownmachine')
 
@@ -32,6 +33,8 @@ ROOM = 400                                           # px, the size a preview is
 ROOM_TEMP = 25                                       # °C, where the bar of the heating bed begins
 NOZ_HOT, BED_HOT = 50, 40                            # °C, warm without a target: still drawn as hot
 PILL_Y, PILL_FONTS = 275, (7, 10, 4)                  # the field "loaded" under a spool
+SPEED = (82, 290, 100, 26), (82, 316, 110, 32)        # print page, left of the bed: the word, the figure with its unit
+ACCEL = (382, 290, 100, 26), (332, 316, 88, 32), (424, 316, 58, 32)      # right of it: the word, the figure, the unit
 KEY_LEAD = ' \r \r'                                  # start page keys: two empty lines above the label
 
 MSG = {   # key: (de, en, zh_hans, zh_hant, fr, es)
@@ -45,6 +48,8 @@ MSG = {   # key: (de, en, zh_hans, zh_hant, fr, es)
     'm_ready': ('bereit', 'ready', '就绪', '就緒', 'prêt', 'listo'),
     'm_none': ('Nichts geladen. Spule antippen.', 'Nothing loaded. Tap a spool to load.', '未进料。点按料盘进料。',
                '未進料。點按料盤進料。', 'Rien de chargé. Touchez une bobine.', 'Nada cargado. Toca una bobina.'),
+    'm_speed': ('Tempo', 'Speed', '速度', '速度', 'Vitesse', 'Velocidad'),
+    'm_accel': ('Beschl.', 'Accel.', '加速度', '加速度', 'Accél.', 'Acel.'),
     # the first key of each group on the temperature page: it names the heater (2026-12-26: which row was which?)
     'm_noz_off': ('Düse\raus', 'Nozzle\roff', '喷嘴\r关', '噴嘴\r關', 'Buse\roff', 'Boquilla\rapagar'),
     'm_bed_off': ('Bett\raus', 'Bed\roff', '热床\r关', '熱床\r關', 'Plateau\roff', 'Cama\rapagar'),
@@ -455,8 +460,22 @@ class MachineMixin(object):
         p.set('printing.t_i4.txt', self.temp_short('extruder'))
         p.set('printing.t_i5.txt', self.temp_short('heater_bed'))
         p.set('printing.b_pause.txt', ' \r \r' + self.msg(self.pr_pause_label()))
-        if p.current_page == 'printing' and 'stage' in self.mach:
-            self.draw_thumb()
+        if p.current_page == 'printing':
+            self.motion_corners()
+            if 'stage' in self.mach:
+                self.draw_thumb()
+
+    def motion_corners(self):
+        """speed and acceleration in the lower corners of the stage, beside the bed"""
+        speed, accel = self.pr_motion()
+        if 'speed' not in self.mach:
+            self.draw(*(glyphs(SPEED[0], self.msg('m_speed'), 4, COLLAR) + glyphs(ACCEL[0], self.msg('m_accel'), 4, COLLAR, 2)
+                        + glyphs(ACCEL[2], 'mm/s²', 4, 'n_tx', 2)))
+        x, y, w, h = SPEED[1]
+        n = textfit.width(21, speed) + 6
+        self.swap('speed', speed, *(glyphs((x, y, n, h), speed, 21, 'n_tx', 0, 'n_cc')
+                                    + glyphs((x + n, y, w - n, h), 'mm/s', 4, 'n_tx', 0, 'n_cc')))
+        self.swap('accel', accel, *glyphs(ACCEL[1], accel, 21, 'n_tx', 2, 'n_cc'))
 
     def one_line(self, text, page, obj):
         o = UB['objects'][page][obj]

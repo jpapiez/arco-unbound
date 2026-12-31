@@ -52,8 +52,8 @@ MSG = {   # key: (de, en, zh_hans, zh_hant, fr, es)
     'pr_layer': ('Schicht %s / %s', 'Layer %s / %s', '层 %s / %s', '層 %s / %s', 'Couche %s / %s', 'Capa %s / %s'),
     'pr_temps': ('Düse %s · Bett %s', 'Nozzle %s · bed %s', '喷嘴 %s · 热床 %s', '噴嘴 %s · 熱床 %s',
                  'Buse %s · plateau %s', 'Boquilla %s · cama %s'),
-    'pr_speed': ('Tempo %d %% · Fluss %d %%', 'Speed %d %% · flow %d %%', '速度 %d %% · 流量 %d %%',
-                 '速度 %d %% · 流量 %d %%', 'Vitesse %d %% · débit %d %%', 'Velocidad %d %% · flujo %d %%'),
+    'pr_speed': ('Tempo %d %% · %s', 'Speed %d %% · %s', '速度 %d %% · %s', '速度 %d %% · %s',
+                 'Vitesse %d %% · %s', 'Velocidad %d %% · %s'),
     'pr_stop_t': ('Druck abbrechen?', 'Cancel the print?', '取消打印？', '取消列印？',
                   "Annuler l'impression ?", '¿Cancelar impresión?'),
     'pr_stop_b': ('Der Druck wird beendet und kann nicht fortgesetzt werden.',
@@ -375,6 +375,7 @@ FLOW = (50, 150)                     # % (M221)
 
 THUMB_CELLS = 110                    # preview grid: 110 x 110 cells of 2 px in the 220 px square (~900 fills, ~2 s)
 THUMB_LEVELS = 16                    # colour steps per channel (fewer steps, fewer rectangles)
+MOTION_EVERY = 1.0                   # s between two new figures of speed and acceleration on the print page
 PAUSE_OWN = 8.0                      # s: a pause within this time after our own Pause press needs no dialog
 TOGGLE_HOLD = 5.0                    # s: after Pause / Resume went through, the button does nothing until the state
                                      # changed (or this long): a second tap was sent to Klipper and refused
@@ -433,6 +434,14 @@ def fit_body(text):
     return '\r'.join(lines[:BODY_LINES - 1] + [last + textfit.ELLIPSIS])
 
 
+def figure(value):
+    """a whole number, from 10 000 on with a gap before the thousands; a dash when it is not known"""
+    if value is None:
+        return '–'
+    n = int(round(max(0, value)))
+    return '%d %03d' % divmod(n, 1000) if n >= 10000 else '%d' % n
+
+
 def hms(seconds):
     if seconds is None:
         return '–'
@@ -489,6 +498,19 @@ class PrintMixin(object):
                 return True
         return False
 
+    def pr_motion(self):
+        """(speed of the head now, acceleration limit now) as text, in mm/s and mm/s²; new values once a second only"""
+        now, (at, shown) = time.monotonic(), getattr(self, 'pr_moved', (0.0, None))
+        if shown is None or now - at >= MOTION_EVERY:
+            speed = (self.state.get('motion_report') or {}).get('live_velocity')
+            accel = (self.state.get('toolhead') or {}).get('max_accel')
+            shown = tuple(figure(v) for v in (speed, accel))
+            self.pr_moved = now, shown
+        return shown
+
+    def pr_motion_line(self):
+        return '%s mm/s · %s mm/s²' % self.pr_motion()
+
     # ------------------------------------------------------------------ rendering
     def render_printing(self):
         p = self.panel
@@ -507,8 +529,7 @@ class PrintMixin(object):
                                             total if total is not None else '–'))
         p.set('printing.t_i4.txt', self.msg('pr_temps', self.temp_short('extruder'), self.temp_short('heater_bed')))
         gm = self.state.get('gcode_move', {})
-        p.set('printing.t_i5.txt', self.msg('pr_speed', round((gm.get('speed_factor') or 1) * 100),
-                                            round((gm.get('extrude_factor') or 1) * 100)))
+        p.set('printing.t_i5.txt', self.msg('pr_speed', round((gm.get('speed_factor') or 1) * 100), self.pr_motion_line()))
         p.set('printing.b_pause.txt', PAUSE_LABEL + self.msg(self.pr_pause_label()))
 
     def pr_name(self):

@@ -128,6 +128,23 @@ class BigTest(Base):
         self.assertEqual(s.thumb_place('printing'), ownbig.MODEL)
         self.assertEqual(s.thumb_place('job'), own_hmi.PICTURES['thumb_box'])
 
+    def test_speed_and_acceleration_beside_the_name(self):
+        s = self.screen()
+        s.state.update(print_stats={'state': 'printing', 'filename': 'a_very_long_name_of_a_file_that_goes_on.gcode'},
+                       motion_report={'live_velocity': 1000}, toolhead={'max_accel': 40000})
+        self.page(s, 'printing')
+        s.mach = {}
+        s.render_printing()
+        line = [c for c in self.out(s) if 'mm/s' in c]
+        self.assertEqual(len(line), 1)
+        self.assertIn(',c_sl,c_fe,2,1,1,"1000 mm/s · 40 000 mm/s²"', line[0])      # its ground in the same command
+        self.assertLessEqual(textfit.width(4, '1000 mm/s · 40 000 mm/s²'), ownbig.MOTION[2])
+        self.assertLessEqual(ownbig.FILE[0] + ownbig.FILE[2], ownbig.MOTION[0])
+        s.pr_moved = (0.0, None)
+        s.state['motion_report'] = {'live_velocity': 60}
+        s.render_printing()
+        self.assertEqual(len(self.out(s)), 1)                                       # nothing else is drawn again
+
     def test_an_older_display_keeps_its_pages(self):
         s = self.screen()
         s.panel_fw = '0.7.7'

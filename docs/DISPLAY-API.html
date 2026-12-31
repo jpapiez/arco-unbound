@@ -1106,12 +1106,14 @@ owner has switched that function off. Look into
 and <code>virtual_sdcard</code> (<code>progress</code>),
 <code>idle_timeout</code> (<code>state</code>), <code>toolhead</code>
 (<code>homed_axes</code>, <code>position</code>,
-<code>axis_minimum</code>, <code>axis_maximum</code>),
-<code>gcode_move</code> (<code>gcode_position</code>,
-<code>homing_origin</code>, <code>speed_factor</code>,
-<code>extrude_factor</code>), <code>fan</code> and other fans
-(<code>speed</code>). It asks <code>configfile</code> when needed and
-does not subscribe to it, because it is large.</p>
+<code>axis_minimum</code>, <code>axis_maximum</code>,
+<code>max_accel</code>), <code>motion_report</code>
+(<code>live_velocity</code>), <code>gcode_move</code>
+(<code>gcode_position</code>, <code>homing_origin</code>,
+<code>speed_factor</code>, <code>extrude_factor</code>),
+<code>fan</code> and other fans (<code>speed</code>). It asks
+<code>configfile</code> when needed and does not subscribe to it,
+because it is large.</p>
 <p><strong>Is a print running?</strong> Yes when
 <code>print_stats.state</code> is <code>printing</code> or
 <code>paused</code> <strong>and</strong> Klipper is not starting,

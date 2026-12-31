@@ -1312,9 +1312,11 @@ class OwnScreen(ownbig.BigMixin, ownmachine.MachineMixin, ownlook.LookMixin, own
                 'print_stats': ['state', 'print_duration', 'filename', 'info', 'message', 'filament_used'],
                 'display_status': ['progress'], 'virtual_sdcard': ['progress'],
                 'idle_timeout': ['state'],
-                'toolhead': ['homed_axes', 'position', 'axis_minimum', 'axis_maximum'],
+                'toolhead': ['homed_axes', 'position', 'axis_minimum', 'axis_maximum', 'max_accel'],
                 'gcode_move': ['gcode_position', 'homing_origin', 'speed_factor', 'extrude_factor'],
                 'fan': ['speed']}
+        if 'motion_report' in objs:
+            subs['motion_report'] = ['live_velocity']           # print page
         for o in objs:
             if o.startswith(('filament_switch_sensor', 'filament_motion_sensor')):
                 subs[o] = ['filament_detected']
